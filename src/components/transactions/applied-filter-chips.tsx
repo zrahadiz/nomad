@@ -1,11 +1,10 @@
 import { useTranslation } from "react-i18next";
 
-import i18n from "@/i18n";
-
 import { X } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
+import { formatShortDate } from "@/lib/helper/date";
 
 export type AppliedFilter = {
   key: string;
@@ -27,28 +26,6 @@ function humanize(value: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// "2026-11-13" -> "13 Nov" (adds the year only when it isn't the current one).
-function formatShortDate(value: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-
-  if (!match) return value.trim();
-
-  const date = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-  );
-
-  const locale = i18n.resolvedLanguage === "id" ? "id-ID" : "en-GB";
-
-  return date.toLocaleDateString(locale, {
-    day: "numeric",
-    month: "short",
-    year:
-      date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
-  });
-}
-
 /* -------------------------------------------------------------------------- */
 /* Build the chip list from the filter state                                   */
 /* (search text is not a chip: it's already visible in the search box)         */
@@ -64,8 +41,10 @@ export function buildAppliedFilters(params: {
   maximumAmount: string;
   sortBy: string;
   currency: string;
+  locale: string;
   categories: NamedItem[];
   accounts: NamedItem[];
+  t: (key: string) => string;
   onClearPeriod: () => void;
   onRemoveCategory: (id: string) => void;
   onRemoveAccount: (id: string) => void;
@@ -74,17 +53,16 @@ export function buildAppliedFilters(params: {
 }): AppliedFilter[] {
   const result: AppliedFilter[] = [];
 
-  const t = i18n.t.bind(i18n);
-
   // Period
   if (params.selectedPeriod !== "all") {
     const label =
       params.selectedPeriod === "custom"
         ? params.dateRange
-          ? `${formatShortDate(params.dateRange.start)} – ${formatShortDate(
-              params.dateRange.end,
-            )}`
-          : t("transactions.appliedFilters.customPeriod")
+          ? `${formatShortDate(
+              params.dateRange.start,
+              params.locale,
+            )} – ${formatShortDate(params.dateRange.end, params.locale)}`
+          : params.t("transactions.appliedFilters.customPeriod")
         : params.periodLabel;
 
     result.push({
@@ -100,7 +78,7 @@ export function buildAppliedFilters(params: {
       key: `category:${id}`,
       label:
         params.categories.find((item) => item.id === id)?.name ??
-        t("transactions.appliedFilters.categoryFallback"),
+        params.t("transactions.appliedFilters.categoryFallback"),
       onRemove: () => params.onRemoveCategory(id),
     });
   }
@@ -111,7 +89,7 @@ export function buildAppliedFilters(params: {
       key: `account:${id}`,
       label:
         params.accounts.find((item) => item.id === id)?.name ??
-        t("transactions.appliedFilters.accountFallback"),
+        params.t("transactions.appliedFilters.accountFallback"),
       onRemove: () => params.onRemoveAccount(id),
     });
   }
@@ -125,8 +103,8 @@ export function buildAppliedFilters(params: {
       min && max
         ? `${params.currency} ${min} – ${max}`
         : min
-          ? `${t("transactions.appliedFilters.minimum")} ${params.currency} ${min}`
-          : `${t("transactions.appliedFilters.maximum")} ${params.currency} ${max}`;
+          ? `${params.t("transactions.appliedFilters.minimum")} ${params.currency} ${min}`
+          : `${params.t("transactions.appliedFilters.maximum")} ${params.currency} ${max}`;
 
     result.push({
       key: "amount",
@@ -138,12 +116,12 @@ export function buildAppliedFilters(params: {
   // Sorting
   if (params.sortBy !== "newest") {
     const sortLabel = SORT_LABEL_KEYS[params.sortBy]
-      ? t(SORT_LABEL_KEYS[params.sortBy])
+      ? params.t(SORT_LABEL_KEYS[params.sortBy])
       : humanize(params.sortBy);
 
     result.push({
       key: "sort",
-      label: `${t("transactions.appliedFilters.sortPrefix")} ${sortLabel}`,
+      label: `${params.t("transactions.appliedFilters.sortPrefix")} ${sortLabel}`,
       onRemove: params.onClearSort,
     });
   }
@@ -163,6 +141,7 @@ export function AppliedFilterChips({
   onClearAll: () => void;
 }) {
   const { t } = useTranslation();
+
   if (filters.length === 0) return null;
 
   return (
@@ -206,9 +185,7 @@ export function AppliedFilterChips({
         style={styles.clearButton}
       >
         <Text style={styles.clearFiltersText}>
-          <Text style={styles.clearFiltersText}>
-            {t("transactions.appliedFilters.clearAll")}
-          </Text>
+          {t("transactions.appliedFilters.clearAll")}
         </Text>
       </Pressable>
     </View>

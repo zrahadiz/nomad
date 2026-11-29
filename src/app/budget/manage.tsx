@@ -17,24 +17,15 @@ import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { colors, radius, spacing, typography } from "@/constants/theme";
-import { getCurrencyDecimalDigits, toMinorUnits } from "@/lib/finance/currency";
+import {
+  getCurrencyDecimalDigits,
+  parseAmountToMinor,
+} from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 import type { financialCategory } from "@/types/finances";
-
-function parseAmountToMinor(value: string, currency: string) {
-  if (!isValidCurrencyAmountInput(value, currency)) return null;
-  const amount = Number(value || 0);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  try {
-    const amountMinor = toMinorUnits(amount, currency);
-    return amountMinor > 0 ? amountMinor : null;
-  } catch {
-    return null;
-  }
-}
 
 function formatAmountInput(amountMinor: number, currency: string) {
   const decimals = getCurrencyDecimalDigits(currency);

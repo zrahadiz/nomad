@@ -76,6 +76,8 @@ export default function TransactionDetailsScreen() {
     [transactions, id],
   );
 
+  const isAdjustment = transaction?.type === "balance_adjustment";
+
   const isTransfer =
     transaction?.type === "transfer_in" || transaction?.type === "transfer_out";
 
@@ -578,7 +580,7 @@ export default function TransactionDetailsScreen() {
             </Text>
           </Pressable>
 
-          {!isTransfer && (
+          {!isTransfer && !isAdjustment && (
             <Pressable
               onPress={() =>
                 router.push({

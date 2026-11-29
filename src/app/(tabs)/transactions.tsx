@@ -25,10 +25,6 @@ import {
   AppliedFilterChips,
   buildAppliedFilters,
 } from "@/components/transactions/applied-filter-chips";
-import type {
-  PeriodFilter,
-  SortFilter,
-} from "@/components/transactions/transaction-filter-modal";
 import {
   TransactionFilterModal,
   periods,
@@ -36,103 +32,28 @@ import {
 import { TransactionList } from "@/components/transactions/transaction-list";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
-import { formatMoney } from "@/lib/finance/calculations";
-import { getCurrencyDecimalDigits } from "@/lib/finance/currency";
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
-
-import FlowStat from "@/components/ui/flow-stat";
+import { filterAndSortTransactions } from "@/lib/finance/transaction-filters";
+import { getPeriodRange } from "@/lib/helper/date";
 import { getCountryFlag } from "@/lib/helper/get-country-flag";
+
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-type transactionFilter = "all" | "expense" | "income" | "transfers";
-
-const filters: {
-  labelKey: string;
-  value: transactionFilter;
-}[] = [
-  { labelKey: "transactions.filters.all", value: "all" },
-  { labelKey: "transactions.filters.expenses", value: "expense" },
-  { labelKey: "transactions.filters.income", value: "income" },
-  { labelKey: "transactions.filters.transfers", value: "transfers" },
-];
-
-function toISODate(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function isValidDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-
-  const date = new Date(`${value}T00:00:00`);
-
-  return !Number.isNaN(date.getTime()) && toISODate(date) === value;
-}
-
-function getPeriodRange(
-  period: PeriodFilter,
-  customStartDate: string,
-  customEndDate: string,
-) {
-  const now = new Date();
-  const today = toISODate(now);
-
-  switch (period) {
-    case "this_month":
-      return {
-        start: toISODate(new Date(now.getFullYear(), now.getMonth(), 1)),
-        end: today,
-      };
-
-    case "last_month":
-      return {
-        start: toISODate(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-        end: toISODate(new Date(now.getFullYear(), now.getMonth(), 0)),
-      };
-
-    case "last_3_months":
-      return {
-        start: toISODate(new Date(now.getFullYear(), now.getMonth() - 2, 1)),
-        end: today,
-      };
-
-    case "this_year":
-      return {
-        start: `${now.getFullYear()}-01-01`,
-        end: today,
-      };
-
-    case "custom":
-      if (
-        isValidDate(customStartDate) &&
-        isValidDate(customEndDate) &&
-        customStartDate <= customEndDate
-      ) {
-        return {
-          start: customStartDate,
-          end: customEndDate,
-        };
-      }
-
-      return null;
-
-    default:
-      return null;
-  }
-}
-/* -------------------------------------------------------------------------- */
-/* Screen                                                                      */
-/* -------------------------------------------------------------------------- */
+import TransactionSummaryCard from "@/components/transactions/transaction-summary-card";
+import { TRANSACTION_FILTERS } from "@/constants/transaction-filter";
+import { calculateTransactionTotals } from "@/lib/finance/transaction-totals";
+import type {
+  PeriodFilter,
+  SortFilter,
+  transactionFilter,
+} from "@/types/transaction";
 
 export default function TransactionsScreen() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [activeFilter, setActiveFilter] = useState<transactionFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -166,7 +87,6 @@ export default function TransactionsScreen() {
   const transactionsError = useFinanceStore((state) => state.transactionsError);
 
   const fetchTransactions = useFinanceStore((state) => state.fetchTransactions);
-
   const fetchTransfers = useFinanceStore((state) => state.fetchTransfers);
 
   const categories = useCategoryStore((state) => state.categories);
@@ -250,141 +170,43 @@ export default function TransactionsScreen() {
     (selectedAccountIds.length > 0 ? 1 : 0) +
     (minimumAmount.trim() !== "" || maximumAmount.trim() !== "" ? 1 : 0);
 
-  const filteredTransactions = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    const decimalDigits = getCurrencyDecimalDigits(currency);
+  // Filtering and sorting are handled by the reusable finance utility.
+  const filteredTransactions = useMemo(
+    () =>
+      filterAndSortTransactions(workspaceTransactions, {
+        activeFilter,
+        searchQuery,
+        dateRange,
+        selectedCategoryIds,
+        selectedAccountIds,
+        minimumAmount,
+        maximumAmount,
+        currency,
+        categoryMap,
+        accountMap,
+        sortBy,
+      }),
+    [
+      workspaceTransactions,
+      activeFilter,
+      searchQuery,
+      dateRange,
+      selectedCategoryIds,
+      selectedAccountIds,
+      minimumAmount,
+      maximumAmount,
+      currency,
+      categoryMap,
+      accountMap,
+      sortBy,
+    ],
+  );
 
-    const minimumMinor =
-      minimumAmount.trim() !== ""
-        ? Number(minimumAmount) * 10 ** decimalDigits
-        : null;
-
-    const maximumMinor =
-      maximumAmount.trim() !== ""
-        ? Number(maximumAmount) * 10 ** decimalDigits
-        : null;
-
-    const result = workspaceTransactions.filter((item) => {
-      if (activeFilter === "transfers") {
-        if (item.type !== "transfer_out" && item.type !== "transfer_in") {
-          return false;
-        }
-      } else if (activeFilter !== "all" && item.type !== activeFilter) {
-        return false;
-      }
-
-      if (query) {
-        const category = item.categoryId
-          ? categoryMap.get(item.categoryId)
-          : undefined;
-
-        const account = accountMap.get(item.accountId);
-
-        const searchableText = [
-          item.description ?? "",
-          category?.name ?? "",
-          account?.name ?? "",
-          item.type.replace("_", " "),
-        ]
-          .join(" ")
-          .toLowerCase();
-
-        if (!searchableText.includes(query)) return false;
-      }
-
-      if (dateRange) {
-        const transactionDate = item.date.slice(0, 10);
-
-        if (
-          transactionDate < dateRange.start ||
-          transactionDate > dateRange.end
-        ) {
-          return false;
-        }
-      }
-
-      if (
-        selectedCategoryIds.length > 0 &&
-        (!item.categoryId || !selectedCategoryIds.includes(item.categoryId))
-      ) {
-        return false;
-      }
-
-      if (
-        selectedAccountIds.length > 0 &&
-        !selectedAccountIds.includes(item.accountId)
-      ) {
-        return false;
-      }
-
-      if (minimumMinor !== null && item.amountMinor < minimumMinor) {
-        return false;
-      }
-
-      if (maximumMinor !== null && item.amountMinor > maximumMinor) {
-        return false;
-      }
-
-      return true;
-    });
-
-    return result.sort((a, b) => {
-      switch (sortBy) {
-        case "oldest":
-          return (
-            a.date.localeCompare(b.date) ||
-            a.createdAt.localeCompare(b.createdAt)
-          );
-
-        case "highest":
-          return b.amountMinor - a.amountMinor;
-
-        case "lowest":
-          return a.amountMinor - b.amountMinor;
-
-        case "newest":
-        default:
-          return (
-            b.date.localeCompare(a.date) ||
-            b.createdAt.localeCompare(a.createdAt)
-          );
-      }
-    });
-  }, [
-    workspaceTransactions,
-    activeFilter,
-    searchQuery,
-    dateRange,
-    selectedCategoryIds,
-    selectedAccountIds,
-    minimumAmount,
-    maximumAmount,
-    currency,
-    categoryMap,
-    accountMap,
-    sortBy,
-  ]);
-
-  const totals = useMemo(() => {
-    const result = {
-      income: 0,
-      expenses: 0,
-      transferIn: 0,
-      transferOut: 0,
-    };
-
-    for (const item of workspaceTransactions) {
-      if (item.type === "income") result.income += item.amountMinor;
-      else if (item.type === "expense") result.expenses += item.amountMinor;
-      else if (item.type === "transfer_in") {
-        result.transferIn += item.amountMinor;
-      } else if (item.type === "transfer_out") {
-        result.transferOut += item.amountMinor;
-      }
-    }
-
-    return result;
-  }, [workspaceTransactions]);
+  const { totalIncome, totalExpenses, totalTransferIn, totalTransferOut } =
+    useMemo(
+      () => calculateTransactionTotals(workspaceTransactions),
+      [workspaceTransactions],
+    );
 
   const clearAllFilters = () => {
     setSearchQuery("");
@@ -399,8 +221,8 @@ export default function TransactionsScreen() {
     setSortBy("newest");
   };
 
-  // Used by the chips' "Clear all": resets the filters the chips represent,
-  // but leaves the search text and the All/Expenses/Income/Transfers pills alone.
+  // Clears the filters represented by the chips, but keeps search and
+  // the All / Expenses / Income / Transfers filter selection.
   const clearAdvancedFilters = () => {
     setSelectedPeriod("all");
     setSelectedCategoryIds([]);
@@ -462,8 +284,10 @@ export default function TransactionsScreen() {
     maximumAmount,
     sortBy,
     currency,
+    locale: i18n.resolvedLanguage === "id" ? "id-ID" : "en-GB",
     categories,
     accounts,
+    t,
     onClearPeriod: () => {
       setSelectedPeriod("all");
       setCustomStartDate("");
@@ -507,58 +331,14 @@ export default function TransactionsScreen() {
           </View>
 
           {/* Summary */}
-          <View style={styles.summaryCard}>
-            <View style={styles.summaryHeader}>
-              <Text style={styles.summaryTitle}>
-                {t("transactions.summary.title")}
-              </Text>
-              <Text style={styles.summaryCaption}>
-                {t("transactions.summary.allTime")}
-              </Text>
-            </View>
-
-            <View style={styles.flowRow}>
-              <FlowStat
-                label={t("transactions.summary.totalIncome")}
-                direction="in"
-                tone="success"
-                amountColor={colors.success}
-                amount={formatMoney(totals.income, currency)}
-                secondary={renderSecondaryAmount(totals.income)}
-              />
-
-              <FlowStat
-                label={t("transactions.summary.totalExpenses")}
-                direction="out"
-                tone="danger"
-                amountColor={colors.danger}
-                amount={formatMoney(totals.expenses, currency)}
-                secondary={renderSecondaryAmount(totals.expenses)}
-              />
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.flowRow}>
-              <FlowStat
-                label={t("transactions.summary.transferIn")}
-                direction="in"
-                tone="neutral"
-                amountColor={colors.text}
-                amount={formatMoney(totals.transferIn, currency)}
-                secondary={renderSecondaryAmount(totals.transferIn)}
-              />
-
-              <FlowStat
-                label={t("transactions.summary.transferOut")}
-                direction="out"
-                tone="neutral"
-                amountColor={colors.text}
-                amount={formatMoney(totals.transferOut, currency)}
-                secondary={renderSecondaryAmount(totals.transferOut)}
-              />
-            </View>
-          </View>
+          <TransactionSummaryCard
+            totalIncome={totalIncome}
+            totalExpenses={totalExpenses}
+            totalTransferIn={totalTransferIn}
+            totalTransferOut={totalTransferOut}
+            currency={currency}
+            renderSecondaryAmount={renderSecondaryAmount}
+          />
 
           {/* Search and filters */}
           <View style={styles.filterArea}>
@@ -610,7 +390,7 @@ export default function TransactionsScreen() {
             />
 
             <View style={styles.filterRow}>
-              {filters.map((filter) => {
+              {TRANSACTION_FILTERS.map((filter) => {
                 const selected = activeFilter === filter.value;
 
                 return (
@@ -736,6 +516,7 @@ export default function TransactionsScreen() {
         onClose={() => setIsFilterVisible(false)}
         onApply={() => setIsFilterVisible(false)}
         onClear={clearAllFilters}
+        activeFilter={activeFilter}
         categories={activeCategories}
         accounts={workspaceAccounts}
         currency={currency}
@@ -766,7 +547,6 @@ export default function TransactionsScreen() {
 /* -------------------------------------------------------------------------- */
 /* Styles                                                                      */
 /* -------------------------------------------------------------------------- */
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -824,37 +604,6 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.semibold,
   },
 
-  summaryCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.lg,
-  },
-
-  summaryHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  summaryTitle: {
-    color: colors.text,
-    fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
-  },
-
-  summaryCaption: {
-    color: colors.textSecondary,
-    fontSize: typography.size.caption,
-  },
-
-  flowRow: {
-    flexDirection: "row",
-    gap: spacing.lg,
-  },
-
   flowStat: {
     flex: 1,
     minWidth: 0,
@@ -891,11 +640,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: typography.size.xs,
     marginTop: 2,
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
   },
 
   filterArea: {

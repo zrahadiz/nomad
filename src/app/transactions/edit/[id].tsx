@@ -27,55 +27,17 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import type { TransactionSheetOption } from "@/types/transaction";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
+import { formatMoney } from "@/lib/finance/calculations";
+import {
+  fromMinorUnits,
+  getCurrencyDecimalDigits,
+  parseAmountToMinor,
+} from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
+import { isValidDate } from "@/lib/helper/date";
 import { formatAccountType } from "@/lib/helper/format-account-type";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
-
-function getCurrencyDecimals(currency: string) {
-  return (
-    new Intl.NumberFormat("en", {
-      style: "currency",
-      currency,
-    }).resolvedOptions().maximumFractionDigits ?? 2
-  );
-}
-
-function formatCurrency(amountMinor: number, currency: string) {
-  const decimals = getCurrencyDecimals(currency);
-  return new Intl.NumberFormat("en", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(amountMinor / 10 ** decimals);
-}
-
-function formatMinorToInput(amountMinor: number, currency: string) {
-  const decimals = getCurrencyDecimals(currency);
-  return (amountMinor / 10 ** decimals).toFixed(decimals);
-}
-
-function parseAmountToMinor(value: string, currency: string) {
-  if (!isValidCurrencyAmountInput(value, currency)) return null;
-  const decimals = getCurrencyDecimals(currency);
-  const amount = Number(value || 0);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const minorAmount = Math.round(amount * 10 ** decimals);
-  if (!Number.isSafeInteger(minorAmount) || minorAmount <= 0) return null;
-  return minorAmount;
-}
-
-function isValidDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00`);
-  return (
-    !Number.isNaN(date.getTime()) &&
-    date.getFullYear() === Number(value.slice(0, 4)) &&
-    date.getMonth() + 1 === Number(value.slice(5, 7)) &&
-    date.getDate() === Number(value.slice(8, 10))
-  );
-}
 
 export default function EditTransactionScreen() {
   const router = useRouter();
@@ -120,7 +82,9 @@ export default function EditTransactionScreen() {
     setAccountId(transaction.accountId);
     setCategoryId(transaction.categoryId ?? "");
     setAmount(
-      formatMinorToInput(transaction.amountMinor, transaction.currency),
+      fromMinorUnits(transaction.amountMinor, transaction.currency).toFixed(
+        getCurrencyDecimalDigits(currency),
+      ),
     );
     setDate(transaction.date);
     setDescription(transaction.description ?? "");
@@ -429,8 +393,8 @@ export default function EditTransactionScreen() {
             <Text style={styles.helperText}>
               {parsedAmount !== null
                 ? t("transactions.edit.amountPreview", {
-                    amount: formatCurrency(parsedAmount, currency),
-                    defaultValue: `Preview: ${formatCurrency(parsedAmount, currency)}`,
+                    amount: formatMoney(parsedAmount, currency),
+                    defaultValue: `Preview: ${formatMoney(parsedAmount, currency)}`,
                   })
                 : t("transactions.edit.amountPlaceholder", {
                     currency,
@@ -440,8 +404,8 @@ export default function EditTransactionScreen() {
             {amountChanged ? (
               <Text style={styles.helperText}>
                 {t("transactions.edit.originalAmount", {
-                  amount: formatCurrency(transaction.amountMinor, currency),
-                  defaultValue: `Originally ${formatCurrency(transaction.amountMinor, currency)}`,
+                  amount: formatMoney(transaction.amountMinor, currency),
+                  defaultValue: `Originally ${formatMoney(transaction.amountMinor, currency)}`,
                 })}
               </Text>
             ) : null}

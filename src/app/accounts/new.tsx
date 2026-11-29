@@ -26,7 +26,10 @@ import {
 import { colors, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
-import { getCurrencyDecimalDigits, toMinorUnits } from "@/lib/finance/currency";
+import {
+  getCurrencyDecimalDigits,
+  parseAmountToMinor,
+} from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 
 import { useFinanceStore } from "@/stores/use-finance-store";
@@ -34,24 +37,6 @@ import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import type { accountType } from "@/types/finances";
-
-function parseAmountToMinor(value: string, currency: string) {
-  if (!isValidCurrencyAmountInput(value, currency)) {
-    return null;
-  }
-
-  const amount = Number(value || 0);
-
-  if (!Number.isFinite(amount) || amount < 0) {
-    return null;
-  }
-
-  try {
-    return toMinorUnits(amount, currency);
-  } catch {
-    return null;
-  }
-}
 
 export default function NewAccountScreen() {
   const router = useRouter();

@@ -1,3 +1,5 @@
+import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
+
 const currencyLocales: Record<string, string> = {
   MYR: "en-MY",
   IDR: "id-ID",
@@ -70,4 +72,22 @@ export function toMinorUnits(amount: number, currency: string): number {
   }
 
   return amountMinor;
+}
+
+export function parseAmountToMinor(value: string, currency: string) {
+  if (!isValidCurrencyAmountInput(value, currency)) {
+    return null;
+  }
+
+  const amount = Number(value || 0);
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    return null;
+  }
+
+  try {
+    return toMinorUnits(amount, currency);
+  } catch {
+    return null;
+  }
 }

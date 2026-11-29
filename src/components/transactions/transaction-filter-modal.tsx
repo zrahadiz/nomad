@@ -1,42 +1,27 @@
 import {
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Check, Wallet, X } from "lucide-react-native";
+import { Check, X } from "lucide-react-native";
 
 import { useTranslation } from "react-i18next";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
-
-export type PeriodFilter =
-  | "all"
-  | "this_month"
-  | "last_month"
-  | "last_3_months"
-  | "this_year"
-  | "custom";
-
-export type SortFilter = "newest" | "oldest" | "highest" | "lowest";
-
-export type FilterCategory = {
-  id: string;
-  name: string;
-  icon: string | null;
-  isArchived: boolean;
-};
-
-export type FilterAccount = {
-  id: string;
-  name: string;
-  type: string;
-};
+import type {
+  FilterAccount,
+  FilterCategory,
+  PeriodFilter,
+  SortFilter,
+  transactionFilter,
+} from "@/types/transaction";
+import { AppIcon } from "../ui/app-icon";
 
 export const periods: {
   labelKey: string;
@@ -96,6 +81,8 @@ type TransactionFilterModalProps = {
   onApply: () => void;
   onClear: () => void;
 
+  activeFilter: transactionFilter;
+
   categories: FilterCategory[];
   accounts: FilterAccount[];
   currency: string;
@@ -134,6 +121,7 @@ export function TransactionFilterModal({
   onClose,
   onApply,
   onClear,
+  activeFilter,
   categories,
   accounts,
   currency,
@@ -175,6 +163,22 @@ export function TransactionFilterModal({
         : [...selectedAccountIds, accountId],
     );
   };
+
+  const filteredCategories = categories.filter((category) => {
+    if (activeFilter === "income") {
+      return category.type === "income";
+    }
+
+    if (activeFilter === "expense") {
+      return category.type === "expense";
+    }
+
+    if (activeFilter === "transfers") {
+      return false;
+    }
+
+    return category.type === "income" || category.type === "expense";
+  });
 
   const isInvalid = customDateIsInvalid || amountIsInvalid;
 
@@ -218,13 +222,12 @@ export function TransactionFilterModal({
             </Pressable>
           </View>
 
-          <ScrollView
+          <KeyboardAwareScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.sheetContent}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+            bottomOffset={20}
           >
-            {/* Period */}
             {/* Period */}
             <View style={styles.filterSection}>
               <Text style={styles.filterSectionTitle}>
@@ -303,7 +306,6 @@ export function TransactionFilterModal({
             <View style={styles.sheetDivider} />
 
             {/* Categories */}
-            {/* Categories */}
             <View style={styles.filterSection}>
               <Text style={styles.filterSectionTitle}>
                 {t("transactions.filterModal.categories.title")}
@@ -313,13 +315,13 @@ export function TransactionFilterModal({
                 {t("transactions.filterModal.categories.description")}
               </Text>
 
-              {categories.length === 0 ? (
+              {filteredCategories.length === 0 ? (
                 <Text style={styles.noOptionsText}>
                   {t("transactions.filterModal.categories.empty")}
                 </Text>
               ) : (
                 <View style={styles.selectionList}>
-                  {categories.map((category) => {
+                  {filteredCategories.map((category) => {
                     const selected = selectedCategoryIds.includes(category.id);
 
                     return (
@@ -329,15 +331,33 @@ export function TransactionFilterModal({
                         style={styles.selectionRow}
                       >
                         <View style={styles.selectionLeft}>
-                          <View style={styles.selectionIcon}>
-                            <Text style={styles.categoryEmoji}>
-                              {category.icon ?? "🏷️"}
-                            </Text>
-                          </View>
+                          <AppIcon
+                            name={category.icon ?? "ellipsis"}
+                            size={36}
+                            iconSize={18}
+                            color={colors.primary}
+                          />
 
-                          <Text style={styles.selectionLabel}>
-                            {category.name}
-                          </Text>
+                          <View style={styles.categoryTextContainer}>
+                            <Text style={styles.selectionLabel}>
+                              {category.name}
+                            </Text>
+
+                            {activeFilter === "all" && (
+                              <Text
+                                style={[
+                                  styles.categoryType,
+                                  category.type === "income"
+                                    ? styles.categoryIncome
+                                    : styles.categoryExpense,
+                                ]}
+                              >
+                                {t(
+                                  `transactions.filters.${category.type === "income" ? "income" : "expenses"}`,
+                                )}
+                              </Text>
+                            )}
+                          </View>
                         </View>
 
                         <View
@@ -359,7 +379,6 @@ export function TransactionFilterModal({
 
             <View style={styles.sheetDivider} />
 
-            {/* Accounts */}
             {/* Accounts */}
             <View style={styles.filterSection}>
               <Text style={styles.filterSectionTitle}>
@@ -389,9 +408,12 @@ export function TransactionFilterModal({
                         style={styles.selectionRow}
                       >
                         <View style={styles.selectionLeft}>
-                          <View style={styles.selectionIcon}>
-                            <Wallet size={17} color={colors.primary} />
-                          </View>
+                          <AppIcon
+                            name={account.icon ?? "wallet"}
+                            size={36}
+                            iconSize={18}
+                            color={account.color ?? colors.primary}
+                          />
 
                           <View style={styles.accountTextContainer}>
                             <Text style={styles.selectionLabel}>
@@ -422,7 +444,6 @@ export function TransactionFilterModal({
 
             <View style={styles.sheetDivider} />
 
-            {/* Amount range */}
             {/* Amount range */}
             <View style={styles.filterSection}>
               <Text style={styles.filterSectionTitle}>
@@ -481,7 +502,6 @@ export function TransactionFilterModal({
             <View style={styles.sheetDivider} />
 
             {/* Sorting */}
-            {/* Sorting */}
             <View style={styles.filterSection}>
               <Text style={styles.filterSectionTitle}>
                 {t("transactions.filterModal.sorting.title")}
@@ -515,7 +535,7 @@ export function TransactionFilterModal({
                 })}
               </View>
             </View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
 
           <View style={styles.sheetFooter}>
             <Pressable onPress={onClear} style={styles.resetButton}>
@@ -556,13 +576,13 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0, 0, 0, 0.4)",
   },
-
   bottomSheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: spacing.md,
     overflow: "hidden",
+    flexShrink: 1,
   },
 
   sheetHeader: {
@@ -712,23 +732,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  selectionIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  categoryEmoji: {
-    fontSize: 18,
-  },
-
   selectionLabel: {
     color: colors.text,
     fontSize: typography.size.sm,
     fontWeight: typography.weight.medium,
+  },
+
+  categoryTextContainer: {
+    flex: 1,
+    gap: 2,
+  },
+
+  categoryType: {
+    fontSize: typography.size.caption,
+  },
+
+  categoryIncome: {
+    color: colors.success,
+  },
+
+  categoryExpense: {
+    color: colors.danger,
   },
 
   accountTextContainer: {

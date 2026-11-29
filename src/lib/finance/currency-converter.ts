@@ -64,3 +64,37 @@ export function formatConvertedMoney(
 
   return formatMoney(convertedMinor, converter.targetCurrencyCode);
 }
+
+// Exchange rate means destination major currency per source major currency.
+export function calculateReceivedMinor(
+  amountSentMinor: number,
+  fromCurrency: string,
+  toCurrency: string,
+  exchangeRate: number,
+) {
+  const fromDecimals = getCurrencyDecimalDigits(fromCurrency);
+  const toDecimals = getCurrencyDecimalDigits(toCurrency);
+  const amountSentMajor = amountSentMinor / 10 ** fromDecimals;
+  const amountReceivedMinor = Math.round(
+    amountSentMajor * exchangeRate * 10 ** toDecimals,
+  );
+  if (!Number.isSafeInteger(amountReceivedMinor) || amountReceivedMinor <= 0) {
+    return null;
+  }
+  return amountReceivedMinor;
+}
+
+export function calculateEffectiveRate(
+  amountSentMinor: number,
+  amountReceivedMinor: number,
+  fromCurrency: string,
+  toCurrency: string,
+) {
+  const fromDecimals = getCurrencyDecimalDigits(fromCurrency);
+  const toDecimals = getCurrencyDecimalDigits(toCurrency);
+  const amountSentMajor = amountSentMinor / 10 ** fromDecimals;
+  const amountReceivedMajor = amountReceivedMinor / 10 ** toDecimals;
+  if (amountSentMajor <= 0) return null;
+  const rate = amountReceivedMajor / amountSentMajor;
+  return Number.isFinite(rate) && rate > 0 ? rate : null;
+}

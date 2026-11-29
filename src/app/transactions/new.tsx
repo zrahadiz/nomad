@@ -21,8 +21,7 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { formatMoney } from "@/lib/finance/calculations";
-import { getCurrencyDecimalDigits, toMinorUnits } from "@/lib/finance/currency";
-import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
+import { parseAmountToMinor } from "@/lib/finance/currency";
 
 import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
@@ -38,18 +37,22 @@ import {
 import { AppIcon } from "@/components/ui/app-icon";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import type {
+  NewTransactionType,
   TransactionSegmentOption,
   TransactionSheetOption,
+  TransferRateMode,
 } from "@/types/transaction";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
+import {
+  calculateEffectiveRate,
+  calculateReceivedMinor,
+} from "@/lib/finance/currency-converter";
+import { isValidDate, toISODate } from "@/lib/helper/date";
 import { formatAccountType } from "@/lib/helper/format-account-type";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
-
-type NewTransactionType = "expense" | "income" | "transfer";
-type TransferRateMode = "manual" | "actual";
 
 const transactionTypeOptions: {
   labelKey: string;
@@ -59,71 +62,6 @@ const transactionTypeOptions: {
   { labelKey: "transactions.add.type.income", value: "income" },
   { labelKey: "transactions.add.type.transfer", value: "transfer" },
 ];
-
-function parseAmountToMinor(value: string, currency: string) {
-  if (!isValidCurrencyAmountInput(value, currency)) return null;
-  const amount = Number(value || 0);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  try {
-    const amountMinor = toMinorUnits(amount, currency);
-    return amountMinor > 0 ? amountMinor : null;
-  } catch {
-    return null;
-  }
-}
-
-function getTodayDate() {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function isValidDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00`);
-  return (
-    !Number.isNaN(date.getTime()) &&
-    date.getFullYear() === Number(value.slice(0, 4)) &&
-    date.getMonth() + 1 === Number(value.slice(5, 7)) &&
-    date.getDate() === Number(value.slice(8, 10))
-  );
-}
-
-// Exchange rate means destination major currency per source major currency.
-function calculateReceivedMinor(
-  amountSentMinor: number,
-  fromCurrency: string,
-  toCurrency: string,
-  exchangeRate: number,
-) {
-  const fromDecimals = getCurrencyDecimalDigits(fromCurrency);
-  const toDecimals = getCurrencyDecimalDigits(toCurrency);
-  const amountSentMajor = amountSentMinor / 10 ** fromDecimals;
-  const amountReceivedMinor = Math.round(
-    amountSentMajor * exchangeRate * 10 ** toDecimals,
-  );
-  if (!Number.isSafeInteger(amountReceivedMinor) || amountReceivedMinor <= 0) {
-    return null;
-  }
-  return amountReceivedMinor;
-}
-
-function calculateEffectiveRate(
-  amountSentMinor: number,
-  amountReceivedMinor: number,
-  fromCurrency: string,
-  toCurrency: string,
-) {
-  const fromDecimals = getCurrencyDecimalDigits(fromCurrency);
-  const toDecimals = getCurrencyDecimalDigits(toCurrency);
-  const amountSentMajor = amountSentMinor / 10 ** fromDecimals;
-  const amountReceivedMajor = amountReceivedMinor / 10 ** toDecimals;
-  if (amountSentMajor <= 0) return null;
-  const rate = amountReceivedMajor / amountSentMajor;
-  return Number.isFinite(rate) && rate > 0 ? rate : null;
-}
 
 export default function NewTransactionScreen() {
   const router = useRouter();
@@ -167,7 +105,7 @@ export default function NewTransactionScreen() {
   const [exchangeRate, setExchangeRate] = useState("");
   const [rateMode, setRateMode] = useState<TransferRateMode>("manual");
 
-  const [date, setDate] = useState(getTodayDate);
+  const [date, setDate] = useState(toISODate(new Date()));
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
 
