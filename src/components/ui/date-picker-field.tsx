@@ -1,11 +1,13 @@
+import { useState } from "react";
+
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from "@react-native-community/datetimepicker";
 import { CalendarDays } from "lucide-react-native";
-import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing } from "@/constants/theme";
+import { toISODate } from "@/lib/helper/date";
 
 type DatePickerFieldProps = {
   label: string;
@@ -19,14 +21,6 @@ function parseLocalDate(value: string): Date {
   const [year, month, day] = value.split("-").map(Number);
 
   return new Date(year, month - 1, day, 12);
-}
-
-function formatLocalDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
 }
 
 function formatDisplayDate(value: string): string {
@@ -57,7 +51,7 @@ export function DatePickerField({
         maximumDate,
         minimumDate,
         onValueChange: (_, selectedDate) => {
-          onChange(formatLocalDate(selectedDate));
+          onChange(toISODate(selectedDate));
         },
         onDismiss: () => {
           // User cancelled. Keep the existing date.
@@ -98,7 +92,7 @@ export function DatePickerField({
             maximumDate={maximumDate}
             minimumDate={minimumDate}
             onValueChange={(_, selectedDate) => {
-              onChange(formatLocalDate(selectedDate));
+              onChange(toISODate(selectedDate));
             }}
           />
 

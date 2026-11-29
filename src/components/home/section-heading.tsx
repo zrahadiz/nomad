@@ -1,6 +1,6 @@
-import { ChevronRight } from "lucide-react-native";
-
 import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { ChevronRight } from "lucide-react-native";
 
 import { colors, spacing, typography } from "@/constants/theme";
 

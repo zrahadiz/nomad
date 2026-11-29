@@ -1,6 +1,8 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeftRight, Info, Save } from "lucide-react-native";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+
+import { useLocalSearchParams, useRouter } from "expo-router";
+
+import { ArrowLeftRight, Info, Save } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -24,44 +26,24 @@ import {
 } from "@/components/transactions";
 import { AppIcon } from "@/components/ui/app-icon";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import type { TransactionSheetOption } from "@/types/transaction";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatMinorToInput, parseAmountToMinor } from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { isValidDate } from "@/lib/helper/date";
 import { formatAccountType } from "@/lib/helper/format-account-type";
+
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
+
+import type { TransactionSheetOption } from "@/types/transaction";
 
 export default function EditTransactionScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-
-  const transactions = useFinanceStore((state) => state.transactions);
-  const accounts = useFinanceStore((state) => state.accounts);
-  const accountsLoading = useFinanceStore((state) => state.accountsLoading);
-  const fetchAccounts = useFinanceStore((state) => state.fetchAccounts);
-  const editTransaction = useFinanceStore((state) => state.editTransaction);
-  const transactionsLoading = useFinanceStore(
-    (state) => state.transactionsLoading,
-  );
-
-  const categories = useCategoryStore((state) => state.categories);
-  const categoriesLoading = useCategoryStore(
-    (state) => state.categoriesLoading,
-  );
-  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
-
-  const transaction = useMemo(
-    () => transactions.find((item) => item.id === id),
-    [transactions, id],
-  );
-  const isEditable =
-    transaction?.type === "income" || transaction?.type === "expense";
-  const currency = transaction?.currency ?? "MYR";
 
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -73,28 +55,29 @@ export default function EditTransactionScreen() {
   const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
 
-  useEffect(() => {
-    if (!transaction || initialized) return;
-    setAccountId(transaction.accountId);
-    setCategoryId(transaction.categoryId ?? "");
-    setAmount(
-      formatMinorToInput(transaction.amountMinor, transaction.currency),
-    );
-    setDate(transaction.date);
-    setDescription(transaction.description ?? "");
-    setInitialized(true);
-  }, [transaction, initialized]);
+  const transactions = useFinanceStore((state) => state.transactions);
+  const accounts = useFinanceStore((state) => state.accounts);
+  const accountsLoading = useFinanceStore((state) => state.accountsLoading);
+  const transactionsLoading = useFinanceStore(
+    (state) => state.transactionsLoading,
+  );
+  const fetchAccounts = useFinanceStore((state) => state.fetchAccounts);
+  const editTransaction = useFinanceStore((state) => state.editTransaction);
 
-  useEffect(() => {
-    if (!transaction) return;
-    void fetchAccounts(transaction.workspaceId);
-  }, [transaction?.workspaceId, fetchAccounts]);
+  const categories = useCategoryStore((state) => state.categories);
+  const categoriesLoading = useCategoryStore(
+    (state) => state.categoriesLoading,
+  );
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
-  useEffect(() => {
-    if (categories.length === 0 && !categoriesLoading) {
-      void fetchCategories();
-    }
-  }, [categories.length, categoriesLoading, fetchCategories]);
+  const transaction = useMemo(
+    () => transactions.find((item) => item.id === id),
+    [transactions, id],
+  );
+
+  const isEditable =
+    transaction?.type === "income" || transaction?.type === "expense";
+  const currency = transaction?.currency ?? "MYR";
 
   const availableAccounts = useMemo(
     () =>
@@ -106,6 +89,7 @@ export default function EditTransactionScreen() {
 
   const availableCategories = useMemo(() => {
     if (!transaction) return [];
+
     return categories.filter(
       (category) =>
         category.type === transaction.type &&
@@ -116,6 +100,7 @@ export default function EditTransactionScreen() {
   const selectedAccount = availableAccounts.find(
     (account) => account.id === accountId,
   );
+
   const selectedCategory = categories.find(
     (category) => category.id === categoryId,
   );
@@ -126,11 +111,13 @@ export default function EditTransactionScreen() {
         defaultValue: "Currently assigned · Archived",
       });
     }
+
     if (category.isDefault) {
       return t("transactions.edit.categoryStatus.default", {
         defaultValue: "Default category",
       });
     }
+
     return t("transactions.edit.categoryStatus.custom", {
       defaultValue: "Custom category",
     });
@@ -172,6 +159,7 @@ export default function EditTransactionScreen() {
   );
 
   const parsedAmount = parseAmountToMinor(amount, currency);
+
   const canSave =
     Boolean(transaction) &&
     isEditable &&
@@ -182,8 +170,35 @@ export default function EditTransactionScreen() {
     isValidDate(date) &&
     !saving;
 
+  useEffect(() => {
+    if (!transaction || initialized) return;
+
+    setAccountId(transaction.accountId);
+    setCategoryId(transaction.categoryId ?? "");
+    setAmount(
+      formatMinorToInput(transaction.amountMinor, transaction.currency),
+    );
+    setDate(transaction.date);
+    setDescription(transaction.description ?? "");
+    setInitialized(true);
+  }, [transaction, initialized]);
+
+  useEffect(() => {
+    if (!transaction) return;
+
+    void fetchAccounts(transaction.workspaceId);
+  }, [transaction?.workspaceId, fetchAccounts]);
+
+  useEffect(() => {
+    if (categories.length === 0 && !categoriesLoading) {
+      void fetchCategories();
+    }
+  }, [categories.length, categoriesLoading, fetchCategories]);
+
   const handleAmountChange = (value: string) => {
-    if (isValidCurrencyAmountInput(value, currency)) setAmount(value);
+    if (isValidCurrencyAmountInput(value, currency)) {
+      setAmount(value);
+    }
   };
 
   const handleSave = async () => {
@@ -200,6 +215,7 @@ export default function EditTransactionScreen() {
       );
       return;
     }
+
     if (selectedAccount.workspaceId !== transaction.workspaceId) {
       Alert.alert(
         t("transactions.edit.validation.invalidAccount.title", {
@@ -211,6 +227,7 @@ export default function EditTransactionScreen() {
       );
       return;
     }
+
     if (!selectedCategory) {
       Alert.alert(
         t("transactions.edit.validation.categoryRequired.title", {
@@ -222,6 +239,7 @@ export default function EditTransactionScreen() {
       );
       return;
     }
+
     if (selectedCategory.type !== transaction.type) {
       Alert.alert(
         t("transactions.edit.validation.invalidCategory.title", {
@@ -234,6 +252,7 @@ export default function EditTransactionScreen() {
       );
       return;
     }
+
     if (
       selectedCategory.isArchived &&
       selectedCategory.id !== transaction.categoryId
@@ -248,6 +267,7 @@ export default function EditTransactionScreen() {
       );
       return;
     }
+
     if (parsedAmount === null) {
       Alert.alert(
         t("transactions.edit.validation.invalidAmount.title", {
@@ -259,6 +279,7 @@ export default function EditTransactionScreen() {
       );
       return;
     }
+
     if (!isValidDate(date)) {
       Alert.alert(
         t("transactions.edit.validation.invalidDate.title", {
@@ -273,6 +294,7 @@ export default function EditTransactionScreen() {
 
     try {
       setSaving(true);
+
       await editTransaction(transaction.id, {
         accountId: selectedAccount.id,
         categoryId: selectedCategory.id,
@@ -280,9 +302,11 @@ export default function EditTransactionScreen() {
         description: description.trim() || null,
         date,
       });
+
       router.back();
     } catch (error) {
       console.error("Failed to update transaction:", error);
+
       Alert.alert(
         t("transactions.edit.errors.updateFailed.title", {
           defaultValue: "Unable to update transaction",

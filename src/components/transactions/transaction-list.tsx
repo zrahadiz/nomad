@@ -1,8 +1,11 @@
 import { StyleSheet, View } from "react-native";
 
 import { TransactionItem } from "@/components/transactions/transaction-item";
+
 import { colors } from "@/constants/theme";
+
 import { useCategoryStore } from "@/stores/use-category-store";
+
 import type { workspaceCurrencyConverter } from "@/types/currency-converter";
 import type { financialAccount, transaction } from "@/types/finances";
 

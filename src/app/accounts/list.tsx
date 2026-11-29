@@ -1,5 +1,13 @@
-import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
+
+import { useRouter } from "expo-router";
+import {
+  EllipsisVertical,
+  Pencil,
+  Plus,
+  Trash2,
+  Wallet,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -10,34 +18,25 @@ import {
   View,
 } from "react-native";
 
-import {
-  EllipsisVertical,
-  Pencil,
-  Plus,
-  Trash2,
-  Wallet,
-} from "lucide-react-native";
-
 import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
+import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
 
 import { getCountryByCode } from "@/constants/countries";
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { formatMoney, getAccountBalance } from "@/lib/finance/calculations";
 
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { AppIcon } from "@/components/ui/app-icon";
 import type { financialAccount } from "@/types/finances";
 
 export default function AccountsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
 
-  // Which account's actions sheet is open. Stored as an id so the sheet closes
-  // by itself if that account is deleted.
   const [actionAccountId, setActionAccountId] = useState<string | null>(null);
 
   const activeWorkspaceId = useWorkspaceStore(
@@ -63,6 +62,15 @@ export default function AccountsScreen() {
     (account) => account.id === actionAccountId,
   );
 
+  const totalBalanceMinor = useMemo(
+    () =>
+      workspaceAccounts.reduce(
+        (total, account) => total + getAccountBalance(account, transactions),
+        0,
+      ),
+    [workspaceAccounts, transactions],
+  );
+
   const getAccountTypeLabel = (type: financialAccount["type"]): string => {
     switch (type) {
       case "e-wallet":
@@ -75,6 +83,9 @@ export default function AccountsScreen() {
         return type.charAt(0).toUpperCase() + type.slice(1);
     }
   };
+
+  const formatCurrency = (amountMinor: number) =>
+    formatMoney(amountMinor, currency);
 
   const handleDeleteAccount = (account: financialAccount) => {
     Alert.alert(
@@ -110,18 +121,6 @@ export default function AccountsScreen() {
       params: { id: account.id },
     });
   };
-
-  const totalBalanceMinor = useMemo(
-    () =>
-      workspaceAccounts.reduce(
-        (total, account) => total + getAccountBalance(account, transactions),
-        0,
-      ),
-    [workspaceAccounts, transactions],
-  );
-
-  const formatCurrency = (amountMinor: number) =>
-    formatMoney(amountMinor, currency);
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>

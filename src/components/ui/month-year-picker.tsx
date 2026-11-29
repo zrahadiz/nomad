@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+
 import {
   FlatList,
   Pressable,
@@ -9,8 +10,9 @@ import {
   type ListRenderItemInfo,
 } from "react-native";
 
-import { SafeScreen } from "@/components/layout/safe-screen";
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
+import { SafeScreen } from "@/components/layout/safe-screen";
 
 const ITEM_HEIGHT = 56;
 const VISIBLE_SIDE_ITEMS = 2;

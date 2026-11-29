@@ -4,6 +4,7 @@ import { X } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { formatShortDate } from "@/lib/helper/date";
 
 export type AppliedFilter = {

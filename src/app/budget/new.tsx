@@ -1,5 +1,13 @@
-import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+
+import { useRouter } from "expo-router";
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Plus,
+  Trash2,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -11,20 +19,14 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-import {
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Plus,
-  Trash2,
-} from "lucide-react-native";
-
 import { CategorySelectionModal } from "@/components/budgets/category-selection-modal";
 import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { MonthYearPicker } from "@/components/ui/month-year-picker";
+
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { normalizeBudgetMonth } from "@/lib/finance/budget";
 import {
   formatMinorToInput,
@@ -33,26 +35,38 @@ import {
 } from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { formatMonthLabel, getCurrentMonth } from "@/lib/helper/date";
+
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
+
 import type { financialCategory } from "@/types/finances";
 
-type categoryBudgetDraft = { categoryId: string; amount: string };
+type categoryBudgetDraft = {
+  categoryId: string;
+  amount: string;
+};
 
 export default function CreateBudgetScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
+
   const locale = i18n.language?.startsWith("id") ? "id-ID" : "en";
+
+  const [budgetMonth, setBudgetMonth] = useState(getCurrentMonth());
+  const [overallAmount, setOverallAmount] = useState("");
+  const [categoryDrafts, setCategoryDrafts] = useState<categoryBudgetDraft[]>(
+    [],
+  );
+  const [categoryModalVisible, setCategoryModalVisible] = useState(false);
+  const [monthPickerVisible, setMonthPickerVisible] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
   );
   const workspaces = useWorkspaceStore((state) => state.workspaces);
-  const activeWorkspace = workspaces.find(
-    (workspace) => workspace.id === activeWorkspaceId,
-  );
-  const currencyCode = activeWorkspace?.currency_code ?? "MYR";
 
   const createBudget = useBudgetStore((state) => state.createBudget);
   const fetchBudgetOverview = useBudgetStore(
@@ -69,18 +83,10 @@ export default function CreateBudgetScreen() {
   const categoriesError = useCategoryStore((state) => state.categoriesError);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
-  const [budgetMonth, setBudgetMonth] = useState(getCurrentMonth());
-  const [overallAmount, setOverallAmount] = useState("");
-  const [categoryDrafts, setCategoryDrafts] = useState<categoryBudgetDraft[]>(
-    [],
+  const activeWorkspace = workspaces.find(
+    (workspace) => workspace.id === activeWorkspaceId,
   );
-  const [categoryModalVisible, setCategoryModalVisible] = useState(false);
-  const [monthPickerVisible, setMonthPickerVisible] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    void fetchCategories();
-  }, [fetchCategories]);
+  const currencyCode = activeWorkspace?.currency_code ?? "MYR";
 
   const expenseCategories = useMemo(
     () =>
@@ -89,39 +95,67 @@ export default function CreateBudgetScreen() {
       ),
     [categories],
   );
+
   const selectedCategoryIds = useMemo(
     () => new Set(categoryDrafts.map((item) => item.categoryId)),
     [categoryDrafts],
   );
+
   const availableCategories = expenseCategories.filter(
     (category) => !selectedCategoryIds.has(category.id),
   );
+
   const overallAmountMinor = parseAmountToMinor(overallAmount, currencyCode);
+
   const categoryAmounts = categoryDrafts.map((item) =>
     parseAmountToMinor(item.amount, currencyCode),
   );
+
   const categoryTotalMinor = categoryAmounts.reduce<number>(
     (total, amount) => total + (amount ?? 0),
     0,
   );
+
   const hasInvalidCategoryAmount = categoryAmounts.some(
     (amount) => amount === null,
   );
+
   const exceedsOverallLimit =
     overallAmountMinor !== null && categoryTotalMinor > overallAmountMinor;
 
+  const saveDisabled = saving || !activeWorkspaceId;
+
+  const amountPlaceholder =
+    getCurrencyDecimalDigits(currencyCode) === 0 ? "0" : "0.00";
+
+  const allocationRatio =
+    overallAmountMinor !== null && overallAmountMinor > 0
+      ? Math.min(categoryTotalMinor / overallAmountMinor, 1)
+      : 0;
+
+  const showAddRow =
+    !categoriesLoading && !categoriesError && availableCategories.length > 0;
+
+  useEffect(() => {
+    void fetchCategories();
+  }, [fetchCategories]);
+
   const handleOverallAmountChange = (value: string) => {
-    if (isValidCurrencyAmountInput(value, currencyCode))
+    if (isValidCurrencyAmountInput(value, currencyCode)) {
       setOverallAmount(value);
+    }
   };
+
   const handleCategoryAmountChange = (categoryId: string, value: string) => {
     if (!isValidCurrencyAmountInput(value, currencyCode)) return;
+
     setCategoryDrafts((current) =>
       current.map((item) =>
         item.categoryId === categoryId ? { ...item, amount: value } : item,
       ),
     );
   };
+
   const handleAddCategory = (category: financialCategory) => {
     setCategoryDrafts((current) => [
       ...current,
@@ -129,11 +163,13 @@ export default function CreateBudgetScreen() {
     ]);
     setCategoryModalVisible(false);
   };
+
   const handleRemoveCategory = (categoryId: string) => {
     setCategoryDrafts((current) =>
       current.filter((item) => item.categoryId !== categoryId),
     );
   };
+
   const getCategory = (categoryId: string) =>
     expenseCategories.find((category) => category.id === categoryId);
 
@@ -145,7 +181,9 @@ export default function CreateBudgetScreen() {
       );
       return;
     }
+
     const normalizedMonth = normalizeBudgetMonth(budgetMonth);
+
     if (!normalizedMonth) {
       Alert.alert(
         t("budget.create.alerts.invalidMonthTitle"),
@@ -153,6 +191,7 @@ export default function CreateBudgetScreen() {
       );
       return;
     }
+
     if (overallAmountMinor === null) {
       Alert.alert(
         t("budget.create.alerts.invalidBudgetTitle"),
@@ -160,6 +199,7 @@ export default function CreateBudgetScreen() {
       );
       return;
     }
+
     if (categoryDrafts.length > 0 && hasInvalidCategoryAmount) {
       Alert.alert(
         t("budget.create.alerts.invalidCategoryTitle"),
@@ -167,24 +207,34 @@ export default function CreateBudgetScreen() {
       );
       return;
     }
+
     const categoryInputs = categoryDrafts.map((item) => {
       const amountLimit = parseAmountToMinor(item.amount, currencyCode);
-      if (amountLimit === null)
+
+      if (amountLimit === null) {
         throw new Error(t("budget.create.alerts.invalidCategoryMessage"));
+      }
+
       return { categoryId: item.categoryId, amountLimit };
     });
 
     setSaving(true);
+
     try {
       await createBudget({
         workspaceId: activeWorkspaceId,
         budgetMonth: normalizedMonth,
         amountLimit: overallAmountMinor,
       });
+
       await fetchBudgetOverview(activeWorkspaceId, normalizedMonth);
+
       const createdBudget = useBudgetStore.getState().overview?.budget;
-      if (!createdBudget)
+
+      if (!createdBudget) {
         throw new Error(t("budget.create.alerts.createdButNotLoaded"));
+      }
+
       for (const item of categoryInputs) {
         await createBudgetCategory({
           budgetId: createdBudget.id,
@@ -192,6 +242,7 @@ export default function CreateBudgetScreen() {
           amountLimit: item.amountLimit,
         });
       }
+
       await fetchBudgetOverview(activeWorkspaceId, normalizedMonth);
       router.back();
     } catch (error) {
@@ -199,26 +250,12 @@ export default function CreateBudgetScreen() {
         error instanceof Error
           ? error.message
           : t("budget.create.alerts.genericError");
+
       Alert.alert(t("budget.create.alerts.createFailedTitle"), message);
     } finally {
       setSaving(false);
     }
   };
-
-  const saveDisabled = saving || !activeWorkspaceId;
-  const amountPlaceholder =
-    getCurrencyDecimalDigits(currencyCode) === 0 ? "0" : "0.00";
-
-  // UI-only: the optional category section starts collapsed.
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
-
-  const allocationRatio =
-    overallAmountMinor !== null && overallAmountMinor > 0
-      ? Math.min(categoryTotalMinor / overallAmountMinor, 1)
-      : 0;
-
-  const showAddRow =
-    !categoriesLoading && !categoriesError && availableCategories.length > 0;
 
   if (monthPickerVisible) {
     return (

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+
 import { ChevronRight } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, spacing, typography } from "@/constants/theme";
 
@@ -30,10 +31,7 @@ export function TransactionSelectRow({
       accessibilityLabel={`${context ? `${context} ` : ""}${label}: ${
         value ?? placeholder
       }`}
-      style={({ pressed }) => [
-        styles.row,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {leading}
       <View style={styles.flex}>

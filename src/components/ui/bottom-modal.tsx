@@ -1,5 +1,6 @@
-import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
+
+import { X } from "lucide-react-native";
 import {
   DimensionValue,
   Modal,

@@ -1,6 +1,8 @@
+import { useState } from "react";
+
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -14,12 +16,15 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { colors, radius, spacing } from "@/constants/theme";
+
+import { useProfileStore } from "@/stores/use-profile-store";
+
+import { getInitials } from "@/lib/helper/get-initials";
 import {
   deleteAvatar,
   updateMyProfile,
   uploadAvatar,
 } from "@/services/profile-service";
-import { useProfileStore } from "@/stores/use-profile-store";
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -34,15 +39,8 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
 
   const avatarUrl = profile?.avatar_url;
-
   const displayName = profile?.full_name || t("settings.profile.defaultName");
-
-  const initials = displayName
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+  const initials = getInitials(displayName);
 
   async function handlePickImage() {
     try {

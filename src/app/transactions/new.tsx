@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useState } from "react";
+
 import { useRouter } from "expo-router";
 import {
   ArrowDownLeft,
@@ -7,7 +9,6 @@ import {
   Plus,
   type LucideIcon,
 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -19,9 +20,6 @@ import {
   View,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-
-import { formatMoney } from "@/lib/finance/calculations";
-import { parseAmountToMinor } from "@/lib/finance/currency";
 
 import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
@@ -36,23 +34,28 @@ import {
 } from "@/components/transactions";
 import { AppIcon } from "@/components/ui/app-icon";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import type {
-  NewTransactionType,
-  TransactionSegmentOption,
-  TransactionSheetOption,
-  TransferRateMode,
-} from "@/types/transaction";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
+import { formatMoney } from "@/lib/finance/calculations";
+import { parseAmountToMinor } from "@/lib/finance/currency";
 import {
   calculateEffectiveRate,
   calculateReceivedMinor,
 } from "@/lib/finance/currency-converter";
 import { isValidDate, toISODate } from "@/lib/helper/date";
 import { formatAccountType } from "@/lib/helper/format-account-type";
+
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
+
+import type {
+  NewTransactionType,
+  TransactionSegmentOption,
+  TransactionSheetOption,
+  TransferRateMode,
+} from "@/types/transaction";
 
 const transactionTypeOptions: {
   labelKey: string;
@@ -67,27 +70,9 @@ export default function NewTransactionScreen() {
   const router = useRouter();
   const { t } = useTranslation();
 
-  const workspaces = useWorkspaceStore((state) => state.workspaces);
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
   );
-
-  const accounts = useFinanceStore((state) => state.accounts);
-  const accountsLoading = useFinanceStore((state) => state.accountsLoading);
-  const fetchAccounts = useFinanceStore((state) => state.fetchAccounts);
-  const addTransaction = useFinanceStore((state) => state.addTransaction);
-  const addTransfer = useFinanceStore((state) => state.addTransfer);
-
-  const categories = useCategoryStore((state) => state.categories);
-  const categoriesLoading = useCategoryStore(
-    (state) => state.categoriesLoading,
-  );
-  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
-
-  const activeWorkspace = workspaces.find(
-    (item) => item.id === activeWorkspaceId,
-  );
-  const currency = activeWorkspace?.currency_code ?? "MYR";
 
   const [type, setType] = useState<NewTransactionType>("expense");
   const [accountId, setAccountId] = useState("");
@@ -116,29 +101,31 @@ export default function NewTransactionScreen() {
     useState(false);
   const [toWorkspaceModalVisible, setToWorkspaceModalVisible] = useState(false);
 
-  useEffect(() => {
-    workspaces.forEach((workspace) => {
-      void fetchAccounts(workspace.id);
-    });
-  }, [workspaces, fetchAccounts]);
+  const workspaces = useWorkspaceStore((state) => state.workspaces);
 
-  useEffect(() => {
-    if (categories.length === 0 && !categoriesLoading) {
-      void fetchCategories();
-    }
-  }, [categories.length, categoriesLoading, fetchCategories]);
+  const accounts = useFinanceStore((state) => state.accounts);
+  const accountsLoading = useFinanceStore((state) => state.accountsLoading);
+  const fetchAccounts = useFinanceStore((state) => state.fetchAccounts);
+  const addTransaction = useFinanceStore((state) => state.addTransaction);
+  const addTransfer = useFinanceStore((state) => state.addTransfer);
 
-  useEffect(() => {
-    if (!activeWorkspaceId) return;
-    setFromWorkspaceId((current) => current || activeWorkspaceId);
-    setToWorkspaceId((current) => current || activeWorkspaceId);
-  }, [activeWorkspaceId]);
+  const categories = useCategoryStore((state) => state.categories);
+  const categoriesLoading = useCategoryStore(
+    (state) => state.categoriesLoading,
+  );
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
+
+  const activeWorkspace = workspaces.find(
+    (item) => item.id === activeWorkspaceId,
+  );
+  const currency = activeWorkspace?.currency_code ?? "MYR";
 
   const fromWorkspace = workspaces.find((item) => item.id === fromWorkspaceId);
   const toWorkspace = workspaces.find((item) => item.id === toWorkspaceId);
 
   const availableCategories = useMemo(() => {
     if (type === "transfer") return [];
+
     return categories.filter(
       (category) => category.type === type && !category.isArchived,
     );
@@ -170,12 +157,14 @@ export default function NewTransactionScreen() {
   const selectedAccount = sourceAccounts.find(
     (account) => account.id === accountId,
   );
+
   const selectedDestinationAccount = destinationAccounts.find(
     (account) => account.id === destinationAccountId,
   );
 
   const fromCurrency =
     selectedAccount?.currency ?? fromWorkspace?.currency_code ?? "MYR";
+
   const toCurrency =
     selectedDestinationAccount?.currency ?? toWorkspace?.currency_code ?? "MYR";
 
@@ -246,6 +235,7 @@ export default function NewTransactionScreen() {
   const parsedAmount = parseAmountToMinor(amount, currency);
   const parsedAmountSent = parseAmountToMinor(amountSent, fromCurrency);
   const parsedExchangeRate = Number(exchangeRate);
+
   const isValidExchangeRate =
     Number.isFinite(parsedExchangeRate) && parsedExchangeRate > 0;
 
@@ -258,6 +248,7 @@ export default function NewTransactionScreen() {
     ) {
       return null;
     }
+
     return calculateReceivedMinor(
       parsedAmountSent,
       fromCurrency,
@@ -304,6 +295,51 @@ export default function NewTransactionScreen() {
     { label: t("transactions.add.rateMode.actual"), value: "actual" },
   ];
 
+  const canSave =
+    type === "transfer"
+      ? Boolean(fromWorkspace && toWorkspace)
+      : Boolean(activeWorkspace);
+
+  const isTransfer = type === "transfer";
+  const saveDisabled = saving || !canSave;
+
+  const saveLabel = saving
+    ? isTransfer
+      ? t("transactions.add.savingsTransfer")
+      : t("transactions.add.savingTransaction")
+    : type === "transfer"
+      ? t("transactions.add.saveTransfer")
+      : type === "income"
+        ? t("transactions.add.saveIncome")
+        : t("transactions.add.saveExpense");
+
+  const showNoSourceAccounts = sourceAccounts.length === 0 && !accountsLoading;
+
+  const showNoDestinationAccounts =
+    destinationAccounts.length === 0 && !accountsLoading;
+
+  const showNoCategories =
+    availableCategories.length === 0 && !categoriesLoading;
+
+  useEffect(() => {
+    workspaces.forEach((workspace) => {
+      void fetchAccounts(workspace.id);
+    });
+  }, [workspaces, fetchAccounts]);
+
+  useEffect(() => {
+    if (categories.length === 0 && !categoriesLoading) {
+      void fetchCategories();
+    }
+  }, [categories.length, categoriesLoading, fetchCategories]);
+
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+
+    setFromWorkspaceId((current) => current || activeWorkspaceId);
+    setToWorkspaceId((current) => current || activeWorkspaceId);
+  }, [activeWorkspaceId]);
+
   const handleTypeChange = (nextType: NewTransactionType) => {
     setType(nextType);
     setCategoryId("");
@@ -313,6 +349,7 @@ export default function NewTransactionScreen() {
     setAmountSent("");
     setAmountReceived("");
     setExchangeRate("");
+
     if (nextType === "transfer" && activeWorkspaceId) {
       setFromWorkspaceId(activeWorkspaceId);
       setToWorkspaceId(activeWorkspaceId);
@@ -334,6 +371,7 @@ export default function NewTransactionScreen() {
         );
         return;
       }
+
       if (!selectedAccount) {
         Alert.alert(
           t("transactions.add.alerts.accountRequiredTitle"),
@@ -341,6 +379,7 @@ export default function NewTransactionScreen() {
         );
         return;
       }
+
       if (!categoryId) {
         Alert.alert(
           t("transactions.add.alerts.categoryRequiredTitle"),
@@ -348,6 +387,7 @@ export default function NewTransactionScreen() {
         );
         return;
       }
+
       if (parsedAmount === null) {
         Alert.alert(
           t("transactions.add.alerts.invalidAmountTitle"),
@@ -355,6 +395,7 @@ export default function NewTransactionScreen() {
         );
         return;
       }
+
       if (!isValidDate(date)) {
         Alert.alert(
           t("transactions.add.alerts.invalidDateTitle"),
@@ -365,6 +406,7 @@ export default function NewTransactionScreen() {
 
       try {
         setSaving(true);
+
         await addTransaction({
           workspaceId: activeWorkspaceId,
           accountId,
@@ -374,6 +416,7 @@ export default function NewTransactionScreen() {
           description: description.trim() || null,
           date,
         });
+
         Alert.alert(
           t("transactions.add.alerts.transactionAddedTitle"),
           t("transactions.add.alerts.transactionAddedMessage"),
@@ -386,6 +429,7 @@ export default function NewTransactionScreen() {
         );
       } catch (error) {
         console.error("Failed to create transaction:", error);
+
         Alert.alert(
           t("transactions.add.alerts.transactionFailedTitle"),
           error instanceof Error
@@ -395,6 +439,7 @@ export default function NewTransactionScreen() {
       } finally {
         setSaving(false);
       }
+
       return;
     }
 
@@ -405,6 +450,7 @@ export default function NewTransactionScreen() {
       );
       return;
     }
+
     if (!selectedAccount) {
       Alert.alert(
         t("transactions.add.alerts.sourceAccountRequiredTitle"),
@@ -412,6 +458,7 @@ export default function NewTransactionScreen() {
       );
       return;
     }
+
     if (!selectedDestinationAccount) {
       Alert.alert(
         t("transactions.add.alerts.destinationAccountRequiredTitle"),
@@ -419,6 +466,7 @@ export default function NewTransactionScreen() {
       );
       return;
     }
+
     if (selectedAccount.id === selectedDestinationAccount.id) {
       Alert.alert(
         t("transactions.add.alerts.invalidTransferTitle"),
@@ -426,6 +474,7 @@ export default function NewTransactionScreen() {
       );
       return;
     }
+
     if (
       selectedAccount.workspaceId !== fromWorkspaceId ||
       selectedDestinationAccount.workspaceId !== toWorkspaceId
@@ -436,6 +485,7 @@ export default function NewTransactionScreen() {
       );
       return;
     }
+
     if (parsedAmountSent === null) {
       Alert.alert(
         t("transactions.add.alerts.invalidAmountTitle"),
@@ -445,6 +495,7 @@ export default function NewTransactionScreen() {
       );
       return;
     }
+
     if (finalAmountReceived === null || finalAmountReceived <= 0) {
       Alert.alert(
         t("transactions.add.alerts.invalidReceivedAmountTitle"),
@@ -456,6 +507,7 @@ export default function NewTransactionScreen() {
       );
       return;
     }
+
     if (effectiveExchangeRate === null) {
       Alert.alert(
         t("transactions.add.alerts.invalidEffectiveRateTitle"),
@@ -463,6 +515,7 @@ export default function NewTransactionScreen() {
       );
       return;
     }
+
     if (!isValidDate(date)) {
       Alert.alert(
         t("transactions.add.alerts.invalidDateTitle"),
@@ -473,6 +526,7 @@ export default function NewTransactionScreen() {
 
     try {
       setSaving(true);
+
       await addTransfer({
         fromWorkspaceId,
         fromAccountId: selectedAccount.id,
@@ -485,6 +539,7 @@ export default function NewTransactionScreen() {
         description: description.trim() || null,
         transferDate: date,
       });
+
       Alert.alert(
         t("transactions.add.alerts.transferAddedTitle"),
         t("transactions.add.alerts.transferAddedMessage"),
@@ -497,6 +552,7 @@ export default function NewTransactionScreen() {
       );
     } catch (error) {
       console.error("Failed to create transfer:", error);
+
       Alert.alert(
         t("transactions.add.alerts.transferFailedTitle"),
         error instanceof Error
@@ -507,29 +563,6 @@ export default function NewTransactionScreen() {
       setSaving(false);
     }
   };
-
-  const canSave =
-    type === "transfer"
-      ? Boolean(fromWorkspace && toWorkspace)
-      : Boolean(activeWorkspace);
-  const isTransfer = type === "transfer";
-  const saveDisabled = saving || !canSave;
-
-  const saveLabel = saving
-    ? isTransfer
-      ? t("transactions.add.savingsTransfer")
-      : t("transactions.add.savingTransaction")
-    : type === "transfer"
-      ? t("transactions.add.saveTransfer")
-      : type === "income"
-        ? t("transactions.add.saveIncome")
-        : t("transactions.add.saveExpense");
-
-  const showNoSourceAccounts = sourceAccounts.length === 0 && !accountsLoading;
-  const showNoDestinationAccounts =
-    destinationAccounts.length === 0 && !accountsLoading;
-  const showNoCategories =
-    availableCategories.length === 0 && !categoriesLoading;
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>

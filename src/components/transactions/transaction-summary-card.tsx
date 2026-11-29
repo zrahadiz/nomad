@@ -1,9 +1,12 @@
-import FlowStat from "@/components/ui/flow-stat";
-import { colors, radius, spacing, typography } from "@/constants/theme";
-import { formatMoney } from "@/lib/finance/calculations";
+import { StyleSheet, Text, View } from "react-native";
 
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+
+import { colors, radius, spacing, typography } from "@/constants/theme";
+
+import { formatMoney } from "@/lib/finance/calculations";
+
+import FlowStat from "@/components/ui/flow-stat";
 
 type TransactionSummaryCardProps = {
   totalIncome: number;

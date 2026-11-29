@@ -1,10 +1,8 @@
-import { GoogleButton } from "@/components/auth/google-button";
-import { colors, radius, spacing, typography } from "@/constants/theme";
-import { signIn, signInWithGoogle } from "@/services/auth-service";
+import { useRef, useState, type ComponentRef } from "react";
 
 import { Link } from "expo-router";
+
 import { Eye, EyeOff } from "lucide-react-native";
-import { useRef, useState, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -17,11 +15,21 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
+import { GoogleButton } from "@/components/auth/google-button";
+
+import { colors, radius, spacing, typography } from "@/constants/theme";
+
+import { signIn, signInWithGoogle } from "@/services/auth-service";
+
 export default function SignInScreen() {
   const { t } = useTranslation();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   async function handleSignIn() {
     if (!email.trim() || !password) {
@@ -62,10 +70,6 @@ export default function SignInScreen() {
       setLoading(false);
     }
   }
-
-  // UI-only state: show/hide password and jump from email to password.
-  const [showPassword, setShowPassword] = useState(false);
-  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   return (
     <KeyboardAwareScrollView

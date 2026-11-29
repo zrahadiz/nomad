@@ -1,9 +1,9 @@
-import { colors, radius, spacing, typography } from "@/constants/theme";
 import { type ReactNode } from "react";
 
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react-native";
+import { colors, radius, spacing, typography } from "@/constants/theme";
 
 export default function FlowStat({
   label,

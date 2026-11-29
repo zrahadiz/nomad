@@ -1,6 +1,7 @@
+import { useState } from "react";
+
 import { useRouter } from "expo-router";
 import { Check, Search } from "lucide-react-native";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -15,6 +16,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { countries, type Country } from "@/constants/countries";
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
 import { SafeScreen } from "@/components/layout/safe-screen";
@@ -23,13 +25,13 @@ export default function NewWorkspaceScreen() {
   const router = useRouter();
   const { t } = useTranslation();
 
-  const addWorkspace = useWorkspaceStore((state) => state.addWorkspace);
-
   const [name, setName] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [countrySearch, setCountrySearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const addWorkspace = useWorkspaceStore((state) => state.addWorkspace);
 
   const filteredCountries = countries.filter((country) => {
     const query = countrySearch.trim().toLowerCase();

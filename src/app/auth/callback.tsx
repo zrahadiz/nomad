@@ -1,8 +1,11 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+
+import { useLocalSearchParams, useRouter } from "expo-router";
+
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
 import { colors, spacing } from "@/constants/theme";
+
 import { supabase } from "@/lib/supabase/client";
 
 export default function AuthCallbackScreen() {

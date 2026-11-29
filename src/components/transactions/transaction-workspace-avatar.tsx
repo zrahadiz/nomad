@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { AppIcon } from "@/components/ui/app-icon";
+
 import { getCountryByCode } from "@/constants/countries";
 import { colors, radius } from "@/constants/theme";
 
@@ -9,9 +10,7 @@ export function TransactionWorkspaceAvatar({
 }: {
   countryCode?: string | null;
 }) {
-  const flag = countryCode
-    ? getCountryByCode(countryCode)?.flag
-    : undefined;
+  const flag = countryCode ? getCountryByCode(countryCode)?.flag : undefined;
 
   return flag ? (
     <View style={styles.container}>

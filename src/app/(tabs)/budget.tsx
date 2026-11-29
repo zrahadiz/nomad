@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useState } from "react";
+
 import { useRouter } from "expo-router";
 import {
   AlertTriangle,
@@ -11,7 +13,6 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -26,10 +27,13 @@ import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
+
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
 import { formatMonth, getBudgetMonth } from "@/lib/helper/date";
+
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
@@ -40,6 +44,8 @@ type StatusTranslationKey =
   | "budget.screen.status.over"
   | "budget.screen.status.warning"
   | "budget.screen.status.normal";
+
+const MONTH_COLUMNS = 3;
 
 function getSpendingStatus(percentage: number): SpendingStatus {
   if (percentage >= 100) return "over";
@@ -80,11 +86,10 @@ function getStatusBackground(status: SpendingStatus) {
   }
 }
 
-const MONTH_COLUMNS = 3;
-
 export default function BudgetScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
+
   const locale = i18n.language.toLowerCase().startsWith("id")
     ? "id-ID"
     : "en-US";
@@ -94,16 +99,20 @@ export default function BudgetScreen() {
     return new Date(date.getFullYear(), date.getMonth(), 1);
   });
 
+  const [monthPickerVisible, setMonthPickerVisible] = useState(false);
+  const [pickerYear, setPickerYear] = useState(selectedMonth.getFullYear());
+
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
   );
   const workspaces = useWorkspaceStore((state) => state.workspaces);
+
   const activeWorkspace = workspaces.find(
     (workspace) => workspace.id === activeWorkspaceId,
   );
+
   const currencyCode = activeWorkspace?.currency_code ?? "MYR";
 
-  // Currency converter
   const converter = useCurrencyConverterStore((state) => state.converter);
   const loadedConverterWorkspaceId = useCurrencyConverterStore(
     (state) => state.loadedWorkspaceId,
@@ -111,13 +120,9 @@ export default function BudgetScreen() {
   const fetchConverter = useCurrencyConverterStore(
     (state) => state.fetchConverter,
   );
+
   const activeConverter =
     loadedConverterWorkspaceId === activeWorkspaceId ? converter : null;
-
-  const formatSecondaryCurrency = (amountMinor: number) => {
-    if (!activeConverter) return null;
-    return formatConvertedMoney(amountMinor, currencyCode, activeConverter);
-  };
 
   const overview = useBudgetStore((state) => state.overview);
   const loading = useBudgetStore((state) => state.loading);
@@ -131,8 +136,47 @@ export default function BudgetScreen() {
     [selectedMonth],
   );
 
+  const spent = overview?.amountSpent ?? 0;
+  const limit = overview?.budget.amountLimit ?? 0;
+  const remaining = overview?.remainingAmount ?? 0;
+
+  const percentage = limit > 0 ? (spent / limit) * 100 : 0;
+  const progress = limit > 0 ? Math.min(spent / limit, 1) : 0;
+
+  const overallStatus = getSpendingStatus(percentage);
+  const progressColor = getStatusColor(overallStatus);
+
+  const spendingBreakdown = overview?.spendingBreakdown ?? [];
+  const highestSpendingCategory = spendingBreakdown[0] ?? null;
+
+  const spendingInsights = spendingBreakdown.map((category) => ({
+    ...category,
+    percentage: spent > 0 ? (category.amountSpent / spent) * 100 : 0,
+  }));
+
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const currentMonthIndex = today.getMonth();
+
+  const isCurrentMonth =
+    selectedMonth.getFullYear() === currentYear &&
+    selectedMonth.getMonth() === currentMonthIndex;
+
+  const monthNames = Array.from({ length: 12 }, (_, index) =>
+    new Date(2000, index, 1).toLocaleDateString(locale, {
+      month: "short",
+    }),
+  );
+
+  const formatSecondaryCurrency = (amountMinor: number) => {
+    if (!activeConverter) return null;
+
+    return formatConvertedMoney(amountMinor, currencyCode, activeConverter);
+  };
+
   useEffect(() => {
     if (!activeWorkspaceId) return;
+
     void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
     void fetchConverter(activeWorkspaceId);
   }, [activeWorkspaceId, budgetMonth, fetchBudgetOverview, fetchConverter]);
@@ -149,30 +193,6 @@ export default function BudgetScreen() {
     );
   };
 
-  const spent = overview?.amountSpent ?? 0;
-  const limit = overview?.budget.amountLimit ?? 0;
-  const remaining = overview?.remainingAmount ?? 0;
-  const percentage = limit > 0 ? (spent / limit) * 100 : 0;
-  const progress = limit > 0 ? Math.min(spent / limit, 1) : 0;
-  const overallStatus = getSpendingStatus(percentage);
-  const progressColor = getStatusColor(overallStatus);
-  const spendingBreakdown = overview?.spendingBreakdown ?? [];
-  const highestSpendingCategory = spendingBreakdown[0] ?? null;
-  const spendingInsights = spendingBreakdown.map((category) => ({
-    ...category,
-    percentage: spent > 0 ? (category.amountSpent / spent) * 100 : 0,
-  }));
-
-  // Month picker (jump straight to any month / year)
-  const [monthPickerVisible, setMonthPickerVisible] = useState(false);
-  const [pickerYear, setPickerYear] = useState(selectedMonth.getFullYear());
-  const today = new Date();
-  const currentYear = today.getFullYear();
-  const currentMonthIndex = today.getMonth();
-  const isCurrentMonth =
-    selectedMonth.getFullYear() === currentYear &&
-    selectedMonth.getMonth() === currentMonthIndex;
-
   const openMonthPicker = () => {
     setPickerYear(selectedMonth.getFullYear());
     setMonthPickerVisible(true);
@@ -182,10 +202,6 @@ export default function BudgetScreen() {
     setSelectedMonth(new Date(year, monthIndex, 1));
     setMonthPickerVisible(false);
   };
-
-  const monthNames = Array.from({ length: 12 }, (_, index) =>
-    new Date(2000, index, 1).toLocaleDateString(locale, { month: "short" }),
-  );
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["top"]}>

@@ -1,7 +1,6 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useMemo, type ReactNode } from "react";
 
-import type { ReactNode } from "react";
-import { useEffect, useMemo } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -11,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import {
   AlignLeft,
@@ -31,46 +31,39 @@ import {
 
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
+
 import { getCountryByCode } from "@/constants/countries";
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { formatMoney } from "@/lib/finance/calculations";
+
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 export default function TransactionDetailsScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  // Finance store
   const transactions = useFinanceStore((state) => state.transactions);
   const accounts = useFinanceStore((state) => state.accounts);
   const transfers = useFinanceStore((state) => state.transfers);
-
-  const removeTransaction = useFinanceStore((state) => state.removeTransaction);
-
   const transactionsLoading = useFinanceStore(
     (state) => state.transactionsLoading,
   );
-
   const transfersLoading = useFinanceStore((state) => state.transfersLoading);
   const transfersError = useFinanceStore((state) => state.transfersError);
-
   const transfersWorkspaceId = useFinanceStore(
     (state) => state.transfersWorkspaceId,
   );
-
+  const removeTransaction = useFinanceStore((state) => state.removeTransaction);
   const fetchTransfers = useFinanceStore((state) => state.fetchTransfers);
 
-  // Workspace store
   const workspaces = useWorkspaceStore((state) => state.workspaces);
 
-  // Category store
   const categories = useCategoryStore((state) => state.categories);
 
-  // Find transaction
   const transaction = useMemo(
     () => transactions.find((item) => item.id === id),
     [transactions, id],
@@ -85,7 +78,6 @@ export default function TransactionDetailsScreen() {
   const isTransferIn = transaction?.type === "transfer_in";
   const isPositive = isIncome || isTransferIn;
 
-  // Find transfer metadata
   const transfer = useMemo(
     () =>
       transaction?.transferId
@@ -94,34 +86,10 @@ export default function TransactionDetailsScreen() {
     [transfers, transaction?.transferId],
   );
 
-  // Find category
   const category = transaction?.categoryId
     ? categories.find((item) => item.id === transaction.categoryId)
     : undefined;
 
-  // Fetch transfer metadata only if it has not already been loaded
-  // for the transaction's workspace.
-  useEffect(() => {
-    if (
-      !transaction?.transferId ||
-      transfer ||
-      transfersLoading ||
-      transfersWorkspaceId === transaction.workspaceId
-    ) {
-      return;
-    }
-
-    void fetchTransfers(transaction.workspaceId);
-  }, [
-    transaction?.transferId,
-    transaction?.workspaceId,
-    transfer,
-    transfersLoading,
-    transfersWorkspaceId,
-    fetchTransfers,
-  ]);
-
-  // Find transaction account and workspace
   const account = accounts.find(
     (item) =>
       item.id === transaction?.accountId &&
@@ -132,7 +100,6 @@ export default function TransactionDetailsScreen() {
     (item) => item.id === transaction?.workspaceId,
   );
 
-  // Find transfer accounts and workspaces
   const fromAccount = transfer
     ? accounts.find(
         (item) =>
@@ -157,7 +124,6 @@ export default function TransactionDetailsScreen() {
     ? workspaces.find((item) => item.id === transfer.toWorkspaceId)
     : undefined;
 
-  // Transaction display
   const transactionTitle = isTransfer
     ? t("transactions.types.transfer")
     : isIncome
@@ -170,7 +136,33 @@ export default function TransactionDetailsScreen() {
       ? ArrowDownLeft
       : ArrowUpRight;
 
-  // Delete transaction
+  const isInitialLoading = !transaction && transactionsLoading;
+
+  const isTransferMetadataLoading =
+    !transfer &&
+    transfersLoading &&
+    transfersWorkspaceId === transaction?.workspaceId;
+
+  useEffect(() => {
+    if (
+      !transaction?.transferId ||
+      transfer ||
+      transfersLoading ||
+      transfersWorkspaceId === transaction.workspaceId
+    ) {
+      return;
+    }
+
+    void fetchTransfers(transaction.workspaceId);
+  }, [
+    transaction?.transferId,
+    transaction?.workspaceId,
+    transfer,
+    transfersLoading,
+    transfersWorkspaceId,
+    fetchTransfers,
+  ]);
+
   const handleDelete = () => {
     if (!transaction) return;
 
@@ -210,14 +202,6 @@ export default function TransactionDetailsScreen() {
     ]);
   };
 
-  // Loading state
-  const isInitialLoading = !transaction && transactionsLoading;
-
-  const isTransferMetadataLoading =
-    !transfer &&
-    transfersLoading &&
-    transfersWorkspaceId === transaction?.workspaceId;
-
   if (isInitialLoading) {
     return (
       <SafeScreen backgroundColor={colors.background}>
@@ -231,7 +215,6 @@ export default function TransactionDetailsScreen() {
     );
   }
 
-  // Transaction not found
   if (!transaction) {
     return (
       <SafeScreen backgroundColor={colors.background}>
@@ -263,14 +246,12 @@ export default function TransactionDetailsScreen() {
     );
   }
 
-  // Display values
   const tone = isTransfer
     ? typeTones.transfer
     : isIncome
       ? typeTones.income
       : typeTones.expense;
 
-  // Which side of a transfer this record is (the other side lives in the other workspace).
   const typeLabel = isTransferIn
     ? t("transactions.details.transferIn")
     : isTransfer

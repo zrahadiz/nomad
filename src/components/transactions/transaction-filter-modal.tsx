@@ -14,6 +14,7 @@ import { Check, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import type {
   FilterAccount,
   FilterCategory,
@@ -21,6 +22,7 @@ import type {
   SortFilter,
   transactionFilter,
 } from "@/types/transaction";
+
 import { AppIcon } from "../ui/app-icon";
 
 export const periods: {

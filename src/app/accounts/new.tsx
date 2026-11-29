@@ -1,6 +1,7 @@
+import { useMemo, useState, type ReactNode } from "react";
+
 import { useRouter } from "expo-router";
 import { Info, Plus } from "lucide-react-native";
-import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -17,6 +18,7 @@ import { AccountColorPicker } from "@/components/accounts/account-color-picker";
 import { AccountIconPicker } from "@/components/accounts/account-icon-picker";
 import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
+import { AppIcon } from "@/components/ui/app-icon";
 
 import {
   accountColors,
@@ -35,12 +37,18 @@ import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { AppIcon } from "@/components/ui/app-icon";
 import type { accountType } from "@/types/finances";
 
 export default function NewAccountScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+
+  const [name, setName] = useState("");
+  const [type, setType] = useState<accountType>("bank");
+  const [icon, setIcon] = useState<accountIconName>("wallet");
+  const [color, setColor] = useState<string>(accountColors[0]);
+  const [openingBalance, setOpeningBalance] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const workspaces = useWorkspaceStore((state) => state.workspaces);
   const activeWorkspaceId = useWorkspaceStore(
@@ -50,13 +58,8 @@ export default function NewAccountScreen() {
   const addAccount = useFinanceStore((state) => state.addAccount);
 
   const workspace = workspaces.find((item) => item.id === activeWorkspaceId);
-
-  const [name, setName] = useState("");
-  const [type, setType] = useState<accountType>("bank");
-  const [icon, setIcon] = useState<accountIconName>("wallet");
-  const [color, setColor] = useState<string>(accountColors[0]);
-  const [openingBalance, setOpeningBalance] = useState("");
-  const [saving, setSaving] = useState(false);
+  const currency = workspace?.currency_code ?? "MYR";
+  const decimalDigits = getCurrencyDecimalDigits(currency);
 
   const accountTypeOptions: { label: string; value: accountType }[] = [
     { label: t("accounts.list.typeCash"), value: "cash" },
@@ -64,9 +67,6 @@ export default function NewAccountScreen() {
     { label: t("accounts.list.typeEwallet"), value: "e-wallet" },
     { label: t("accounts.list.typeOther"), value: "other" },
   ];
-
-  const currency = workspace?.currency_code ?? "MYR";
-  const decimalDigits = getCurrencyDecimalDigits(currency);
 
   const selectedIconLabel = useMemo(
     () => accountIcons.find((item) => item.name === icon)?.label ?? "Account",
@@ -80,6 +80,12 @@ export default function NewAccountScreen() {
       ? formatMoney(parsedBalance, currency)
       : formatMoney(0, currency);
 
+  const typeLabel =
+    accountTypeOptions.find((item) => item.value === type)?.label ?? "";
+
+  const trimmedName = name.trim();
+  const saveDisabled = saving || !workspace;
+
   const handleOpeningBalanceChange = (value: string) => {
     if (isValidCurrencyAmountInput(value, currency)) {
       setOpeningBalance(value);
@@ -87,8 +93,6 @@ export default function NewAccountScreen() {
   };
 
   const handleSave = async () => {
-    const trimmedName = name.trim();
-
     if (!workspace) {
       Alert.alert(
         t("accounts.create.alerts.noWorkspaceTitle"),
@@ -151,12 +155,6 @@ export default function NewAccountScreen() {
       setSaving(false);
     }
   };
-
-  const typeLabel =
-    accountTypeOptions.find((item) => item.value === type)?.label ?? "";
-
-  const trimmedName = name.trim();
-  const saveDisabled = saving || !workspace;
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>

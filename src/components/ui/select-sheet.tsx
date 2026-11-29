@@ -1,5 +1,6 @@
-import { Check, ChevronDown, X } from "lucide-react-native";
 import { useState } from "react";
+
+import { Check, ChevronDown, X } from "lucide-react-native";
 import {
   Modal,
   Pressable,

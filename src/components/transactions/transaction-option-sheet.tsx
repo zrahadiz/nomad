@@ -2,7 +2,9 @@ import { Check } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
+
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import type { TransactionSheetOption } from "@/types/transaction";
 
 type TransactionOptionSheetProps = {

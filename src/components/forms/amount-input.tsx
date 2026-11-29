@@ -28,13 +28,6 @@ export function AmountInput({
     end: displayValue.length,
   });
 
-  useEffect(() => {
-    setSelection({
-      start: displayValue.length,
-      end: displayValue.length,
-    });
-  }, [displayValue]);
-
   function handleChangeText(text: string) {
     const normalized = normalizeAmountInput(text, currency);
 
@@ -42,6 +35,13 @@ export function AmountInput({
 
     onChangeText(normalized);
   }
+
+  useEffect(() => {
+    setSelection({
+      start: displayValue.length,
+      end: displayValue.length,
+    });
+  }, [displayValue]);
 
   return (
     <TextInput

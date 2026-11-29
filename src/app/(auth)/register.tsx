@@ -1,6 +1,8 @@
-import { Link, router } from "expo-router";
-import { Eye, EyeOff } from "lucide-react-native";
 import { useRef, useState, type ComponentRef, type RefObject } from "react";
+
+import { Link, router } from "expo-router";
+
+import { Eye, EyeOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -11,22 +13,29 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { GoogleButton } from "@/components/auth/google-button";
-import { colors, radius, spacing, typography } from "@/constants/theme";
-import { register, signInWithGoogle } from "@/services/auth-service";
 
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { colors, radius, spacing, typography } from "@/constants/theme";
+
+import { register, signInWithGoogle } from "@/services/auth-service";
 
 type textInputRef = ComponentRef<typeof TextInput>;
 
 export default function RegisterScreen() {
   const { t } = useTranslation();
+
   const [fullname, setFullname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const emailRef = useRef<textInputRef>(null);
+  const passwordRef = useRef<textInputRef>(null);
+  const confirmPasswordRef = useRef<textInputRef>(null);
 
   async function handleRegister() {
     if (!fullname || !email.trim() || !password || !confirmPassword) {
@@ -100,12 +109,6 @@ export default function RegisterScreen() {
       setLoading(false);
     }
   }
-
-  // UI-only state: show/hide passwords and move between fields with the keyboard.
-  const [showPassword, setShowPassword] = useState(false);
-  const emailRef = useRef<textInputRef>(null);
-  const passwordRef = useRef<textInputRef>(null);
-  const confirmPasswordRef = useRef<textInputRef>(null);
 
   return (
     <KeyboardAwareScrollView

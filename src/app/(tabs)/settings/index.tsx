@@ -1,6 +1,9 @@
-import { useRouter } from "expo-router";
-import { ChevronRight, Globe, LogOut } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
+
+import { useRouter } from "expo-router";
+
+import i18n from "@/i18n";
+import { ChevronRight, Globe, LogOut } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -15,22 +18,25 @@ import {
 
 import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
+
 import { colors, radius, spacing, typography } from "@/constants/theme";
-import i18n from "@/i18n";
+
 import { getInitials } from "@/lib/helper/get-initials";
-import { signOut } from "@/services/auth-service";
+
 import { useAuthStore } from "@/stores/use-auth-store";
 import { useProfileStore } from "@/stores/use-profile-store";
+
+import { signOut } from "@/services/auth-service";
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
 
+  const [signingOut, setSigningOut] = useState(false);
+
   const user = useAuthStore((state) => state.user);
   const profile = useProfileStore((state) => state.profile);
   const loading = useProfileStore((state) => state.loading);
-
-  const [signingOut, setSigningOut] = useState(false);
 
   const displayName = profile?.full_name || t("settings.profile.defaultName");
   const email = user?.email || t("settings.profile.noEmail");

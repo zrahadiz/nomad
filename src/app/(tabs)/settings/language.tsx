@@ -1,9 +1,9 @@
+import { changeAppLanguage, type AppLanguage } from "@/i18n";
 import { Check } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing } from "@/constants/theme";
-import { changeAppLanguage, type AppLanguage } from "@/i18n";
 
 const languages: {
   code: AppLanguage;

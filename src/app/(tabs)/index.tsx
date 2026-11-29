@@ -1,3 +1,6 @@
+import { useEffect, useMemo, useState } from "react";
+
+import { useRouter } from "expo-router";
 import {
   Check,
   ChevronDown,
@@ -7,11 +10,37 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react-native";
-
 import { useTranslation } from "react-i18next";
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  type TextStyle,
+  View,
+} from "react-native";
 
-import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import SectionHeading from "@/components/home/section-heading";
+import { SafeScreen } from "@/components/layout/safe-screen";
+import { TransactionList } from "@/components/transactions/transaction-list";
+import { AppIcon } from "@/components/ui/app-icon";
+import { BottomSheetModal } from "@/components/ui/bottom-modal";
+import FlowStat from "@/components/ui/flow-stat";
+
+import { colors, radius, spacing, typography } from "@/constants/theme";
+
+import {
+  formatMoney,
+  getAccountBalance,
+  getWorkspaceBalance,
+} from "@/lib/finance/calculations";
+import { formatConvertedMoney } from "@/lib/finance/currency-converter";
+import { formatAccountType } from "@/lib/helper/format-account-type";
+import { getCountryFlag } from "@/lib/helper/get-country-flag";
+import { getInitials } from "@/lib/helper/get-initials";
 
 import { useAuthStore } from "@/stores/use-auth-store";
 import { useBudgetStore } from "@/stores/use-budget-store";
@@ -21,46 +50,12 @@ import { useFinanceStore } from "@/stores/use-finance-store";
 import { useProfileStore } from "@/stores/use-profile-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import {
-  Alert,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextStyle,
-  View,
-} from "react-native";
-
-import {
-  formatMoney,
-  getAccountBalance,
-  getWorkspaceBalance,
-} from "@/lib/finance/calculations";
-
-import { formatConvertedMoney } from "@/lib/finance/currency-converter";
-
-import { colors, radius, spacing, typography } from "@/constants/theme";
-
-import { TransactionList } from "@/components/transactions/transaction-list";
-
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
-import SectionHeading from "@/components/home/section-heading";
-import { SafeScreen } from "@/components/layout/safe-screen";
-import { AppIcon } from "@/components/ui/app-icon";
-import { BottomSheetModal } from "@/components/ui/bottom-modal";
-import FlowStat from "@/components/ui/flow-stat";
-import { formatAccountType } from "@/lib/helper/format-account-type";
-import { getCountryFlag } from "@/lib/helper/get-country-flag";
-import { getInitials } from "@/lib/helper/get-initials";
-
 export default function HomeScreen() {
   const router = useRouter();
   const { t } = useTranslation();
 
   const [workspaceSheetVisible, setWorkspaceSheetVisible] = useState(false);
 
-  /* ---------------------------------- Stores --------------------------------- */
   const workspaces = useWorkspaceStore((state) => state.workspaces);
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
@@ -101,32 +96,12 @@ export default function HomeScreen() {
   );
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
-  /* ------------------------------- Derived state ------------------------------ */
   const workspace = workspaces.find((item) => item.id === activeWorkspaceId);
   const currency = workspace?.currency_code ?? "MYR";
   const initials = getInitials(profile?.full_name || user?.email);
 
   const activeConverter =
     loadedConverterWorkspaceId === activeWorkspaceId ? converter : null;
-
-  const formatCurrency = (amountMinor: number) =>
-    formatMoney(amountMinor, currency);
-
-  // Converted amount, always prefixed with "≈" so it's clearly not the real figure.
-  const renderSecondaryAmount = (
-    amountMinor: number,
-    textStyle: TextStyle = styles.secondaryAmount,
-  ) => {
-    const formatted = formatConvertedMoney(
-      amountMinor,
-      currency,
-      activeConverter,
-    );
-
-    if (!formatted) return null;
-
-    return <Text style={textStyle}>≈ {formatted}</Text>;
-  };
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -157,7 +132,6 @@ export default function HomeScreen() {
     [activeWorkspaceId, accounts, transactions],
   );
 
-  // One pass instead of four separate filter/reduce passes.
   const monthStats = useMemo(() => {
     const stats = { income: 0, expenses: 0, transferIn: 0, transferOut: 0 };
 
@@ -184,19 +158,6 @@ export default function HomeScreen() {
       : netCashFlowMinor < 0
         ? colors.danger
         : colors.text;
-
-  const recentTransactions = useMemo(
-    () =>
-      transactions
-        .filter((item) => item.workspaceId === activeWorkspaceId)
-        .sort(
-          (a, b) =>
-            b.date.localeCompare(a.date) ||
-            b.createdAt.localeCompare(a.createdAt),
-        )
-        .slice(0, 3),
-    [activeWorkspaceId, transactions],
-  );
 
   const hasCurrentBudget =
     budgetOverview !== null &&
@@ -235,25 +196,36 @@ export default function HomeScreen() {
         ? colors.warningLight
         : colors.primaryLight;
 
-  /* --------------------------------- Effects --------------------------------- */
+  const recentTransactions = useMemo(
+    () =>
+      transactions
+        .filter((item) => item.workspaceId === activeWorkspaceId)
+        .sort(
+          (a, b) =>
+            b.date.localeCompare(a.date) ||
+            b.createdAt.localeCompare(a.createdAt),
+        )
+        .slice(0, 3),
+    [activeWorkspaceId, transactions],
+  );
 
-  useEffect(() => {
-    if (!activeWorkspaceId) return;
-    void fetchConverter(activeWorkspaceId);
-  }, [activeWorkspaceId, fetchConverter]);
+  const formatCurrency = (amountMinor: number) =>
+    formatMoney(amountMinor, currency);
 
-  useEffect(() => {
-    if (!activeWorkspaceId) return;
-    void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
-  }, [activeWorkspaceId, budgetMonth, fetchBudgetOverview]);
+  const renderSecondaryAmount = (
+    amountMinor: number,
+    textStyle: TextStyle = styles.secondaryAmount,
+  ) => {
+    const formatted = formatConvertedMoney(
+      amountMinor,
+      currency,
+      activeConverter,
+    );
 
-  useEffect(() => {
-    if (categories.length === 0 && !categoriesLoading) {
-      void fetchCategories();
-    }
-  }, [categories.length, categoriesLoading, fetchCategories]);
+    if (!formatted) return null;
 
-  /* -------------------------------- Handlers --------------------------------- */
+    return <Text style={textStyle}>≈ {formatted}</Text>;
+  };
 
   function handleDeleteWorkspace(id: string, name: string) {
     Alert.alert(
@@ -284,6 +256,24 @@ export default function HomeScreen() {
       { cancelable: true },
     );
   }
+
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+
+    void fetchConverter(activeWorkspaceId);
+  }, [activeWorkspaceId, fetchConverter]);
+
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+
+    void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
+  }, [activeWorkspaceId, budgetMonth, fetchBudgetOverview]);
+
+  useEffect(() => {
+    if (categories.length === 0 && !categoriesLoading) {
+      void fetchCategories();
+    }
+  }, [categories.length, categoriesLoading, fetchCategories]);
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["top"]}>

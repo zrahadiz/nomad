@@ -1,13 +1,13 @@
+import { useEffect, type ReactNode } from "react";
+
 import { useRouter } from "expo-router";
+
 import {
   AlertCircle,
   BriefcaseBusiness,
   Plus,
   RefreshCw,
 } from "lucide-react-native";
-
-import type { ReactNode } from "react";
-import { useEffect } from "react";
 import {
   ActivityIndicator,
   Pressable,

@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useState } from "react";
+
 import {
   ArrowDown,
   Check,
@@ -5,7 +7,6 @@ import {
   Info,
   RefreshCw,
 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -23,6 +24,7 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 
 import { countries } from "@/constants/countries";
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
@@ -35,6 +37,10 @@ const HOW_IT_WORKS = [
 
 export default function CurrencyConverterScreen() {
   const { t, i18n } = useTranslation();
+
+  const [targetCurrencyCode, setTargetCurrencyCode] = useState("");
+  const [exchangeRate, setExchangeRate] = useState("");
+  const [currencyPickerVisible, setCurrencyPickerVisible] = useState(false);
 
   const activeWorkspace = useWorkspaceStore((state) =>
     state.workspaces.find(
@@ -59,10 +65,6 @@ export default function CurrencyConverterScreen() {
   const deleteConverter = useCurrencyConverterStore(
     (state) => state.deleteConverter,
   );
-
-  const [targetCurrencyCode, setTargetCurrencyCode] = useState("");
-  const [exchangeRate, setExchangeRate] = useState("");
-  const [currencyPickerVisible, setCurrencyPickerVisible] = useState(false);
 
   const activeConverter =
     converter?.workspaceId === activeWorkspace?.id ? converter : null;
@@ -92,31 +94,14 @@ export default function CurrencyConverterScreen() {
     (currency) => currency.code === targetCurrencyCode,
   );
 
-  useEffect(() => {
-    if (!activeWorkspace?.id) return;
+  const isLoadingState = loading && loadedWorkspaceId === activeWorkspace?.id;
 
-    void fetchConverter(activeWorkspace.id);
-  }, [activeWorkspace?.id, fetchConverter]);
+  const isErrorState =
+    !isLoadingState && !!error && loadedWorkspaceId === activeWorkspace?.id;
 
-  useEffect(() => {
-    if (loadedWorkspaceId !== activeWorkspace?.id) return;
+  const showForm = !!activeWorkspace && !isLoadingState && !isErrorState;
 
-    if (activeConverter) {
-      setTargetCurrencyCode(activeConverter.targetCurrencyCode);
-      setExchangeRate(String(activeConverter.exchangeRate));
-    } else {
-      setTargetCurrencyCode("");
-      setExchangeRate("");
-    }
-  }, [
-    activeConverter?.id,
-    activeConverter?.targetCurrencyCode,
-    activeConverter?.exchangeRate,
-    loadedWorkspaceId,
-    activeWorkspace?.id,
-  ]);
-
-  async function handleSave() {
+  const handleSave = async () => {
     if (!activeWorkspace) {
       Alert.alert(
         t("currency.alerts.noWorkspace.title"),
@@ -161,9 +146,9 @@ export default function CurrencyConverterScreen() {
         saveError instanceof Error ? saveError.message : t("common.tryAgain"),
       );
     }
-  }
+  };
 
-  function handleDisable() {
+  const handleDisable = () => {
     if (!activeWorkspace || !activeConverter) return;
 
     Alert.alert(
@@ -179,6 +164,7 @@ export default function CurrencyConverterScreen() {
               await deleteConverter(activeWorkspace.id);
               setTargetCurrencyCode("");
               setExchangeRate("");
+
               Alert.alert(
                 t("currency.alerts.disableSuccess.title"),
                 t("currency.alerts.disableSuccess.message"),
@@ -195,13 +181,13 @@ export default function CurrencyConverterScreen() {
         },
       ],
     );
-  }
+  };
 
-  function handleRetry() {
+  const handleRetry = () => {
     if (activeWorkspace?.id) {
       void fetchConverter(activeWorkspace.id);
     }
-  }
+  };
 
   const formatUpdatedAt = (value: string) => {
     return new Date(value).toLocaleString(i18n.language, {
@@ -210,10 +196,29 @@ export default function CurrencyConverterScreen() {
     });
   };
 
-  const isLoadingState = loading && loadedWorkspaceId === activeWorkspace?.id;
-  const isErrorState =
-    !isLoadingState && !!error && loadedWorkspaceId === activeWorkspace?.id;
-  const showForm = !!activeWorkspace && !isLoadingState && !isErrorState;
+  useEffect(() => {
+    if (!activeWorkspace?.id) return;
+
+    void fetchConverter(activeWorkspace.id);
+  }, [activeWorkspace?.id, fetchConverter]);
+
+  useEffect(() => {
+    if (loadedWorkspaceId !== activeWorkspace?.id) return;
+
+    if (activeConverter) {
+      setTargetCurrencyCode(activeConverter.targetCurrencyCode);
+      setExchangeRate(String(activeConverter.exchangeRate));
+    } else {
+      setTargetCurrencyCode("");
+      setExchangeRate("");
+    }
+  }, [
+    activeConverter?.id,
+    activeConverter?.targetCurrencyCode,
+    activeConverter?.exchangeRate,
+    loadedWorkspaceId,
+    activeWorkspace?.id,
+  ]);
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>

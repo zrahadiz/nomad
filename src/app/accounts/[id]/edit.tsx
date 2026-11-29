@@ -1,6 +1,7 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, Info, Wallet } from "lucide-react-native";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -17,6 +18,7 @@ import { AccountColorPicker } from "@/components/accounts/account-color-picker";
 import { AccountIconPicker } from "@/components/accounts/account-icon-picker";
 import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
+import { AppIcon } from "@/components/ui/app-icon";
 
 import {
   accountColors,
@@ -34,7 +36,6 @@ import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 
 import { useFinanceStore } from "@/stores/use-finance-store";
 
-import { AppIcon } from "@/components/ui/app-icon";
 import type { accountType, updateAccountInput } from "@/types/finances";
 
 const accountTypeOptions: { label: string; value: accountType }[] = [
@@ -56,11 +57,15 @@ export default function EditAccountScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
 
+  const [name, setName] = useState("");
+  const [type, setType] = useState<accountType>("bank");
+  const [icon, setIcon] = useState<accountIconName>("wallet");
+  const [color, setColor] = useState<string>(accountColors[0]);
+  const [currentBalanceInput, setCurrentBalanceInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [initialized, setInitialized] = useState(false);
+
   const accounts = useFinanceStore((state) => state.accounts);
-  const editAccount = useFinanceStore((state) => state.editAccount);
-  const adjustAccountBalance = useFinanceStore(
-    (state) => state.adjustAccountBalance,
-  );
   const transactions = useFinanceStore((state) => state.transactions);
   const transactionsWorkspaceId = useFinanceStore(
     (state) => state.transactionsWorkspaceId,
@@ -70,17 +75,13 @@ export default function EditAccountScreen() {
   );
   const transactionsError = useFinanceStore((state) => state.transactionsError);
   const fetchTransactions = useFinanceStore((state) => state.fetchTransactions);
+  const editAccount = useFinanceStore((state) => state.editAccount);
+  const adjustAccountBalance = useFinanceStore(
+    (state) => state.adjustAccountBalance,
+  );
 
   const account = accounts.find((item) => item.id === id);
   const currency = account?.currency ?? "MYR";
-
-  const [name, setName] = useState("");
-  const [type, setType] = useState<accountType>("bank");
-  const [icon, setIcon] = useState<accountIconName>("wallet");
-  const [color, setColor] = useState<string>(accountColors[0]);
-  const [currentBalanceInput, setCurrentBalanceInput] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [initialized, setInitialized] = useState(false);
 
   const transactionsReady =
     !!account &&
@@ -90,6 +91,7 @@ export default function EditAccountScreen() {
 
   const currentBalanceMinor = useMemo(() => {
     if (!account || !transactionsReady) return 0;
+
     return getAccountBalance(account, transactions);
   }, [account, transactions, transactionsReady]);
 
@@ -105,8 +107,76 @@ export default function EditAccountScreen() {
   const actualCurrentBalance = formatMoney(currentBalanceMinor, currency);
 
   const handleCurrentBalanceChange = (value: string) => {
-    if (isValidCurrencyAmountInput(value, currency))
+    if (isValidCurrencyAmountInput(value, currency)) {
       setCurrentBalanceInput(value);
+    }
+  };
+
+  const handleSave = async () => {
+    const trimmedName = name.trim();
+
+    if (!account) {
+      Alert.alert(
+        t("accounts.edit.alerts.notFoundTitle"),
+        t("accounts.edit.alerts.notFoundMessage"),
+      );
+      return;
+    }
+
+    if (!trimmedName) {
+      Alert.alert(
+        t("accounts.edit.alerts.nameRequiredTitle"),
+        t("accounts.edit.alerts.nameRequiredMessage"),
+      );
+      return;
+    }
+
+    if (!transactionsReady || !initialized) {
+      Alert.alert(
+        t("accounts.edit.alerts.transactionsNotReadyTitle"),
+        t("accounts.edit.alerts.transactionsNotReadyMessage"),
+      );
+      return;
+    }
+
+    if (parsedBalance === null) {
+      Alert.alert(
+        t("accounts.edit.alerts.invalidBalanceTitle"),
+        t("accounts.edit.alerts.invalidBalanceMessage"),
+      );
+      return;
+    }
+
+    const updates: updateAccountInput = {
+      name: trimmedName,
+      type,
+      icon,
+      color,
+    };
+
+    try {
+      setSaving(true);
+
+      await editAccount(account.id, updates);
+      await adjustAccountBalance(account.id, parsedBalance);
+
+      Alert.alert(
+        t("accounts.edit.alerts.updatedTitle"),
+        t("accounts.edit.alerts.updatedMessage"),
+        [{ text: t("common.done"), onPress: () => router.back() }],
+      );
+    } catch (error) {
+      console.error("Failed to update account:", error);
+
+      Alert.alert(
+        t("accounts.edit.alerts.updateFailedTitle"),
+        error instanceof Error
+          ? error.message
+          : t("accounts.edit.alerts.genericError"),
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   useEffect(() => {
@@ -126,7 +196,9 @@ export default function EditAccountScreen() {
 
   useEffect(() => {
     if (!account || !transactionsReady || initialized) return;
+
     const decimals = getCurrencyDecimalDigits(currency);
+
     setName(account.name);
     setType(account.type);
     setIcon((account.icon ?? "wallet") as accountIconName);
@@ -136,66 +208,6 @@ export default function EditAccountScreen() {
     );
     setInitialized(true);
   }, [account, currency, currentBalanceMinor, transactionsReady, initialized]);
-
-  const handleSave = async () => {
-    const trimmedName = name.trim();
-    if (!account) {
-      Alert.alert(
-        t("accounts.edit.alerts.notFoundTitle"),
-        t("accounts.edit.alerts.notFoundMessage"),
-      );
-      return;
-    }
-    if (!trimmedName) {
-      Alert.alert(
-        t("accounts.edit.alerts.nameRequiredTitle"),
-        t("accounts.edit.alerts.nameRequiredMessage"),
-      );
-      return;
-    }
-    if (!transactionsReady || !initialized) {
-      Alert.alert(
-        t("accounts.edit.alerts.transactionsNotReadyTitle"),
-        t("accounts.edit.alerts.transactionsNotReadyMessage"),
-      );
-      return;
-    }
-    if (parsedBalance === null) {
-      Alert.alert(
-        t("accounts.edit.alerts.invalidBalanceTitle"),
-        t("accounts.edit.alerts.invalidBalanceMessage"),
-      );
-      return;
-    }
-
-    const updates: updateAccountInput = {
-      name: trimmedName,
-      type,
-      icon,
-      color,
-    };
-
-    try {
-      setSaving(true);
-      await editAccount(account.id, updates);
-      await adjustAccountBalance(account.id, parsedBalance);
-      Alert.alert(
-        t("accounts.edit.alerts.updatedTitle"),
-        t("accounts.edit.alerts.updatedMessage"),
-        [{ text: t("common.done"), onPress: () => router.back() }],
-      );
-    } catch (error) {
-      console.error("Failed to update account:", error);
-      Alert.alert(
-        t("accounts.edit.alerts.updateFailedTitle"),
-        error instanceof Error
-          ? error.message
-          : t("accounts.edit.alerts.genericError"),
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
 
   if (!account) {
     return (

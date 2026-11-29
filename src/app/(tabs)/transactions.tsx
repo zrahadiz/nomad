@@ -1,5 +1,14 @@
-import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+
+import { useRouter } from "expo-router";
+import {
+  Filter,
+  Plus,
+  RefreshCw,
+  Search,
+  Wallet,
+  X,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -11,15 +20,6 @@ import {
   View,
 } from "react-native";
 
-import {
-  Filter,
-  Plus,
-  RefreshCw,
-  Search,
-  Wallet,
-  X,
-} from "lucide-react-native";
-
 import { SafeScreen } from "@/components/layout/safe-screen";
 import {
   AppliedFilterChips,
@@ -30,10 +30,14 @@ import {
   periods,
 } from "@/components/transactions/transaction-filter-modal";
 import { TransactionList } from "@/components/transactions/transaction-list";
+import TransactionSummaryCard from "@/components/transactions/transaction-summary-card";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
+import { TRANSACTION_FILTERS } from "@/constants/transaction-filter";
+
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
 import { filterAndSortTransactions } from "@/lib/finance/transaction-filters";
+import { calculateTransactionTotals } from "@/lib/finance/transaction-totals";
 import { getPeriodRange } from "@/lib/helper/date";
 import { getCountryFlag } from "@/lib/helper/get-country-flag";
 
@@ -42,9 +46,6 @@ import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import TransactionSummaryCard from "@/components/transactions/transaction-summary-card";
-import { TRANSACTION_FILTERS } from "@/constants/transaction-filter";
-import { calculateTransactionTotals } from "@/lib/finance/transaction-totals";
 import type {
   PeriodFilter,
   SortFilter,
@@ -74,29 +75,23 @@ export default function TransactionsScreen() {
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
   );
-
   const workspaces = useWorkspaceStore((state) => state.workspaces);
 
   const accounts = useFinanceStore((state) => state.accounts);
   const transactions = useFinanceStore((state) => state.transactions);
-
   const transactionsLoading = useFinanceStore(
     (state) => state.transactionsLoading,
   );
-
   const transactionsError = useFinanceStore((state) => state.transactionsError);
-
   const fetchTransactions = useFinanceStore((state) => state.fetchTransactions);
   const fetchTransfers = useFinanceStore((state) => state.fetchTransfers);
 
   const categories = useCategoryStore((state) => state.categories);
 
   const converter = useCurrencyConverterStore((state) => state.converter);
-
   const loadedWorkspaceId = useCurrencyConverterStore(
     (state) => state.loadedWorkspaceId,
   );
-
   const fetchConverter = useCurrencyConverterStore(
     (state) => state.fetchConverter,
   );
@@ -129,20 +124,6 @@ export default function TransactionsScreen() {
     [accounts],
   );
 
-  const renderSecondaryAmount = (amountMinor: number) => {
-    if (!activeConverter) return null;
-
-    const formatted = formatConvertedMoney(
-      amountMinor,
-      currency,
-      activeConverter,
-    );
-
-    if (!formatted) return null;
-
-    return <Text style={styles.secondaryAmount}>≈ {formatted}</Text>;
-  };
-
   const workspaceTransactions = useMemo(
     () => transactions.filter((item) => item.workspaceId === activeWorkspaceId),
     [transactions, activeWorkspaceId],
@@ -170,7 +151,6 @@ export default function TransactionsScreen() {
     (selectedAccountIds.length > 0 ? 1 : 0) +
     (minimumAmount.trim() !== "" || maximumAmount.trim() !== "" ? 1 : 0);
 
-  // Filtering and sorting are handled by the reusable finance utility.
   const filteredTransactions = useMemo(
     () =>
       filterAndSortTransactions(workspaceTransactions, {
@@ -208,65 +188,6 @@ export default function TransactionsScreen() {
       [workspaceTransactions],
     );
 
-  const clearAllFilters = () => {
-    setSearchQuery("");
-    setActiveFilter("all");
-    setSelectedPeriod("all");
-    setSelectedCategoryIds([]);
-    setSelectedAccountIds([]);
-    setCustomStartDate("");
-    setCustomEndDate("");
-    setMinimumAmount("");
-    setMaximumAmount("");
-    setSortBy("newest");
-  };
-
-  // Clears the filters represented by the chips, but keeps search and
-  // the All / Expenses / Income / Transfers filter selection.
-  const clearAdvancedFilters = () => {
-    setSelectedPeriod("all");
-    setSelectedCategoryIds([]);
-    setSelectedAccountIds([]);
-    setCustomStartDate("");
-    setCustomEndDate("");
-    setMinimumAmount("");
-    setMaximumAmount("");
-    setSortBy("newest");
-  };
-
-  const handleRetry = () => {
-    if (!activeWorkspaceId) return;
-
-    void fetchTransactions(activeWorkspaceId);
-    void fetchTransfers(activeWorkspaceId);
-  };
-
-  useEffect(() => {
-    if (!activeWorkspaceId) return;
-
-    void fetchTransactions(activeWorkspaceId);
-    void fetchTransfers(activeWorkspaceId);
-    void fetchConverter(activeWorkspaceId);
-  }, [activeWorkspaceId, fetchTransactions, fetchTransfers, fetchConverter]);
-
-  const getEmptyStateMessage = () => {
-    if (
-      searchQuery.trim() ||
-      activeAdvancedFilterCount > 0 ||
-      activeFilter !== "all"
-    ) {
-      return {
-        title: t("transactions.empty.noMatchesTitle"),
-        description: t("transactions.empty.noMatchesDescription"),
-      };
-    }
-
-    return {
-      title: t("transactions.empty.noTransactionsTitle"),
-      description: t("transactions.empty.noTransactionsDescription"),
-    };
-  };
-
   const count = filteredTransactions.length;
 
   const selectedPeriodLabel = t(
@@ -303,6 +224,77 @@ export default function TransactionsScreen() {
     },
     onClearSort: () => setSortBy("newest"),
   });
+
+  const renderSecondaryAmount = (amountMinor: number) => {
+    if (!activeConverter) return null;
+
+    const formatted = formatConvertedMoney(
+      amountMinor,
+      currency,
+      activeConverter,
+    );
+
+    if (!formatted) return null;
+
+    return <Text style={styles.secondaryAmount}>≈ {formatted}</Text>;
+  };
+
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+
+    void fetchTransactions(activeWorkspaceId);
+    void fetchTransfers(activeWorkspaceId);
+    void fetchConverter(activeWorkspaceId);
+  }, [activeWorkspaceId, fetchTransactions, fetchTransfers, fetchConverter]);
+
+  const clearAllFilters = () => {
+    setSearchQuery("");
+    setActiveFilter("all");
+    setSelectedPeriod("all");
+    setSelectedCategoryIds([]);
+    setSelectedAccountIds([]);
+    setCustomStartDate("");
+    setCustomEndDate("");
+    setMinimumAmount("");
+    setMaximumAmount("");
+    setSortBy("newest");
+  };
+
+  const clearAdvancedFilters = () => {
+    setSelectedPeriod("all");
+    setSelectedCategoryIds([]);
+    setSelectedAccountIds([]);
+    setCustomStartDate("");
+    setCustomEndDate("");
+    setMinimumAmount("");
+    setMaximumAmount("");
+    setSortBy("newest");
+  };
+
+  const handleRetry = () => {
+    if (!activeWorkspaceId) return;
+
+    void fetchTransactions(activeWorkspaceId);
+    void fetchTransfers(activeWorkspaceId);
+  };
+
+  const getEmptyStateMessage = () => {
+    if (
+      searchQuery.trim() ||
+      activeAdvancedFilterCount > 0 ||
+      activeFilter !== "all"
+    ) {
+      return {
+        title: t("transactions.empty.noMatchesTitle"),
+        description: t("transactions.empty.noMatchesDescription"),
+      };
+    }
+
+    return {
+      title: t("transactions.empty.noTransactionsTitle"),
+      description: t("transactions.empty.noTransactionsDescription"),
+    };
+  };
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["top"]}>

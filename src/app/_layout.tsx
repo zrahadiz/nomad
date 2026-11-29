@@ -1,14 +1,18 @@
-import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
+
+import { i18nReady } from "@/i18n";
+import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
+
 import { ActivityIndicator, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { AuthProvider } from "@/components/auth/auth-provider";
 import { colors } from "@/constants/theme";
-import { i18nReady } from "@/i18n";
+
 import { useAuthStore } from "@/stores/use-auth-store";
+
+import { AuthProvider } from "@/components/auth/auth-provider";
 
 function RootNavigator() {
   const { t } = useTranslation();

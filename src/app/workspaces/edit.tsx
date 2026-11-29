@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
+
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Check, Search } from "lucide-react-native";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -14,12 +15,14 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { SafeScreen } from "@/components/layout/safe-screen";
+
 import {
   countries,
   getCountryByCode,
   type Country,
 } from "@/constants/countries";
 import { colors, radius, spacing, typography } from "@/constants/theme";
+
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
 export default function EditWorkspaceScreen() {
@@ -27,21 +30,16 @@ export default function EditWorkspaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useTranslation();
 
-  const workspaces = useWorkspaceStore((state) => state.workspaces);
-  const editWorkspace = useWorkspaceStore((state) => state.editWorkspace);
-  const workspace = workspaces.find((item) => item.id === id);
-
   const [name, setName] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [countrySearch, setCountrySearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (!workspace) return;
-    setName(workspace.name);
-    setSelectedCountry(getCountryByCode(workspace.country_code) ?? null);
-  }, [workspace]);
+  const workspaces = useWorkspaceStore((state) => state.workspaces);
+  const editWorkspace = useWorkspaceStore((state) => state.editWorkspace);
+
+  const workspace = workspaces.find((item) => item.id === id);
 
   const filteredCountries = countries.filter((country) => {
     const query = countrySearch.trim().toLowerCase();
@@ -54,7 +52,14 @@ export default function EditWorkspaceScreen() {
     );
   });
 
-  async function handleUpdateWorkspace() {
+  useEffect(() => {
+    if (!workspace) return;
+
+    setName(workspace.name);
+    setSelectedCountry(getCountryByCode(workspace.country_code) ?? null);
+  }, [workspace]);
+
+  const handleUpdateWorkspace = async () => {
     if (isSubmitting || !workspace) return;
 
     const trimmedName = name.trim();
@@ -63,10 +68,12 @@ export default function EditWorkspaceScreen() {
       setError(t("workspace.edit.validation.nameRequired"));
       return;
     }
+
     if (!selectedCountry) {
       setError(t("workspace.edit.validation.countryRequired"));
       return;
     }
+
     if (trimmedName.length > 40) {
       setError(t("workspace.edit.validation.nameTooLong"));
       return;
@@ -81,12 +88,14 @@ export default function EditWorkspaceScreen() {
         country_code: selectedCountry.code,
         currency_code: selectedCountry.currencyCode,
       });
+
       router.back();
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
           : t("workspace.edit.errors.updateFailed");
+
       const errorCode = (err as { code?: string }).code;
 
       if (
@@ -100,7 +109,7 @@ export default function EditWorkspaceScreen() {
     } finally {
       setIsSubmitting(false);
     }
-  }
+  };
 
   if (!workspace) {
     return (
@@ -109,12 +118,15 @@ export default function EditWorkspaceScreen() {
           <View style={styles.notFoundIcon}>
             <Text style={styles.illustrationEmoji}>🌏</Text>
           </View>
+
           <Text style={styles.notFoundTitle}>
             {t("workspace.edit.notFound.title")}
           </Text>
+
           <Text style={styles.notFoundDescription}>
             {t("workspace.edit.notFound.description")}
           </Text>
+
           <Pressable
             style={({ pressed }) => [
               styles.createButton,
@@ -224,12 +236,14 @@ export default function EditWorkspaceScreen() {
                       accessibilityState={{ selected: isSelected }}
                     >
                       <Text style={styles.countryFlag}>{country.flag}</Text>
+
                       <View style={styles.countryDetails}>
                         <Text style={styles.countryName}>{country.name}</Text>
                         <Text style={styles.countryCurrency}>
                           {country.currencyCode} · {country.currencyName}
                         </Text>
                       </View>
+
                       {isSelected && <Check size={20} color={colors.primary} />}
                     </Pressable>
                   );
@@ -254,6 +268,7 @@ export default function EditWorkspaceScreen() {
                     {selectedCountry.flag}
                   </Text>
                 </View>
+
                 <View style={styles.currencyDetails}>
                   <Text style={styles.currencyLabel}>
                     {t("workspace.edit.currency.label")}
@@ -265,6 +280,7 @@ export default function EditWorkspaceScreen() {
                     {selectedCountry.currencyName}
                   </Text>
                 </View>
+
                 <View style={styles.automaticBadge}>
                   <Text style={styles.automaticBadgeText}>
                     {t("workspace.edit.currency.automatic")}
@@ -309,6 +325,7 @@ export default function EditWorkspaceScreen() {
               {isSubmitting && (
                 <ActivityIndicator size="small" color={colors.textOnPrimary} />
               )}
+
               <Text style={styles.createButtonText}>
                 {isSubmitting
                   ? t("workspace.edit.actions.saving")

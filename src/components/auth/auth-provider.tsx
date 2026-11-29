@@ -1,13 +1,14 @@
 import { useEffect, type PropsWithChildren } from "react";
 
 import { supabase } from "@/lib/supabase/client";
-import { getMyProfile } from "@/services/profile-service";
 
 import { useAuthStore } from "@/stores/use-auth-store";
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useProfileStore } from "@/stores/use-profile-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
+
+import { getMyProfile } from "@/services/profile-service";
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const setSession = useAuthStore((state) => state.setSession);
