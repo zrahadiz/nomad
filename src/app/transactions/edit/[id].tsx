@@ -28,11 +28,7 @@ import type { TransactionSheetOption } from "@/types/transaction";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
 import { formatMoney } from "@/lib/finance/calculations";
-import {
-  fromMinorUnits,
-  getCurrencyDecimalDigits,
-  parseAmountToMinor,
-} from "@/lib/finance/currency";
+import { formatMinorToInput, parseAmountToMinor } from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { isValidDate } from "@/lib/helper/date";
 import { formatAccountType } from "@/lib/helper/format-account-type";
@@ -82,9 +78,7 @@ export default function EditTransactionScreen() {
     setAccountId(transaction.accountId);
     setCategoryId(transaction.categoryId ?? "");
     setAmount(
-      fromMinorUnits(transaction.amountMinor, transaction.currency).toFixed(
-        getCurrencyDecimalDigits(currency),
-      ),
+      formatMinorToInput(transaction.amountMinor, transaction.currency),
     );
     setDate(transaction.date);
     setDescription(transaction.description ?? "");

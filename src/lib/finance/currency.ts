@@ -55,6 +55,15 @@ export function fromMinorUnits(amountMinor: number, currency: string): number {
   return amountMinor / 10 ** digits;
 }
 
+export function formatMinorToInput(
+  amountMinor: number,
+  currency: string,
+): string {
+  return fromMinorUnits(amountMinor, currency).toFixed(
+    getCurrencyDecimalDigits(currency),
+  );
+}
+
 /**
  * Converts a decimal amount into an integer in the currency's
  * smallest unit.

@@ -89,3 +89,32 @@ export function formatShortDate(
       date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
   });
 }
+
+export function formatMonth(date: Date, locale: string = "en-GB"): string {
+  return date.toLocaleDateString(locale, {
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export function formatMonthLabel(
+  value: string,
+  locale: string = "en-GB",
+): string {
+  if (!/^\d{4}-\d{2}-01$/.test(value) || !isValidDate(value)) {
+    return value;
+  }
+
+  const [year, month] = value.split("-").map(Number);
+
+  return formatMonth(new Date(year, month - 1, 1), locale);
+}
+
+export function getBudgetMonth(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+export function getCurrentMonth(): string {
+  const now = new Date();
+  return toISODate(new Date(now.getFullYear(), now.getMonth(), 1));
+}

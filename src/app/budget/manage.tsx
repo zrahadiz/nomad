@@ -17,46 +17,18 @@ import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { colors, radius, spacing, typography } from "@/constants/theme";
+import { normalizeBudgetMonth } from "@/lib/finance/budget";
 import {
+  formatMinorToInput,
   getCurrencyDecimalDigits,
   parseAmountToMinor,
 } from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
+import { formatMonthLabel } from "@/lib/helper/date";
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 import type { financialCategory } from "@/types/finances";
-
-function formatAmountInput(amountMinor: number, currency: string) {
-  const decimals = getCurrencyDecimalDigits(currency);
-  return (amountMinor / 10 ** decimals).toFixed(decimals);
-}
-
-function getCurrentMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-}
-
-function normalizeBudgetMonth(date: string | undefined) {
-  if (!date || date.length < 7) return getCurrentMonth();
-  const month = `${date.slice(0, 7)}-01`;
-  if (!/^\d{4}-\d{2}-01$/.test(month)) return getCurrentMonth();
-  const parsed = new Date(`${month}T00:00:00.000Z`);
-  if (
-    Number.isNaN(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== month
-  )
-    return getCurrentMonth();
-  return month;
-}
-
-function formatMonthLabel(date: string, locale: string) {
-  const [year, month] = date.split("-").map(Number);
-  return new Date(year, month - 1, 1).toLocaleDateString(locale, {
-    month: "long",
-    year: "numeric",
-  });
-}
 
 type categoryBudgetDraft = {
   id: string | null;
@@ -113,7 +85,7 @@ export default function ManageBudgetScreen() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!activeWorkspaceId) return;
+    if (!activeWorkspaceId || !budgetMonth) return;
     void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
   }, [activeWorkspaceId, budgetMonth, fetchBudgetOverview]);
 
@@ -122,16 +94,22 @@ export default function ManageBudgetScreen() {
   }, [fetchCategories]);
 
   useEffect(() => {
-    if (saving || !overview || overview.budget.budgetMonth !== budgetMonth)
+    if (
+      !budgetMonth ||
+      saving ||
+      !overview ||
+      overview.budget.budgetMonth !== budgetMonth
+    ) {
       return;
+    }
     setOverallAmount(
-      formatAmountInput(overview.budget.amountLimit, currencyCode),
+      formatMinorToInput(overview.budget.amountLimit, currencyCode),
     );
     setCategoryDrafts(
       overview.categories.map((item) => ({
         id: item.id,
         categoryId: item.categoryId,
-        amount: formatAmountInput(item.amountLimit, currencyCode),
+        amount: formatMinorToInput(item.amountLimit, currencyCode),
       })),
     );
   }, [overview, budgetMonth, currencyCode, saving]);
@@ -194,7 +172,7 @@ export default function ManageBudgetScreen() {
   };
 
   const handleSave = async () => {
-    if (!activeWorkspaceId || !budget) return;
+    if (!activeWorkspaceId || !budgetMonth || !budget) return;
     if (overallAmountMinor === null) {
       Alert.alert(
         t("budget.manage.alerts.invalidBudgetTitle"),
@@ -267,7 +245,7 @@ export default function ManageBudgetScreen() {
   };
 
   const handleDeleteBudget = () => {
-    if (!budget) return;
+    if (!budgetMonth || !budget) return;
     const monthLabel = formatMonthLabel(budgetMonth, locale);
     Alert.alert(
       t("budget.manage.alerts.deleteConfirmTitle"),
@@ -300,6 +278,33 @@ export default function ManageBudgetScreen() {
   // UI-only: the category section starts open here, since you came to edit.
   const [categoriesOpen, setCategoriesOpen] = useState(true);
 
+  // A missing or invalid route month must not reach the budget store.
+  if (!budgetMonth) {
+    return (
+      <SafeScreen>
+        <View style={styles.centerContainer}>
+          <Text style={styles.errorText}>
+            {t("budget.manage.invalidMonth", {
+              defaultValue: "The budget month is invalid or missing.",
+            })}
+          </Text>
+          <Pressable
+            style={({ pressed }) => [
+              styles.retryButton,
+              pressed && styles.addButtonPressed,
+            ]}
+            onPress={() => router.back()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.retryButtonText}>
+              {t("budget.manage.goBack", { defaultValue: "Go back" })}
+            </Text>
+          </Pressable>
+        </View>
+      </SafeScreen>
+    );
+  }
+
   if (loading || !isCorrectBudget) {
     return (
       <SafeScreen>
@@ -320,8 +325,9 @@ export default function ManageBudgetScreen() {
                   pressed && styles.addButtonPressed,
                 ]}
                 onPress={() => {
-                  if (activeWorkspaceId)
+                  if (activeWorkspaceId && budgetMonth) {
                     void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
+                  }
                 }}
                 accessibilityRole="button"
               >
@@ -574,9 +580,9 @@ export default function ManageBudgetScreen() {
                       </Text>
                       <Text style={styles.allocationValue}>
                         {currencyCode}{" "}
-                        {formatAmountInput(categoryTotalMinor, currencyCode)}
+                        {formatMinorToInput(categoryTotalMinor, currencyCode)}
                         {" / "}
-                        {formatAmountInput(overallAmountMinor, currencyCode)}
+                        {formatMinorToInput(overallAmountMinor, currencyCode)}
                       </Text>
                     </View>
 

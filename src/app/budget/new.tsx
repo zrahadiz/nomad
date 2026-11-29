@@ -25,46 +25,18 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { MonthYearPicker } from "@/components/ui/month-year-picker";
 import { colors, radius, spacing, typography } from "@/constants/theme";
+import { normalizeBudgetMonth } from "@/lib/finance/budget";
 import {
+  formatMinorToInput,
   getCurrencyDecimalDigits,
   parseAmountToMinor,
 } from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
+import { formatMonthLabel, getCurrentMonth } from "@/lib/helper/date";
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 import type { financialCategory } from "@/types/finances";
-
-function formatAmountInput(amountMinor: number, currency: string) {
-  const decimals = getCurrencyDecimalDigits(currency);
-  return (amountMinor / 10 ** decimals).toFixed(decimals);
-}
-
-function getCurrentMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-}
-
-function normalizeBudgetMonth(date: string) {
-  if (!date || date.length < 7) return null;
-  const month = `${date.slice(0, 7)}-01`;
-  if (!/^\d{4}-\d{2}-01$/.test(month)) return null;
-  const parsed = new Date(`${month}T00:00:00.000Z`);
-  if (
-    Number.isNaN(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== month
-  )
-    return null;
-  return month;
-}
-
-function formatMonthLabel(date: string, locale: string) {
-  const [year, month] = date.split("-").map(Number);
-  return new Date(year, month - 1, 1).toLocaleDateString(locale, {
-    month: "long",
-    year: "numeric",
-  });
-}
 
 type categoryBudgetDraft = { categoryId: string; amount: string };
 
@@ -501,9 +473,9 @@ export default function CreateBudgetScreen() {
                       </Text>
                       <Text style={styles.allocationValue}>
                         {currencyCode}{" "}
-                        {formatAmountInput(categoryTotalMinor, currencyCode)}
+                        {formatMinorToInput(categoryTotalMinor, currencyCode)}
                         {" / "}
-                        {formatAmountInput(overallAmountMinor, currencyCode)}
+                        {formatMinorToInput(overallAmountMinor, currencyCode)}
                       </Text>
                     </View>
 

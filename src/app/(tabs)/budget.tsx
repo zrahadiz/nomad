@@ -29,24 +29,10 @@ import { BottomSheetModal } from "@/components/ui/bottom-modal";
 import { colors, radius, spacing, typography } from "@/constants/theme";
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
+import { formatMonth, getBudgetMonth } from "@/lib/helper/date";
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
-
-function formatCurrency(amountMinor: number, currencyCode: string) {
-  return formatMoney(amountMinor, currencyCode);
-}
-
-function formatMonth(date: Date, locale: string) {
-  return date.toLocaleDateString(locale, {
-    month: "long",
-    year: "numeric",
-  });
-}
-
-function getBudgetMonth(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-01`;
-}
 
 type SpendingStatus = "normal" | "warning" | "over";
 
@@ -308,7 +294,7 @@ export default function BudgetScreen() {
                       numberOfLines={1}
                       adjustsFontSizeToFit
                     >
-                      {formatCurrency(spent, currencyCode)}
+                      {formatMoney(spent, currencyCode)}
                     </Text>
                     {formatSecondaryCurrency(spent) && (
                       <Text style={styles.secondaryAmount}>
@@ -389,7 +375,7 @@ export default function BudgetScreen() {
                         remaining < 0 && styles.negativeAmount,
                       ]}
                     >
-                      {formatCurrency(remaining, currencyCode)}
+                      {formatMoney(remaining, currencyCode)}
                     </Text>
                     {formatSecondaryCurrency(remaining) && (
                       <Text style={styles.secondaryAmount}>
@@ -402,7 +388,7 @@ export default function BudgetScreen() {
                       {t("budget.screen.summary.limit")}
                     </Text>
                     <Text style={styles.summaryAmount}>
-                      {formatCurrency(limit, currencyCode)}
+                      {formatMoney(limit, currencyCode)}
                     </Text>
                     {formatSecondaryCurrency(limit) && (
                       <Text style={styles.secondaryAmount}>
@@ -423,7 +409,7 @@ export default function BudgetScreen() {
                     <Text style={[styles.alertText, { color: progressColor }]}>
                       {overallStatus === "over"
                         ? t("budget.screen.summary.exceeded", {
-                            amount: formatCurrency(
+                            amount: formatMoney(
                               Math.abs(remaining),
                               currencyCode,
                             ),
@@ -498,12 +484,12 @@ export default function BudgetScreen() {
                                 {category.categoryName}
                               </Text>
                               <Text style={styles.categorySpent}>
-                                {formatCurrency(
+                                {formatMoney(
                                   category.amountSpent,
                                   currencyCode,
                                 )}{" "}
                                 {t("budget.screen.categories.of")}{" "}
-                                {formatCurrency(
+                                {formatMoney(
                                   category.amountLimit,
                                   currencyCode,
                                 )}
@@ -570,7 +556,7 @@ export default function BudgetScreen() {
                             >
                               {categoryStatus === "over"
                                 ? t("budget.screen.categories.exceededBy", {
-                                    amount: formatCurrency(
+                                    amount: formatMoney(
                                       Math.abs(category.remainingAmount),
                                       currencyCode,
                                     ),
@@ -583,7 +569,7 @@ export default function BudgetScreen() {
                                 : t(
                                     "budget.screen.categories.remainingAmount",
                                     {
-                                      amount: formatCurrency(
+                                      amount: formatMoney(
                                         category.remainingAmount,
                                         currencyCode,
                                       ),
@@ -633,7 +619,7 @@ export default function BudgetScreen() {
                             {highestSpendingCategory.categoryName}
                           </Text>
                           <Text style={styles.insightDescription}>
-                            {formatCurrency(
+                            {formatMoney(
                               highestSpendingCategory.amountSpent,
                               currencyCode,
                             )}{" "}
@@ -688,7 +674,7 @@ export default function BudgetScreen() {
 
                             <View style={styles.insightCategoryAmount}>
                               <Text style={styles.insightAmount}>
-                                {formatCurrency(
+                                {formatMoney(
                                   category.amountSpent,
                                   currencyCode,
                                 )}
