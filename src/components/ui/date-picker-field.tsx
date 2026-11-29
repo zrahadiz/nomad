@@ -7,7 +7,7 @@ import { CalendarDays } from "lucide-react-native";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing } from "@/constants/theme";
-import { toISODate } from "@/lib/helper/date";
+import { formatShortDate, parseLocalDate, toISODate } from "@/lib/helper/date";
 
 type DatePickerFieldProps = {
   label: string;
@@ -16,20 +16,6 @@ type DatePickerFieldProps = {
   maximumDate?: Date;
   minimumDate?: Date;
 };
-
-function parseLocalDate(value: string): Date {
-  const [year, month, day] = value.split("-").map(Number);
-
-  return new Date(year, month - 1, day, 12);
-}
-
-function formatDisplayDate(value: string): string {
-  return parseLocalDate(value).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export function DatePickerField({
   label,
@@ -74,7 +60,7 @@ export function DatePickerField({
         accessibilityRole="button"
         accessibilityLabel={`Select ${label.toLowerCase()}`}
       >
-        <Text style={styles.value}>{formatDisplayDate(value)}</Text>
+        <Text style={styles.value}>{formatShortDate(value)}</Text>
 
         <CalendarDays
           size={20}
