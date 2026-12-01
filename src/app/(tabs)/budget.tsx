@@ -27,8 +27,11 @@ import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
+import { CountUpText } from "@/components/ui/count-up-text";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
@@ -112,6 +115,8 @@ export default function BudgetScreen() {
   );
 
   const currencyCode = activeWorkspace?.currency_code ?? "MYR";
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
 
   const converter = useCurrencyConverterStore((state) => state.converter);
   const loadedConverterWorkspaceId = useCurrencyConverterStore(
@@ -234,12 +239,12 @@ export default function BudgetScreen() {
                 onPress={openMonthPicker}
                 style={({ pressed }) => [
                   styles.monthPill,
-                  pressed && styles.monthPillPressed,
+                  pressed && { backgroundColor: accent.accentLight },
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={t("budget.screen.month.choose")}
               >
-                <CalendarDays size={18} color={colors.primary} />
+                <CalendarDays size={18} color={accent.accent} />
                 <Text style={styles.monthText}>
                   {formatMonth(selectedMonth, locale)}
                 </Text>
@@ -260,7 +265,7 @@ export default function BudgetScreen() {
 
           {loading ? (
             <View style={styles.centerState}>
-              <ActivityIndicator color={colors.primary} size="large" />
+              <ActivityIndicator color={accent.accent} size="large" />
               <Text style={styles.stateText}>
                 {t("budget.screen.states.loading")}
               </Text>
@@ -272,7 +277,7 @@ export default function BudgetScreen() {
               </Text>
               <Text style={styles.emptyDescription}>{error}</Text>
               <Pressable
-                style={styles.retryButton}
+                style={[styles.retryButton, { backgroundColor: accent.accent }]}
                 onPress={() => {
                   if (activeWorkspaceId)
                     void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
@@ -286,8 +291,13 @@ export default function BudgetScreen() {
             </View>
           ) : !overview ? (
             <View style={styles.emptyCard}>
-              <View style={styles.emptyIcon}>
-                <Wallet size={28} color={colors.primary} />
+              <View
+                style={[
+                  styles.emptyIcon,
+                  { backgroundColor: accent.accentLight },
+                ]}
+              >
+                <Wallet size={28} color={accent.accent} />
               </View>
               <Text style={styles.emptyTitle}>
                 {t("budget.screen.states.noBudget")}
@@ -300,18 +310,25 @@ export default function BudgetScreen() {
             <>
               {/* Overall budget */}
               <View style={styles.overviewCard}>
+                {/* Brand: small accent tab on the top edge */}
+                <View
+                  pointerEvents="none"
+                  style={[styles.accentTab, { backgroundColor: accent.accent }]}
+                />
+
                 <View style={styles.cardHeader}>
                   <View style={styles.cardHeaderText}>
                     <Text style={styles.cardLabel}>
                       {t("budget.screen.summary.totalSpending")}
                     </Text>
-                    <Text
+                    <CountUpText
                       style={styles.spentAmount}
                       numberOfLines={1}
                       adjustsFontSizeToFit
-                    >
-                      {formatMoney(spent, currencyCode)}
-                    </Text>
+                      value={spent}
+                      format={(amount) => formatMoney(amount, currencyCode)}
+                      resetKey={`${activeWorkspaceId}-${budgetMonth}`}
+                    />
                     {formatSecondaryCurrency(spent) && (
                       <Text style={styles.secondaryAmount}>
                         {formatSecondaryCurrency(spent)}
@@ -321,6 +338,7 @@ export default function BudgetScreen() {
                   <Pressable
                     style={({ pressed }) => [
                       styles.manageChip,
+                      { backgroundColor: accent.accentLight },
                       pressed && styles.manageChipPressed,
                     ]}
                     onPress={() =>
@@ -333,8 +351,13 @@ export default function BudgetScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={t("budget.screen.actions.manage")}
                   >
-                    <Pencil size={14} color={colors.primary} />
-                    <Text style={styles.manageChipText}>
+                    <Pencil size={14} color={accent.accentDark} />
+                    <Text
+                      style={[
+                        styles.manageChipText,
+                        { color: accent.accentDark },
+                      ]}
+                    >
                       {t("budget.screen.actions.manage")}
                     </Text>
                   </Pressable>
@@ -366,13 +389,27 @@ export default function BudgetScreen() {
                       })}
                     </Text>
                   </View>
-                  <View style={styles.progressTrack}>
+                  <View style={styles.progressWrap}>
+                    <View style={styles.progressTrack}>
+                      <View
+                        style={[
+                          styles.progressFill,
+                          {
+                            width: `${progress * 100}%`,
+                            backgroundColor: progressColor,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    {/* Brand: a pin marks where you are on the trail */}
                     <View
+                      pointerEvents="none"
                       style={[
-                        styles.progressFill,
+                        styles.progressPin,
                         {
-                          width: `${progress * 100}%`,
-                          backgroundColor: progressColor,
+                          left: `${progress * 100}%`,
+                          borderColor: progressColor,
                         },
                       ]}
                     />
@@ -611,7 +648,7 @@ export default function BudgetScreen() {
                   <Text style={styles.sectionTitle}>
                     {t("budget.screen.insights.title")}
                   </Text>
-                  <Lightbulb size={19} color={colors.primary} />
+                  <Lightbulb size={19} color={accent.accent} />
                 </View>
 
                 {spent === 0 ? (
@@ -624,8 +661,13 @@ export default function BudgetScreen() {
                   <>
                     {highestSpendingCategory && (
                       <View style={styles.highlightCard}>
-                        <View style={styles.insightIcon}>
-                          <TrendingUp size={20} color={colors.primary} />
+                        <View
+                          style={[
+                            styles.insightIcon,
+                            { backgroundColor: accent.accentLight },
+                          ]}
+                        >
+                          <TrendingUp size={20} color={accent.accent} />
                         </View>
                         <View style={styles.insightContent}>
                           <Text style={styles.insightLabel}>
@@ -736,7 +778,13 @@ export default function BudgetScreen() {
 
         <Pressable
           onPress={() => router.push("/budget/new")}
-          style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+          style={({ pressed }) => [
+            styles.fab,
+            {
+              backgroundColor: pressed ? accent.accentDark : accent.accent,
+              shadowColor: accent.accent,
+            },
+          ]}
           accessibilityRole="button"
           accessibilityLabel={t("transactions.accessibility.add")}
         >
@@ -785,8 +833,11 @@ export default function BudgetScreen() {
                   onPress={() => selectMonth(pickerYear, index)}
                   style={[
                     styles.monthCell,
-                    isToday && styles.monthCellToday,
-                    isSelected && styles.monthCellSelected,
+                    isToday && { borderColor: accent.accent },
+                    isSelected && {
+                      backgroundColor: accent.accent,
+                      borderColor: accent.accent,
+                    },
                   ]}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
@@ -809,12 +860,15 @@ export default function BudgetScreen() {
             disabled={isCurrentMonth}
             style={({ pressed }) => [
               styles.todayButton,
+              { backgroundColor: accent.accentLight },
               pressed && styles.todayButtonPressed,
               isCurrentMonth && styles.todayButtonDisabled,
             ]}
             accessibilityRole="button"
           >
-            <Text style={styles.todayButtonText}>
+            <Text
+              style={[styles.todayButtonText, { color: accent.accentDark }]}
+            >
               {t("budget.screen.monthPicker.current")}
             </Text>
           </Pressable>
@@ -884,9 +938,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
   },
-  monthPillPressed: {
-    backgroundColor: colors.primaryLight,
-  },
   monthText: {
     fontSize: typography.size.md,
     fontFamily: fonts.body.semibold,
@@ -919,13 +970,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-  },
-  monthCellToday: {
-    borderColor: colors.primary,
-  },
-  monthCellSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
   monthCellText: {
     fontSize: typography.size.sm,
@@ -1023,6 +1067,29 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body.semibold,
   },
   /* Overview */
+  accentTab: {
+    position: "absolute",
+    top: 0,
+    left: spacing.lg,
+    width: 36,
+    height: 4,
+    borderBottomLeftRadius: radius.sm,
+    borderBottomRightRadius: radius.sm,
+  },
+  progressWrap: {
+    height: 18,
+    justifyContent: "center",
+  },
+  progressPin: {
+    position: "absolute",
+    top: 0,
+    width: 18,
+    height: 18,
+    marginLeft: -9,
+    borderRadius: radius.full,
+    borderWidth: 3,
+    backgroundColor: colors.surface,
+  },
   overviewCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -1374,9 +1441,5 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
-  },
-
-  fabPressed: {
-    backgroundColor: colors.primaryDark,
   },
 });

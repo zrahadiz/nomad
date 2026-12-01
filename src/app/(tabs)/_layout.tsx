@@ -11,6 +11,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius, typography } from "../../constants/theme";
 
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+
 type CustomTabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
 >[0];
@@ -31,16 +33,23 @@ const TAB_LABELS = {
 
 const ADD_BUTTON_SIZE = 56;
 
-function CustomTabBar({ state, navigateToTab, insets }: CustomTabBarProps) {
+function CustomTabBar({
+  state,
+  descriptors,
+  navigateToTab,
+  insets,
+}: CustomTabBarProps) {
   const router = useRouter();
   const { t } = useTranslation();
+  // Brand: the active tab and the + button follow the workspace accent.
+  const accent = useWorkspaceAccent();
 
   const renderTab = (route: (typeof state.routes)[number]) => {
     const focused = state.routes[state.index]?.key === route.key;
     const Icon = TAB_ICONS[route.name as keyof typeof TAB_ICONS];
     const labelKey = TAB_LABELS[route.name as keyof typeof TAB_LABELS];
 
-    const color = focused ? colors.primary : colors.textSecondary;
+    const color = focused ? accent.accent : colors.textSecondary;
     const label = labelKey ? t(labelKey) : route.name;
 
     return (
@@ -88,13 +97,17 @@ function CustomTabBar({ state, navigateToTab, insets }: CustomTabBarProps) {
         <Pressable
           style={({ pressed }) => [
             styles.addButton,
+            {
+              backgroundColor: pressed ? accent.accentDark : accent.accent,
+              shadowColor: accent.accent,
+            },
             pressed && styles.addButtonPressed,
           ]}
           onPress={() => router.push("/transactions/new")}
           accessibilityRole="button"
           accessibilityLabel={t("tabs.addTransaction")}
         >
-          <Plus color={colors.textOnPrimary} size={28} strokeWidth={2.5} />
+          <Plus color={accent.onAccent} size={28} strokeWidth={2.5} />
         </Pressable>
       </View>
 
@@ -195,6 +208,5 @@ const styles = StyleSheet.create({
 
   addButtonPressed: {
     transform: [{ scale: 0.94 }],
-    backgroundColor: colors.primaryDark,
   },
 });

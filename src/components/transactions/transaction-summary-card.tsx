@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+
 import { formatMoney } from "@/lib/finance/calculations";
 
 import FlowStat from "@/components/ui/flow-stat";
@@ -26,9 +28,17 @@ export default function TransactionSummaryCard({
   renderSecondaryAmount,
 }: TransactionSummaryCardProps) {
   const { t } = useTranslation();
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
 
   return (
     <View style={styles.summaryCard}>
+      {/* Brand: small accent tab on the top edge */}
+      <View
+        pointerEvents="none"
+        style={[styles.accentTab, { backgroundColor: accent.accent }]}
+      />
+
       <View style={styles.summaryHeader}>
         <Text style={styles.summaryTitle}>
           {t("transactions.summary.title")}
@@ -91,6 +101,16 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.lg,
+  },
+
+  accentTab: {
+    position: "absolute",
+    top: 0,
+    left: spacing.lg,
+    width: 36,
+    height: 4,
+    borderBottomLeftRadius: radius.sm,
+    borderBottomRightRadius: radius.sm,
   },
 
   summaryHeader: {

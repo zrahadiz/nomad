@@ -10,6 +10,8 @@ import {
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
 
@@ -39,6 +41,9 @@ export function TransactionItem({
   onPress,
   showDate = true,
 }: TransactionItemProps) {
+  // Brand: tiles and icons follow the active workspace accent.
+  const accent = useWorkspaceAccent();
+
   const isIncome = item.type === "income";
   const isTransferOut = item.type === "transfer_out";
   const isTransferIn = item.type === "transfer_in";
@@ -73,6 +78,27 @@ export function TransactionItem({
         : (categoryName ?? (isIncome ? "Income" : "Expense"));
 
   const amountColor = isPositive ? colors.success : colors.danger;
+
+  // Icon tile: accent tint by default, "passport stamp" for transfers,
+  // success/danger tint for balance adjustments.
+  const tileStyle = isTransfer
+    ? [
+        styles.iconTransfer,
+        { borderColor: accent.accent, backgroundColor: colors.surface },
+      ]
+    : isBalanceAdjustment
+      ? {
+          backgroundColor: isAdjustmentIncrease
+            ? colors.successLight
+            : colors.dangerLight,
+        }
+      : { backgroundColor: accent.accentLight };
+
+  const iconColor = isBalanceAdjustment
+    ? amountColor
+    : isTransfer
+      ? accent.accentDark
+      : accent.accent;
   const secondaryAmount =
     converter && item.currency === primaryCurrency
       ? formatConvertedMoney(item.amountMinor, primaryCurrency, converter)
@@ -88,23 +114,23 @@ export function TransactionItem({
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      style={styles.row}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && { backgroundColor: accent.accentLight },
+      ]}
       accessibilityRole={onPress ? "button" : undefined}
     >
-      <View style={styles.icon}>
+      <View style={[styles.icon, tileStyle]}>
         {categoryIcon && !isTransfer && !isBalanceAdjustment ? (
           <AppIcon
             name={categoryIcon}
             size={20}
             iconSize={20}
-            color={colors.primary}
+            color={iconColor}
             background={false}
           />
         ) : (
-          <Icon
-            size={20}
-            color={isBalanceAdjustment ? amountColor : colors.primary}
-          />
+          <Icon size={20} color={iconColor} />
         )}
       </View>
 
@@ -147,14 +173,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: spacing.lg,
     gap: spacing.md,
+    // Gives the pressed highlight some breathing room without moving content.
+    marginHorizontal: -spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
   },
   icon: {
     width: 44,
     height: 44,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primaryLight, // overridden by the accent tint
     borderRadius: radius.md,
     justifyContent: "center",
     alignItems: "center",
+  },
+  // Transfers look like a little passport stamp: dashed outline, slight tilt.
+  iconTransfer: {
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    transform: [{ rotate: "-5deg" }],
   },
   categoryIcon: {
     fontSize: 20,

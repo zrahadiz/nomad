@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   Alert,
+  Animated,
   Image,
   Pressable,
   ScrollView,
@@ -28,9 +29,20 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 import { TransactionList } from "@/components/transactions/transaction-list";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
+import { CountUpText } from "@/components/ui/count-up-text";
+import { FadeSlideIn } from "@/components/ui/fade-slide-in";
 import FlowStat from "@/components/ui/flow-stat";
 
-import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import {
+  colors,
+  fonts,
+  getWorkspaceAccent,
+  radius,
+  spacing,
+  typography,
+} from "@/constants/theme";
+
+import { useAnimatedColor } from "@/hooks/use-animated-color";
 
 import {
   formatMoney,
@@ -99,6 +111,9 @@ export default function HomeScreen() {
   const workspace = workspaces.find((item) => item.id === activeWorkspaceId);
   const currency = workspace?.currency_code ?? "MYR";
   const initials = getInitials(profile?.full_name || user?.email);
+  // Brand: every workspace has its own accent (hero card, chips, buttons).
+  const accent = getWorkspaceAccent(workspace?.id, workspace?.country_code);
+  const heroColor = useAnimatedColor(accent.accent);
 
   const activeConverter =
     loadedConverterWorkspaceId === activeWorkspaceId ? converter : null;
@@ -187,14 +202,14 @@ export default function HomeScreen() {
       ? colors.danger
       : budgetStatus === "warning"
         ? colors.warning
-        : colors.primary;
+        : accent.accent;
 
   const budgetStatusBackground =
     budgetStatus === "over"
       ? colors.dangerLight
       : budgetStatus === "warning"
         ? colors.warningLight
-        : colors.primaryLight;
+        : accent.accentLight;
 
   const recentTransactions = useMemo(
     () =>
@@ -290,7 +305,7 @@ export default function HomeScreen() {
             </View>
 
             <Pressable
-              style={styles.avatar}
+              style={[styles.avatar, { backgroundColor: accent.accentLight }]}
               accessibilityRole="button"
               accessibilityLabel={t("home.accessibility.openProfile")}
               onPress={() => router.push("/(tabs)/settings")}
@@ -301,7 +316,9 @@ export default function HomeScreen() {
                   style={styles.avatarImage}
                 />
               ) : (
-                <Text style={styles.avatarText}>{initials}</Text>
+                <Text style={[styles.avatarText, { color: accent.accentDark }]}>
+                  {initials}
+                </Text>
               )}
             </Pressable>
           </View>
@@ -328,8 +345,20 @@ export default function HomeScreen() {
                 </Text>
               </View>
 
-              <View style={styles.currencyChip}>
-                <Text style={styles.currencyChipText}>{currency}</Text>
+              <View
+                style={[
+                  styles.currencyChip,
+                  { backgroundColor: accent.accentLight },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.currencyChipText,
+                    { color: accent.accentDark },
+                  ]}
+                >
+                  {currency}
+                </Text>
               </View>
 
               <ChevronDown size={20} color={colors.textSecondary} />
@@ -337,23 +366,37 @@ export default function HomeScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.currencyButton,
-                pressed && styles.currencyButtonPressed,
+                pressed && { backgroundColor: accent.accentLight },
               ]}
               accessibilityRole="button"
               accessibilityLabel={t("home.accessibility.convertCurrency")}
               accessibilityHint={t("home.accessibility.convertCurrencyHint")}
               onPress={() => router.push("/currency-converter")}
             >
-              <CircleDollarSign size={22} color={colors.primary} />
+              <CircleDollarSign size={22} color={accent.accent} />
             </Pressable>
           </View>
 
           {/* 3. Overview: balance + monthly cash flow ---------------------------------------------- */}
           <View style={styles.overviewCard}>
-            <View style={styles.balanceCard}>
+            <Animated.View
+              style={[styles.balanceCard, { backgroundColor: heroColor }]}
+            >
+              {/* Brand: the workspace's flag as a soft watermark */}
+              <View
+                style={styles.balanceWatermark}
+                pointerEvents="none"
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+              >
+                <Text style={styles.balanceWatermarkText}>
+                  {getCountryFlag(workspace?.country_code ?? "")}
+                </Text>
+              </View>
+
               <View style={styles.balanceHeader}>
                 <View style={styles.balanceLabelRow}>
-                  <Wallet size={18} color={colors.textOnPrimaryMuted} />
+                  <Wallet size={18} color={ON_ACCENT_MUTED} />
                   <Text style={styles.balanceLabel}>
                     {t("home.totalBalance")}
                   </Text>
@@ -364,13 +407,14 @@ export default function HomeScreen() {
                 </View>
               </View>
 
-              <Text
+              <CountUpText
                 style={styles.balanceAmount}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-              >
-                {formatCurrency(totalBalanceMinor)}
-              </Text>
+                value={totalBalanceMinor}
+                format={formatCurrency}
+                resetKey={activeWorkspaceId}
+              />
 
               {renderSecondaryAmount(
                 totalBalanceMinor,
@@ -380,9 +424,20 @@ export default function HomeScreen() {
               <Text style={styles.balanceCaption}>
                 {t("home.acrossAccounts")}
               </Text>
-            </View>
 
-            <View style={styles.cashFlowSection}>
+              {/* Brand: dotted "route" that ends in a pin */}
+              <View style={styles.balanceRoute} accessible={false}>
+                {Array.from({ length: 22 }).map((_, index) => (
+                  <View key={index} style={styles.routeDot} />
+                ))}
+                <View style={styles.routePin} />
+              </View>
+            </Animated.View>
+
+            <FadeSlideIn
+              style={styles.cashFlowSection}
+              triggerKey={activeWorkspaceId}
+            >
               <View style={styles.cashFlowHeader}>
                 <Text style={styles.cashFlowTitle}>
                   {t("home.cashFlow.title")}
@@ -448,288 +503,323 @@ export default function HomeScreen() {
                   {renderSecondaryAmount(Math.abs(netCashFlowMinor))}
                 </View>
               </View>
-            </View>
+            </FadeSlideIn>
           </View>
 
-          {/* 4. Accounts --------------------------------------------------------- */}
-          <SectionHeading
-            title={t("home.accounts.title")}
-            action={
-              workspaceAccounts.length > 0
-                ? t("home.accounts.viewAll", {
-                    count: workspaceAccounts.length,
-                  })
-                : undefined
-            }
-            onPress={() => router.push("/accounts/list")}
-          />
+          <FadeSlideIn style={styles.sections} triggerKey={activeWorkspaceId}>
+            {/* 4. Accounts --------------------------------------------------------- */}
+            <SectionHeading
+              title={t("home.accounts.title")}
+              action={
+                workspaceAccounts.length > 0
+                  ? t("home.accounts.viewAll", {
+                      count: workspaceAccounts.length,
+                    })
+                  : undefined
+              }
+              onPress={() => router.push("/accounts/list")}
+            />
 
-          <View style={styles.listCard}>
-            {workspaceAccounts.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyTitle}>
-                  {t("home.accounts.emptyTitle")}
-                </Text>
-                <Text style={styles.emptySubtitle}>
-                  {t("home.accounts.emptyDescription")}
-                </Text>
-              </View>
-            ) : (
-              displayedAccounts.map((account, index) => {
-                const accountBalance = getAccountBalance(account, transactions);
+            <View style={styles.listCard}>
+              {workspaceAccounts.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>
+                    {t("home.accounts.emptyTitle")}
+                  </Text>
+                  <Text style={styles.emptySubtitle}>
+                    {t("home.accounts.emptyDescription")}
+                  </Text>
+                </View>
+              ) : (
+                displayedAccounts.map((account, index) => {
+                  const accountBalance = getAccountBalance(
+                    account,
+                    transactions,
+                  );
 
-                return (
-                  <View key={account.id}>
-                    {index > 0 && <View style={styles.divider} />}
+                  return (
+                    <View key={account.id}>
+                      {index > 0 && <View style={styles.divider} />}
 
-                    <View style={styles.accountRow}>
-                      <AppIcon
-                        name={account.icon ?? "wallet"}
-                        color={account.color ?? colors.primary}
-                        size={44}
-                        iconSize={21}
-                        background
-                      />
+                      <View style={styles.accountRow}>
+                        <AppIcon
+                          name={account.icon ?? "wallet"}
+                          color={account.color ?? colors.primary}
+                          size={44}
+                          iconSize={21}
+                          background
+                        />
 
-                      <View style={styles.rowDetails}>
-                        <Text style={styles.rowTitle} numberOfLines={1}>
-                          {account.name}
-                        </Text>
-                        <Text style={styles.rowCaption}>
-                          {formatAccountType(account.type, t)}
-                        </Text>
-                      </View>
+                        <View style={styles.rowDetails}>
+                          <Text style={styles.rowTitle} numberOfLines={1}>
+                            {account.name}
+                          </Text>
+                          <Text style={styles.rowCaption}>
+                            {formatAccountType(account.type, t)}
+                          </Text>
+                        </View>
 
-                      <View style={styles.rowAmountContainer}>
-                        <Text style={styles.rowAmount}>
-                          {formatCurrency(accountBalance)}
-                        </Text>
-                        {renderSecondaryAmount(
-                          accountBalance,
-                          styles.secondaryAmount,
-                        )}
+                        <View style={styles.rowAmountContainer}>
+                          <Text style={styles.rowAmount}>
+                            {formatCurrency(accountBalance)}
+                          </Text>
+                          {renderSecondaryAmount(
+                            accountBalance,
+                            styles.secondaryAmount,
+                          )}
+                        </View>
                       </View>
                     </View>
-                  </View>
-                );
-              })
-            )}
+                  );
+                })
+              )}
 
-            <Pressable
-              style={styles.accountAddButton}
-              accessibilityRole="button"
-              onPress={() => router.push("/accounts/new")}
-            >
-              <Plus size={18} color={colors.primary} />
-              <Text style={styles.accountAddButtonText}>
-                {t("home.accounts.add")}
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* 7. Monthly budget --------------------------------------------------- */}
-          <SectionHeading
-            title={t("home.budget.title")}
-            action={hasCurrentBudget ? t("home.budget.view") : undefined}
-            onPress={() => router.push("/(tabs)/budget")}
-          />
-
-          <View style={styles.card}>
-            {budgetLoading && !hasCurrentBudget ? (
-              <Text style={styles.cardCaption}>{t("home.budget.loading")}</Text>
-            ) : budgetError && !hasCurrentBudget ? (
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyTitle}>
-                  {t("home.budget.unableToLoad")}
-                </Text>
-                <Text style={styles.emptySubtitle}>
-                  {t("home.budget.tryAgain")}
-                </Text>
-
-                <Pressable
-                  style={styles.smallButton}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    if (activeWorkspaceId) {
-                      void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
-                    }
-                  }}
+              <Pressable
+                style={styles.accountAddButton}
+                accessibilityRole="button"
+                onPress={() => router.push("/accounts/new")}
+              >
+                <Plus size={18} color={accent.accent} />
+                <Text
+                  style={[
+                    styles.accountAddButtonText,
+                    { color: accent.accent },
+                  ]}
                 >
-                  <Text style={styles.smallButtonText}>
-                    {" "}
-                    {t("home.budget.retry")}
-                  </Text>
-                </Pressable>
-              </View>
-            ) : !hasCurrentBudget ? (
-              <View style={styles.emptyState}>
-                <Wallet size={28} color={colors.primary} />
-                <Text style={styles.emptyTitle}>
-                  {t("home.budget.noBudget")}
+                  {t("home.accounts.add")}
                 </Text>
-                <Text style={styles.emptySubtitle}>
-                  {t("home.budget.createDescription")}
+              </Pressable>
+            </View>
+
+            {/* 7. Monthly budget --------------------------------------------------- */}
+            <SectionHeading
+              title={t("home.budget.title")}
+              action={hasCurrentBudget ? t("home.budget.view") : undefined}
+              onPress={() => router.push("/(tabs)/budget")}
+            />
+
+            <View style={styles.card}>
+              {budgetLoading && !hasCurrentBudget ? (
+                <Text style={styles.cardCaption}>
+                  {t("home.budget.loading")}
                 </Text>
-
-                <Pressable
-                  style={styles.smallButton}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/budget/new",
-                      params: { month: budgetMonth },
-                    })
-                  }
-                >
-                  <Plus size={17} color={colors.textOnPrimary} />
-                  <Text style={styles.smallButtonText}>
-                    {t("home.budget.create")}
+              ) : budgetError && !hasCurrentBudget ? (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>
+                    {t("home.budget.unableToLoad")}
                   </Text>
-                </Pressable>
-              </View>
-            ) : (
-              <>
-                <View style={styles.budgetTopRow}>
-                  <View style={styles.budgetTopText}>
-                    <Text style={styles.cardEyebrow}>
-                      {t("home.budget.totalSpent")}
-                    </Text>
+                  <Text style={styles.emptySubtitle}>
+                    {t("home.budget.tryAgain")}
+                  </Text>
 
-                    <Text style={styles.spentAmount}>
-                      {formatCurrency(budgetAmountSpent)}
-                    </Text>
-
-                    {renderSecondaryAmount(budgetAmountSpent)}
-                  </View>
-
-                  <View
+                  <Pressable
                     style={[
-                      styles.budgetBadge,
-                      { backgroundColor: budgetStatusBackground },
+                      styles.smallButton,
+                      { backgroundColor: accent.accent },
                     ]}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (activeWorkspaceId) {
+                        void fetchBudgetOverview(
+                          activeWorkspaceId,
+                          budgetMonth,
+                        );
+                      }
+                    }}
                   >
-                    <Text
+                    <Text style={styles.smallButtonText}>
+                      {" "}
+                      {t("home.budget.retry")}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : !hasCurrentBudget ? (
+                <View style={styles.emptyState}>
+                  <Wallet size={28} color={accent.accent} />
+                  <Text style={styles.emptyTitle}>
+                    {t("home.budget.noBudget")}
+                  </Text>
+                  <Text style={styles.emptySubtitle}>
+                    {t("home.budget.createDescription")}
+                  </Text>
+
+                  <Pressable
+                    style={[
+                      styles.smallButton,
+                      { backgroundColor: accent.accent },
+                    ]}
+                    accessibilityRole="button"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/budget/new",
+                        params: { month: budgetMonth },
+                      })
+                    }
+                  >
+                    <Plus size={17} color={colors.textOnPrimary} />
+                    <Text style={styles.smallButtonText}>
+                      {t("home.budget.create")}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <>
+                  <View style={styles.budgetTopRow}>
+                    <View style={styles.budgetTopText}>
+                      <Text style={styles.cardEyebrow}>
+                        {t("home.budget.totalSpent")}
+                      </Text>
+
+                      <Text style={styles.spentAmount}>
+                        {formatCurrency(budgetAmountSpent)}
+                      </Text>
+
+                      {renderSecondaryAmount(budgetAmountSpent)}
+                    </View>
+
+                    <View
                       style={[
-                        styles.budgetBadgeText,
-                        { color: budgetStatusColor },
+                        styles.budgetBadge,
+                        { backgroundColor: budgetStatusBackground },
                       ]}
                     >
-                      {t("home.budget.used", {
-                        percentage: progressPercentage,
-                      })}
-                    </Text>
-                  </View>
-                </View>
-
-                <View
-                  style={styles.progressTrack}
-                  accessibilityRole="progressbar"
-                  accessibilityValue={{
-                    min: 0,
-                    max: 100,
-                    now: Math.min(progressPercentage, 100),
-                  }}
-                >
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        width: `${Math.min(progressPercentage, 100)}%`,
-                        backgroundColor: budgetStatusColor,
-                      },
-                    ]}
-                  />
-                </View>
-
-                <View style={styles.budgetBottomRow}>
-                  <View>
-                    <Text style={styles.cardCaption}>
-                      {t("home.budget.monthlyLimit")}
-                    </Text>
-                    <Text style={styles.budgetValue}>
-                      {formatCurrency(budgetAmountLimit)}
-                    </Text>
-                    {renderSecondaryAmount(budgetAmountLimit)}
+                      <Text
+                        style={[
+                          styles.budgetBadgeText,
+                          { color: budgetStatusColor },
+                        ]}
+                      >
+                        {t("home.budget.used", {
+                          percentage: progressPercentage,
+                        })}
+                      </Text>
+                    </View>
                   </View>
 
-                  <View style={styles.alignEnd}>
-                    <Text style={styles.cardCaption}>
-                      {budgetRemaining < 0
-                        ? t("home.budget.overBudget")
-                        : t("home.budget.remaining")}
-                    </Text>
-                    <Text
+                  <View style={styles.progressWrap}>
+                    <View
+                      style={styles.progressTrack}
+                      accessibilityRole="progressbar"
+                      accessibilityValue={{
+                        min: 0,
+                        max: 100,
+                        now: Math.min(progressPercentage, 100),
+                      }}
+                    >
+                      <View
+                        style={[
+                          styles.progressFill,
+                          {
+                            width: `${Math.min(progressPercentage, 100)}%`,
+                            backgroundColor: budgetStatusColor,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    {/* Brand: a pin marks where you are on the trail */}
+                    <View
+                      pointerEvents="none"
                       style={[
-                        styles.budgetValue,
+                        styles.progressPin,
                         {
-                          color:
-                            budgetRemaining < 0
-                              ? colors.danger
-                              : colors.primary,
+                          left: `${Math.min(progressPercentage, 100)}%`,
+                          borderColor: budgetStatusColor,
                         },
                       ]}
-                    >
-                      {formatCurrency(Math.abs(budgetRemaining))}
-                    </Text>
-                    {renderSecondaryAmount(Math.abs(budgetRemaining))}
+                    />
                   </View>
-                </View>
 
-                {budgetStatus !== "normal" && (
-                  <View
-                    style={[
-                      styles.statusBanner,
-                      { backgroundColor: budgetStatusBackground },
-                    ]}
-                  >
-                    <Text
+                  <View style={styles.budgetBottomRow}>
+                    <View>
+                      <Text style={styles.cardCaption}>
+                        {t("home.budget.monthlyLimit")}
+                      </Text>
+                      <Text style={styles.budgetValue}>
+                        {formatCurrency(budgetAmountLimit)}
+                      </Text>
+                      {renderSecondaryAmount(budgetAmountLimit)}
+                    </View>
+
+                    <View style={styles.alignEnd}>
+                      <Text style={styles.cardCaption}>
+                        {budgetRemaining < 0
+                          ? t("home.budget.overBudget")
+                          : t("home.budget.remaining")}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.budgetValue,
+                          {
+                            color:
+                              budgetRemaining < 0
+                                ? colors.danger
+                                : accent.accentDark,
+                          },
+                        ]}
+                      >
+                        {formatCurrency(Math.abs(budgetRemaining))}
+                      </Text>
+                      {renderSecondaryAmount(Math.abs(budgetRemaining))}
+                    </View>
+                  </View>
+
+                  {budgetStatus !== "normal" && (
+                    <View
                       style={[
-                        styles.statusBannerText,
-                        { color: budgetStatusColor },
+                        styles.statusBanner,
+                        { backgroundColor: budgetStatusBackground },
                       ]}
                     >
-                      {budgetStatus === "warning"
-                        ? t("home.budget.warningMessage")
-                        : t("home.budget.overMessage")}
-                    </Text>
-                  </View>
-                )}
-              </>
-            )}
-          </View>
+                      <Text
+                        style={[
+                          styles.statusBannerText,
+                          { color: budgetStatusColor },
+                        ]}
+                      >
+                        {budgetStatus === "warning"
+                          ? t("home.budget.warningMessage")
+                          : t("home.budget.overMessage")}
+                      </Text>
+                    </View>
+                  )}
+                </>
+              )}
+            </View>
 
-          {/* 8. Recent transactions --------------------------------------------- */}
-          <SectionHeading
-            title={t("home.recentTransactions.title")}
-            action={t("home.recentTransactions.seeAll")}
-            onPress={() => router.push("/transactions")}
-          />
+            {/* 8. Recent transactions --------------------------------------------- */}
+            <SectionHeading
+              title={t("home.recentTransactions.title")}
+              action={t("home.recentTransactions.seeAll")}
+              onPress={() => router.push("/transactions")}
+            />
 
-          <View style={styles.listCard}>
-            {recentTransactions.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Text style={styles.emptySubtitle}>
-                  {t("home.recentTransactions.empty")}
-                </Text>
-              </View>
-            ) : (
-              <TransactionList
-                transactions={recentTransactions}
-                accounts={accounts}
-                primaryCurrency={currency}
-                converter={activeConverter}
-                showDate
-                onTransactionPress={(item) =>
-                  router.push({
-                    pathname: "/transactions/[id]",
-                    params: { id: item.id },
-                  })
-                }
-              />
-            )}
-          </View>
+            <View style={styles.listCard}>
+              {recentTransactions.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptySubtitle}>
+                    {t("home.recentTransactions.empty")}
+                  </Text>
+                </View>
+              ) : (
+                <TransactionList
+                  transactions={recentTransactions}
+                  accounts={accounts}
+                  primaryCurrency={currency}
+                  converter={activeConverter}
+                  showDate
+                  onTransactionPress={(item) =>
+                    router.push({
+                      pathname: "/transactions/[id]",
+                      params: { id: item.id },
+                    })
+                  }
+                />
+              )}
+            </View>
 
-          <Text style={styles.footerNote}>{t("home.footerNote")}</Text>
+            <Text style={styles.footerNote}>{t("home.footerNote")}</Text>
+          </FadeSlideIn>
 
           {/* Workspace sheet ------------------------------------------------------ */}
           <BottomSheetModal
@@ -740,13 +830,20 @@ export default function HomeScreen() {
           >
             {workspaces.map((item) => {
               const isActive = item.id === activeWorkspaceId;
+              const itemAccent = getWorkspaceAccent(item.id, item.country_code);
 
               return (
                 <View
                   key={item.id}
                   style={[
                     styles.workspaceOption,
-                    isActive && styles.workspaceOptionActive,
+                    isActive && [
+                      styles.workspaceOptionActive,
+                      {
+                        borderColor: itemAccent.accent,
+                        backgroundColor: itemAccent.accentLight,
+                      },
+                    ],
                   ]}
                 >
                   <Pressable
@@ -763,7 +860,16 @@ export default function HomeScreen() {
                       setWorkspaceSheetVisible(false);
                     }}
                   >
-                    <View style={styles.workspaceOptionFlag}>
+                    <View
+                      style={[
+                        styles.workspaceOptionFlag,
+                        {
+                          backgroundColor: isActive
+                            ? colors.surface
+                            : itemAccent.accentLight,
+                        },
+                      ]}
+                    >
                       <Text style={styles.workspaceOptionFlagText}>
                         {getCountryFlag(item.country_code ?? "")}
                       </Text>
@@ -778,7 +884,7 @@ export default function HomeScreen() {
                       </Text>
                     </View>
 
-                    {isActive && <Check size={20} color={colors.primary} />}
+                    {isActive && <Check size={20} color={itemAccent.accent} />}
                   </Pressable>
 
                   <View style={styles.workspaceActions}>
@@ -840,11 +946,18 @@ export default function HomeScreen() {
 /* Styles                                                                      */
 /* -------------------------------------------------------------------------- */
 
+// Text on the (colored) hero card: soft white works on every workspace accent.
+const ON_ACCENT_MUTED = "rgba(255,255,255,0.8)";
+
 const styles = StyleSheet.create({
   content: {
     padding: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxxl,
+    gap: spacing.lg,
+  },
+
+  sections: {
     gap: spacing.lg,
   },
 
@@ -922,10 +1035,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
 
-  currencyButtonPressed: {
-    backgroundColor: colors.primaryLight,
-  },
-
   workspaceFlag: {
     fontSize: 28,
   },
@@ -971,8 +1080,43 @@ const styles = StyleSheet.create({
   },
 
   balanceCard: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primary, // overridden by the workspace accent
     padding: spacing.xl,
+    overflow: "hidden",
+  },
+
+  balanceWatermark: {
+    position: "absolute",
+    right: -14,
+    bottom: -34,
+    opacity: 0.16,
+    transform: [{ rotate: "-12deg" }],
+  },
+
+  balanceWatermarkText: {
+    fontSize: 150,
+    lineHeight: 170,
+  },
+
+  balanceRoute: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: spacing.lg,
+  },
+
+  routeDot: {
+    width: 3,
+    height: 3,
+    borderRadius: radius.full,
+    backgroundColor: "rgba(255,255,255,0.4)",
+  },
+
+  routePin: {
+    width: 10,
+    height: 10,
+    borderRadius: radius.full,
+    backgroundColor: colors.textOnPrimary,
   },
 
   cashFlowSection: {
@@ -1005,7 +1149,7 @@ const styles = StyleSheet.create({
   },
 
   balanceLabel: {
-    color: colors.textOnPrimaryMuted,
+    color: ON_ACCENT_MUTED,
     fontSize: typography.size.xs,
     fontFamily: fonts.body.semibold,
     letterSpacing: 1,
@@ -1032,13 +1176,13 @@ const styles = StyleSheet.create({
   },
 
   secondaryBalanceAmount: {
-    color: colors.textOnPrimaryMuted,
+    color: ON_ACCENT_MUTED,
     fontSize: typography.size.sm,
     marginTop: spacing.xs,
   },
 
   balanceCaption: {
-    color: colors.textOnPrimaryMuted,
+    color: ON_ACCENT_MUTED,
     fontSize: typography.size.caption,
     marginTop: spacing.xs,
     opacity: 0.8,
@@ -1205,6 +1349,22 @@ const styles = StyleSheet.create({
   budgetBadgeText: {
     fontSize: typography.size.xs,
     fontFamily: fonts.body.semibold,
+  },
+
+  progressWrap: {
+    height: 16,
+    justifyContent: "center",
+  },
+
+  progressPin: {
+    position: "absolute",
+    top: 0,
+    width: 16,
+    height: 16,
+    marginLeft: -8,
+    borderRadius: radius.full,
+    borderWidth: 3,
+    backgroundColor: colors.surface,
   },
 
   progressTrack: {

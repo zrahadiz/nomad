@@ -20,6 +20,8 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+
 import { getInitials } from "@/lib/helper/get-initials";
 
 import { useAuthStore } from "@/stores/use-auth-store";
@@ -32,6 +34,9 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
 
   const [signingOut, setSigningOut] = useState(false);
+
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
 
   const user = useAuthStore((state) => state.user);
   const profile = useProfileStore((state) => state.profile);
@@ -91,11 +96,27 @@ export default function SettingsScreen() {
             accessibilityRole="button"
             accessibilityLabel={t("settings.profile.edit")}
           >
+            {/* Brand: small accent tab on the top edge */}
+            <View
+              pointerEvents="none"
+              style={[styles.accentTab, { backgroundColor: accent.accent }]}
+            />
+
             {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+              <Image
+                source={{ uri: avatarUrl }}
+                style={[styles.avatar, { borderColor: accent.accentLight }]}
+              />
             ) : (
-              <View style={styles.avatarFallback}>
-                <Text style={styles.initials}>{initials || "N"}</Text>
+              <View
+                style={[
+                  styles.avatarFallback,
+                  { backgroundColor: accent.accentLight },
+                ]}
+              >
+                <Text style={[styles.initials, { color: accent.accentDark }]}>
+                  {initials || "N"}
+                </Text>
               </View>
             )}
 
@@ -118,7 +139,7 @@ export default function SettingsScreen() {
 
           <View style={styles.menuCard}>
             <SettingsRow
-              icon={<Globe size={20} color={colors.primary} />}
+              icon={<Globe size={20} color={accent.accent} />}
               title={t("settings.language")}
               value={languageName}
               onPress={() => router.push("/settings/language")}
@@ -169,6 +190,8 @@ function SettingsRow({
   value?: string;
   onPress: () => void;
 }) {
+  const accent = useWorkspaceAccent();
+
   return (
     <Pressable
       style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
@@ -176,7 +199,9 @@ function SettingsRow({
       accessibilityRole="button"
       accessibilityLabel={title}
     >
-      <View style={styles.menuIcon}>{icon}</View>
+      <View style={[styles.menuIcon, { backgroundColor: accent.accentLight }]}>
+        {icon}
+      </View>
 
       <Text style={styles.menuTitle} numberOfLines={1}>
         {title}
@@ -259,10 +284,21 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
 
+  accentTab: {
+    position: "absolute",
+    top: 0,
+    left: spacing.lg,
+    width: 36,
+    height: 4,
+    borderBottomLeftRadius: radius.sm,
+    borderBottomRightRadius: radius.sm,
+  },
+
   avatar: {
     width: 56,
     height: 56,
     borderRadius: radius.full,
+    borderWidth: 2,
   },
 
   avatarFallback: {

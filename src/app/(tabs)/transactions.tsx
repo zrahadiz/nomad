@@ -35,6 +35,8 @@ import TransactionSummaryCard from "@/components/transactions/transaction-summar
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 import { TRANSACTION_FILTERS } from "@/constants/transaction-filter";
 
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
 import { filterAndSortTransactions } from "@/lib/finance/transaction-filters";
 import { calculateTransactionTotals } from "@/lib/finance/transaction-totals";
@@ -100,6 +102,8 @@ export default function TransactionsScreen() {
   const workspace = workspaces.find((item) => item.id === activeWorkspaceId);
   const currency = workspace?.currency_code ?? "MYR";
   const flag = getCountryFlag(workspace?.country_code);
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
 
   const activeConverter =
     loadedWorkspaceId === activeWorkspaceId ? converter : null;
@@ -318,9 +322,24 @@ export default function TransactionsScreen() {
                 </Text>
               </View>
 
-              <View style={styles.workspaceChip}>
+              <View
+                style={[
+                  styles.workspaceChip,
+                  {
+                    backgroundColor: accent.accentLight,
+                    borderColor: accent.accentLight,
+                  },
+                ]}
+              >
                 <Text style={styles.workspaceChipFlag}>{flag}</Text>
-                <Text style={styles.workspaceChipText}>{currency}</Text>
+                <Text
+                  style={[
+                    styles.workspaceChipText,
+                    { color: accent.accentDark },
+                  ]}
+                >
+                  {currency}
+                </Text>
               </View>
             </View>
 
@@ -366,10 +385,15 @@ export default function TransactionsScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t("transactions.filters.open")}
                 >
-                  <Filter size={19} color={colors.primary} />
+                  <Filter size={19} color={accent.accent} />
 
                   {activeAdvancedFilterCount > 0 && (
-                    <View style={styles.filterBadge}>
+                    <View
+                      style={[
+                        styles.filterBadge,
+                        { backgroundColor: accent.accent },
+                      ]}
+                    >
                       <Text style={styles.filterBadgeText}>
                         {activeAdvancedFilterCount}
                       </Text>
@@ -395,7 +419,10 @@ export default function TransactionsScreen() {
                       accessibilityState={{ selected }}
                       style={[
                         styles.filterButton,
-                        selected && styles.filterButtonActive,
+                        selected && {
+                          backgroundColor: accent.accent,
+                          borderColor: accent.accent,
+                        },
                       ]}
                     >
                       <Text
@@ -429,7 +456,7 @@ export default function TransactionsScreen() {
             {/* Transaction list */}
             {transactionsLoading ? (
               <View style={styles.emptyState}>
-                <ActivityIndicator size="large" color={colors.primary} />
+                <ActivityIndicator size="large" color={accent.accent} />
                 <Text style={styles.emptyDescription}>
                   {t("transactions.loading")}
                 </Text>
@@ -444,7 +471,10 @@ export default function TransactionsScreen() {
 
                 <Pressable
                   onPress={handleRetry}
-                  style={styles.retryButton}
+                  style={[
+                    styles.retryButton,
+                    { backgroundColor: accent.accent },
+                  ]}
                   accessibilityRole="button"
                 >
                   <RefreshCw size={16} color={colors.textOnPrimary} />
@@ -472,7 +502,9 @@ export default function TransactionsScreen() {
                     onPress={clearAllFilters}
                     style={styles.clearButton}
                   >
-                    <Text style={styles.clearButtonText}>
+                    <Text
+                      style={[styles.clearButtonText, { color: accent.accent }]}
+                    >
                       {t("transactions.filters.clear")}
                     </Text>
                   </Pressable>
@@ -499,7 +531,13 @@ export default function TransactionsScreen() {
           {/* Floating add button */}
           <Pressable
             onPress={() => router.push("/transactions/new")}
-            style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+            style={({ pressed }) => [
+              styles.fab,
+              {
+                backgroundColor: pressed ? accent.accentDark : accent.accent,
+                shadowColor: accent.accent,
+              },
+            ]}
             accessibilityRole="button"
             accessibilityLabel={t("transactions.accessibility.add")}
           >
@@ -722,11 +760,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
 
-  filterButtonActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-
   filterText: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
@@ -829,9 +862,5 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
-  },
-
-  fabPressed: {
-    backgroundColor: colors.primaryDark,
   },
 });
