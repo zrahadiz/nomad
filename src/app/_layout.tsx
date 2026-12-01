@@ -1,18 +1,39 @@
 import { useEffect, useState } from "react";
 
 import { i18nReady } from "@/i18n";
-import { Stack } from "expo-router";
+import { SplashScreen, Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { ActivityIndicator, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { colors } from "@/constants/theme";
+import { colors, fonts, typography } from "@/constants/theme";
+
+import { useBrandFonts } from "@/hooks/use-brand-fonts";
 
 import { useAuthStore } from "@/stores/use-auth-store";
 
 import { AuthProvider } from "@/components/auth/auth-provider";
+
+// Keep the native splash visible until the brand fonts are loaded.
+SplashScreen.preventAutoHideAsync();
+
+// Shared header options for every modal screen (previously repeated per screen).
+const modalHeaderOptions = {
+  headerShown: true,
+  presentation: "modal",
+  headerStyle: {
+    backgroundColor: colors.background,
+  },
+  headerTintColor: colors.text,
+  headerShadowVisible: false,
+  headerTitleStyle: {
+    fontFamily: fonts.display.semibold,
+    fontSize: typography.size.lg,
+    color: colors.text,
+  },
+} as const;
 
 function RootNavigator() {
   const { t } = useTranslation();
@@ -53,7 +74,12 @@ function RootNavigator() {
   const isAuthenticated = Boolean(session);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
       <Stack.Screen name="auth/callback" />
 
       {/* Public authentication screens */}
@@ -68,154 +94,88 @@ function RootNavigator() {
         <Stack.Screen
           name="workspaces/new"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: t("workspace.create.title"),
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="workspaces/edit"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: t("workspace.edit.title"),
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="currency-converter/index"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: t("currency.title"),
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="transactions/[id]"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: t("transactions.details.title"),
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="transactions/new"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: t("transactions.accessibility.add"),
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="transactions/edit/[id]"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: t("transactions.edit.title"),
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="accounts/new"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: "Add account",
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="accounts/list"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: "Accounts",
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="accounts/[id]/edit"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: "Edit account",
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="budget/new"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: t("budget.create.title"),
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
 
         <Stack.Screen
           name="budget/manage"
           options={{
-            headerShown: true,
+            ...modalHeaderOptions,
             title: t("budget.manage.title"),
-            presentation: "modal",
-            headerStyle: {
-              backgroundColor: colors.background,
-            },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
           }}
         />
       </Stack.Protected>
@@ -224,6 +184,19 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  const fontsReady = useBrandFonts();
+
+  useEffect(() => {
+    if (fontsReady) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsReady]);
+
+  // Render nothing until fonts are ready (native splash stays visible).
+  if (!fontsReady) {
+    return null;
+  }
+
   return (
     <SafeAreaProvider>
       <KeyboardProvider>
