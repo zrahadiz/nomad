@@ -38,6 +38,7 @@ import { formatAccountType } from "@/lib/helper/format-account-type";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 
+import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import type { TransactionSheetOption } from "@/types/transaction";
 
 export default function EditTransactionScreen() {
@@ -387,253 +388,257 @@ export default function EditTransactionScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <View style={styles.screen}>
-        <KeyboardAwareScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <TransactionFormCard
-            title={t("transactions.add.amount", {
-              defaultValue: "Amount",
-            })}
-            currency={currency}
+      <WorkspaceGate>
+        <View style={styles.screen}>
+          <KeyboardAwareScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <AmountInput
-              value={amount}
-              onChangeText={handleAmountChange}
+            <TransactionFormCard
+              title={t("transactions.add.amount", {
+                defaultValue: "Amount",
+              })}
               currency={currency}
-              placeholder="0"
-              placeholderTextColor={colors.textSecondary}
-              style={styles.amountInput}
-            />
-            <Text style={styles.helperText}>
-              {parsedAmount !== null
-                ? t("transactions.edit.amountPreview", {
-                    amount: formatMoney(parsedAmount, currency),
-                    defaultValue: `Preview: ${formatMoney(parsedAmount, currency)}`,
-                  })
-                : t("transactions.edit.amountPlaceholder", {
-                    currency,
-                    defaultValue: `Enter the amount in ${currency}.`,
-                  })}
-            </Text>
-            {amountChanged ? (
-              <Text style={styles.helperText}>
-                {t("transactions.edit.originalAmount", {
-                  amount: formatMoney(transaction.amountMinor, currency),
-                  defaultValue: `Originally ${formatMoney(transaction.amountMinor, currency)}`,
-                })}
-              </Text>
-            ) : null}
-            <View style={styles.divider} />
-            <View style={styles.noteRow}>
-              <Info size={14} color={colors.textSecondary} />
-              <Text style={styles.helperText}>
-                {t("transactions.edit.currencyNote", {
-                  defaultValue:
-                    "The currency is determined by your account and workspace.",
-                })}
-              </Text>
-            </View>
-          </TransactionFormCard>
-
-          <View style={styles.group}>
-            <TransactionSectionHeader
-              title={t("transactions.add.details", {
-                defaultValue: "Details",
-              })}
-            />
-            <View style={styles.card}>
-              <TransactionSelectRow
-                label={t("transactions.add.account", {
-                  defaultValue: "Account",
-                })}
-                value={selectedAccount?.name}
-                placeholder={t("transactions.add.selectAccount", {
-                  defaultValue: "Select an account",
-                })}
-                hint={
-                  selectedAccount
-                    ? `${formatAccountType(selectedAccount.type, t)} · ${selectedAccount.currency}`
-                    : t("transactions.edit.accountHint", {
-                        defaultValue: "Choose an account for this transaction",
-                      })
-                }
-                leading={
-                  <AppIcon
-                    name={selectedAccount?.icon ?? "wallet"}
-                    color={selectedAccount?.color ?? colors.primary}
-                    size={40}
-                    iconSize={20}
-                    background
-                  />
-                }
-                onPress={() => setAccountModalVisible(true)}
+            >
+              <AmountInput
+                value={amount}
+                onChangeText={handleAmountChange}
+                currency={currency}
+                placeholder="0"
+                placeholderTextColor={colors.textSecondary}
+                style={styles.amountInput}
               />
+              <Text style={styles.helperText}>
+                {parsedAmount !== null
+                  ? t("transactions.edit.amountPreview", {
+                      amount: formatMoney(parsedAmount, currency),
+                      defaultValue: `Preview: ${formatMoney(parsedAmount, currency)}`,
+                    })
+                  : t("transactions.edit.amountPlaceholder", {
+                      currency,
+                      defaultValue: `Enter the amount in ${currency}.`,
+                    })}
+              </Text>
+              {amountChanged ? (
+                <Text style={styles.helperText}>
+                  {t("transactions.edit.originalAmount", {
+                    amount: formatMoney(transaction.amountMinor, currency),
+                    defaultValue: `Originally ${formatMoney(transaction.amountMinor, currency)}`,
+                  })}
+                </Text>
+              ) : null}
               <View style={styles.divider} />
-              <TransactionSelectRow
-                label={t("transactions.add.category", {
-                  defaultValue: "Category",
-                })}
-                value={selectedCategory?.name}
-                placeholder={t("transactions.add.selectCategory", {
-                  defaultValue: "Select a category",
-                })}
-                hint={
-                  selectedCategory
-                    ? getCategoryDescription(selectedCategory)
-                    : t("transactions.edit.categoryHint", {
-                        type: transactionTypeLabel.toLowerCase(),
-                        defaultValue: `Choose an ${transaction.type} category`,
-                      })
-                }
-                leading={
-                  <AppIcon
-                    name={selectedCategory?.icon ?? "ellipsis"}
-                    color={colors.primary}
-                    size={40}
-                    iconSize={20}
-                    background
-                    backgroundColor={
-                      selectedCategory?.color ?? colors.primaryLight
-                    }
-                  />
-                }
-                onPress={() => setCategoryModalVisible(true)}
-              />
-            </View>
-            {availableAccounts.length === 0 && !accountsLoading ? (
-              <TransactionInlineNotice
-                text={t("transactions.edit.noAccounts", {
-                  defaultValue: "No accounts are available in this workspace.",
-                })}
-              />
-            ) : null}
-            {availableCategories.length === 0 && !categoriesLoading ? (
-              <TransactionInlineNotice
-                text={t("transactions.edit.noCategories", {
-                  defaultValue:
-                    "No categories available for this transaction type.",
-                })}
-              />
-            ) : null}
-          </View>
-
-          <DatePickerField
-            label={t("transactions.add.date", { defaultValue: "Date" })}
-            value={date}
-            onChange={setDate}
-          />
-
-          <View style={styles.group}>
-            <TransactionSectionHeader
-              title={t("transactions.add.description", {
-                defaultValue: "Description",
-              })}
-            />
-            <TextInput
-              value={description}
-              onChangeText={setDescription}
-              placeholder={t("transactions.add.descriptionPlaceholder", {
-                defaultValue: "e.g. Lunch with friends",
-              })}
-              placeholderTextColor={colors.textSecondary}
-              style={[styles.input, styles.descriptionInput]}
-              maxLength={150}
-              multiline
-              textAlignVertical="top"
-            />
-            <Text style={styles.helperText}>
-              {t("transactions.add.descriptionHint", {
-                defaultValue: "Optional, up to 150 characters.",
-              })}
-            </Text>
-          </View>
-        </KeyboardAwareScrollView>
-
-        <View style={styles.footer}>
-          <Pressable
-            onPress={handleSave}
-            disabled={!canSave}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSave, busy: saving }}
-            style={({ pressed }) => [
-              styles.saveButton,
-              pressed && styles.saveButtonPressed,
-              !canSave && styles.disabledButton,
-            ]}
-          >
-            {saving ? (
-              <ActivityIndicator size="small" color={colors.textOnPrimary} />
-            ) : (
-              <Save size={20} color={colors.textOnPrimary} />
-            )}
-            <Text style={styles.saveButtonText}>
-              {saving
-                ? t("transactions.edit.saving", {
-                    defaultValue: "Saving changes...",
-                  })
-                : t("transactions.edit.saveChanges", {
-                    defaultValue: "Save changes",
+              <View style={styles.noteRow}>
+                <Info size={14} color={colors.textSecondary} />
+                <Text style={styles.helperText}>
+                  {t("transactions.edit.currencyNote", {
+                    defaultValue:
+                      "The currency is determined by your account and workspace.",
                   })}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+                </Text>
+              </View>
+            </TransactionFormCard>
 
-      <TransactionOptionSheet
-        visible={accountModalVisible}
-        onClose={() => setAccountModalVisible(false)}
-        title={t("transactions.add.selectAccount", {
-          defaultValue: "Select account",
-        })}
-        subtitle={t("transactions.edit.accountSheetSubtitle", {
-          defaultValue: "Choose an account in this workspace.",
-        })}
-        options={accountOptions}
-        selectedId={accountId}
-        emptyText={
-          accountsLoading
-            ? t("transactions.edit.loadingAccounts", {
-                defaultValue: "Loading accounts...",
-              })
-            : t("transactions.edit.emptyAccounts", {
-                defaultValue: "No accounts available.",
-              })
-        }
-        onSelect={(optionId) => {
-          setAccountId(optionId);
-          setAccountModalVisible(false);
-        }}
-      />
-      <TransactionOptionSheet
-        visible={categoryModalVisible}
-        onClose={() => setCategoryModalVisible(false)}
-        title={t("transactions.add.selectCategory", {
-          defaultValue: "Select category",
-        })}
-        subtitle={t("transactions.edit.categorySheetSubtitle", {
-          type: transactionTypeLabel.toLowerCase(),
-          defaultValue: `Choose a category for this ${transaction.type}.`,
-        })}
-        options={categoryOptions}
-        selectedId={categoryId}
-        emptyText={
-          categoriesLoading
-            ? t("transactions.edit.loadingCategories", {
-                defaultValue: "Loading categories...",
-              })
-            : t("transactions.edit.emptyCategories", {
-                defaultValue: "No categories available.",
-              })
-        }
-        onSelect={(optionId) => {
-          setCategoryId(optionId);
-          setCategoryModalVisible(false);
-        }}
-      />
+            <View style={styles.group}>
+              <TransactionSectionHeader
+                title={t("transactions.add.details", {
+                  defaultValue: "Details",
+                })}
+              />
+              <View style={styles.card}>
+                <TransactionSelectRow
+                  label={t("transactions.add.account", {
+                    defaultValue: "Account",
+                  })}
+                  value={selectedAccount?.name}
+                  placeholder={t("transactions.add.selectAccount", {
+                    defaultValue: "Select an account",
+                  })}
+                  hint={
+                    selectedAccount
+                      ? `${formatAccountType(selectedAccount.type, t)} · ${selectedAccount.currency}`
+                      : t("transactions.edit.accountHint", {
+                          defaultValue:
+                            "Choose an account for this transaction",
+                        })
+                  }
+                  leading={
+                    <AppIcon
+                      name={selectedAccount?.icon ?? "wallet"}
+                      color={selectedAccount?.color ?? colors.primary}
+                      size={40}
+                      iconSize={20}
+                      background
+                    />
+                  }
+                  onPress={() => setAccountModalVisible(true)}
+                />
+                <View style={styles.divider} />
+                <TransactionSelectRow
+                  label={t("transactions.add.category", {
+                    defaultValue: "Category",
+                  })}
+                  value={selectedCategory?.name}
+                  placeholder={t("transactions.add.selectCategory", {
+                    defaultValue: "Select a category",
+                  })}
+                  hint={
+                    selectedCategory
+                      ? getCategoryDescription(selectedCategory)
+                      : t("transactions.edit.categoryHint", {
+                          type: transactionTypeLabel.toLowerCase(),
+                          defaultValue: `Choose an ${transaction.type} category`,
+                        })
+                  }
+                  leading={
+                    <AppIcon
+                      name={selectedCategory?.icon ?? "ellipsis"}
+                      color={colors.primary}
+                      size={40}
+                      iconSize={20}
+                      background
+                      backgroundColor={
+                        selectedCategory?.color ?? colors.primaryLight
+                      }
+                    />
+                  }
+                  onPress={() => setCategoryModalVisible(true)}
+                />
+              </View>
+              {availableAccounts.length === 0 && !accountsLoading ? (
+                <TransactionInlineNotice
+                  text={t("transactions.edit.noAccounts", {
+                    defaultValue:
+                      "No accounts are available in this workspace.",
+                  })}
+                />
+              ) : null}
+              {availableCategories.length === 0 && !categoriesLoading ? (
+                <TransactionInlineNotice
+                  text={t("transactions.edit.noCategories", {
+                    defaultValue:
+                      "No categories available for this transaction type.",
+                  })}
+                />
+              ) : null}
+            </View>
+
+            <DatePickerField
+              label={t("transactions.add.date", { defaultValue: "Date" })}
+              value={date}
+              onChange={setDate}
+            />
+
+            <View style={styles.group}>
+              <TransactionSectionHeader
+                title={t("transactions.add.description", {
+                  defaultValue: "Description",
+                })}
+              />
+              <TextInput
+                value={description}
+                onChangeText={setDescription}
+                placeholder={t("transactions.add.descriptionPlaceholder", {
+                  defaultValue: "e.g. Lunch with friends",
+                })}
+                placeholderTextColor={colors.textSecondary}
+                style={[styles.input, styles.descriptionInput]}
+                maxLength={150}
+                multiline
+                textAlignVertical="top"
+              />
+              <Text style={styles.helperText}>
+                {t("transactions.add.descriptionHint", {
+                  defaultValue: "Optional, up to 150 characters.",
+                })}
+              </Text>
+            </View>
+          </KeyboardAwareScrollView>
+
+          <View style={styles.footer}>
+            <Pressable
+              onPress={handleSave}
+              disabled={!canSave}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canSave, busy: saving }}
+              style={({ pressed }) => [
+                styles.saveButton,
+                pressed && styles.saveButtonPressed,
+                !canSave && styles.disabledButton,
+              ]}
+            >
+              {saving ? (
+                <ActivityIndicator size="small" color={colors.textOnPrimary} />
+              ) : (
+                <Save size={20} color={colors.textOnPrimary} />
+              )}
+              <Text style={styles.saveButtonText}>
+                {saving
+                  ? t("transactions.edit.saving", {
+                      defaultValue: "Saving changes...",
+                    })
+                  : t("transactions.edit.saveChanges", {
+                      defaultValue: "Save changes",
+                    })}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <TransactionOptionSheet
+          visible={accountModalVisible}
+          onClose={() => setAccountModalVisible(false)}
+          title={t("transactions.add.selectAccount", {
+            defaultValue: "Select account",
+          })}
+          subtitle={t("transactions.edit.accountSheetSubtitle", {
+            defaultValue: "Choose an account in this workspace.",
+          })}
+          options={accountOptions}
+          selectedId={accountId}
+          emptyText={
+            accountsLoading
+              ? t("transactions.edit.loadingAccounts", {
+                  defaultValue: "Loading accounts...",
+                })
+              : t("transactions.edit.emptyAccounts", {
+                  defaultValue: "No accounts available.",
+                })
+          }
+          onSelect={(optionId) => {
+            setAccountId(optionId);
+            setAccountModalVisible(false);
+          }}
+        />
+        <TransactionOptionSheet
+          visible={categoryModalVisible}
+          onClose={() => setCategoryModalVisible(false)}
+          title={t("transactions.add.selectCategory", {
+            defaultValue: "Select category",
+          })}
+          subtitle={t("transactions.edit.categorySheetSubtitle", {
+            type: transactionTypeLabel.toLowerCase(),
+            defaultValue: `Choose a category for this ${transaction.type}.`,
+          })}
+          options={categoryOptions}
+          selectedId={categoryId}
+          emptyText={
+            categoriesLoading
+              ? t("transactions.edit.loadingCategories", {
+                  defaultValue: "Loading categories...",
+                })
+              : t("transactions.edit.emptyCategories", {
+                  defaultValue: "No categories available.",
+                })
+          }
+          onSelect={(optionId) => {
+            setCategoryId(optionId);
+            setCategoryModalVisible(false);
+          }}
+        />
+      </WorkspaceGate>
     </SafeScreen>
   );
 }

@@ -23,6 +23,7 @@ import {
 } from "@/constants/countries";
 import { colors, radius, spacing, typography } from "@/constants/theme";
 
+import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
 export default function EditWorkspaceScreen() {
@@ -145,196 +146,203 @@ export default function EditWorkspaceScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <View style={styles.screen}>
-        <KeyboardAwareScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.intro}>
-            <View style={styles.illustration}>
-              <Text style={styles.illustrationEmoji}>🌏</Text>
-            </View>
-
-            <View style={styles.introText}>
-              <Text style={styles.title}>
-                {t("workspace.edit.intro.title")}
-              </Text>
-              <Text style={styles.description}>
-                {t("workspace.edit.intro.description")}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>{t("workspace.edit.name.label")}</Text>
-
-            <TextInput
-              value={name}
-              onChangeText={(value) => {
-                setName(value);
-                setError(null);
-              }}
-              placeholder={t("workspace.edit.name.placeholder")}
-              placeholderTextColor={colors.textSecondary}
-              style={styles.input}
-              maxLength={40}
-              autoCapitalize="words"
-              returnKeyType="done"
-              accessibilityLabel={t("workspace.edit.name.accessibilityLabel")}
-            />
-
-            <Text style={styles.helperText}>
-              {t("workspace.edit.name.helper")}
-            </Text>
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>
-              {t("workspace.edit.country.label")}
-            </Text>
-
-            <View style={styles.searchContainer}>
-              <Search size={20} color={colors.textSecondary} />
-              <TextInput
-                value={countrySearch}
-                onChangeText={setCountrySearch}
-                placeholder={t("workspace.edit.country.searchPlaceholder")}
-                placeholderTextColor={colors.textSecondary}
-                style={styles.searchInput}
-                autoCapitalize="none"
-                autoCorrect={false}
-                accessibilityLabel={t(
-                  "workspace.edit.country.searchPlaceholder",
-                )}
-              />
-            </View>
-
-            <ScrollView
-              style={styles.countryList}
-              nestedScrollEnabled
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator
-            >
-              {filteredCountries.length > 0 ? (
-                filteredCountries.map((country) => {
-                  const isSelected = selectedCountry?.code === country.code;
-
-                  return (
-                    <Pressable
-                      key={country.code}
-                      style={[
-                        styles.countryOption,
-                        isSelected && styles.countryOptionSelected,
-                      ]}
-                      onPress={() => {
-                        setSelectedCountry(country);
-                        setError(null);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isSelected }}
-                    >
-                      <Text style={styles.countryFlag}>{country.flag}</Text>
-
-                      <View style={styles.countryDetails}>
-                        <Text style={styles.countryName}>{country.name}</Text>
-                        <Text style={styles.countryCurrency}>
-                          {country.currencyCode} · {country.currencyName}
-                        </Text>
-                      </View>
-
-                      {isSelected && <Check size={20} color={colors.primary} />}
-                    </Pressable>
-                  );
-                })
-              ) : (
-                <View style={styles.noResults}>
-                  <Text style={styles.noResultsText}>
-                    {t("workspace.edit.country.noResults")}
-                  </Text>
-                </View>
-              )}
-            </ScrollView>
-
-            <Text style={styles.helperText}>
-              {t("workspace.edit.country.helper")}
-            </Text>
-
-            {selectedCountry && (
-              <View style={styles.currencyCard}>
-                <View style={styles.currencyIcon}>
-                  <Text style={styles.currencyFlag}>
-                    {selectedCountry.flag}
-                  </Text>
-                </View>
-
-                <View style={styles.currencyDetails}>
-                  <Text style={styles.currencyLabel}>
-                    {t("workspace.edit.currency.label")}
-                  </Text>
-                  <Text style={styles.currencyValue}>
-                    {selectedCountry.currencyCode}
-                  </Text>
-                  <Text style={styles.currencyName} numberOfLines={1}>
-                    {selectedCountry.currencyName}
-                  </Text>
-                </View>
-
-                <View style={styles.automaticBadge}>
-                  <Text style={styles.automaticBadgeText}>
-                    {t("workspace.edit.currency.automatic")}
-                  </Text>
-                </View>
+      <WorkspaceGate>
+        <View style={styles.screen}>
+          <KeyboardAwareScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.intro}>
+              <View style={styles.illustration}>
+                <Text style={styles.illustrationEmoji}>🌏</Text>
               </View>
-            )}
-          </View>
 
-          <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>
-              {t("workspace.edit.reassurance.title")}
-            </Text>
-            <Text style={styles.infoDescription}>
-              {t("workspace.edit.reassurance.description")}
-            </Text>
-          </View>
-        </KeyboardAwareScrollView>
+              <View style={styles.introText}>
+                <Text style={styles.title}>
+                  {t("workspace.edit.intro.title")}
+                </Text>
+                <Text style={styles.description}>
+                  {t("workspace.edit.intro.description")}
+                </Text>
+              </View>
+            </View>
 
-        <View style={styles.footer}>
-          {error && (
-            <Text style={styles.errorText} accessibilityRole="alert">
-              {error}
-            </Text>
-          )}
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>{t("workspace.edit.name.label")}</Text>
 
-          <View style={styles.footerButtons}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.createButton,
-                pressed && styles.createButtonPressed,
-                isSubmitting && styles.disabledButton,
-              ]}
-              onPress={handleUpdateWorkspace}
-              disabled={isSubmitting}
-              accessibilityRole="button"
-              accessibilityState={{
-                disabled: isSubmitting,
-                busy: isSubmitting,
-              }}
-            >
-              {isSubmitting && (
-                <ActivityIndicator size="small" color={colors.textOnPrimary} />
-              )}
+              <TextInput
+                value={name}
+                onChangeText={(value) => {
+                  setName(value);
+                  setError(null);
+                }}
+                placeholder={t("workspace.edit.name.placeholder")}
+                placeholderTextColor={colors.textSecondary}
+                style={styles.input}
+                maxLength={40}
+                autoCapitalize="words"
+                returnKeyType="done"
+                accessibilityLabel={t("workspace.edit.name.accessibilityLabel")}
+              />
 
-              <Text style={styles.createButtonText}>
-                {isSubmitting
-                  ? t("workspace.edit.actions.saving")
-                  : t("workspace.edit.actions.save")}
+              <Text style={styles.helperText}>
+                {t("workspace.edit.name.helper")}
               </Text>
-            </Pressable>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>
+                {t("workspace.edit.country.label")}
+              </Text>
+
+              <View style={styles.searchContainer}>
+                <Search size={20} color={colors.textSecondary} />
+                <TextInput
+                  value={countrySearch}
+                  onChangeText={setCountrySearch}
+                  placeholder={t("workspace.edit.country.searchPlaceholder")}
+                  placeholderTextColor={colors.textSecondary}
+                  style={styles.searchInput}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  accessibilityLabel={t(
+                    "workspace.edit.country.searchPlaceholder",
+                  )}
+                />
+              </View>
+
+              <ScrollView
+                style={styles.countryList}
+                nestedScrollEnabled
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator
+              >
+                {filteredCountries.length > 0 ? (
+                  filteredCountries.map((country) => {
+                    const isSelected = selectedCountry?.code === country.code;
+
+                    return (
+                      <Pressable
+                        key={country.code}
+                        style={[
+                          styles.countryOption,
+                          isSelected && styles.countryOptionSelected,
+                        ]}
+                        onPress={() => {
+                          setSelectedCountry(country);
+                          setError(null);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: isSelected }}
+                      >
+                        <Text style={styles.countryFlag}>{country.flag}</Text>
+
+                        <View style={styles.countryDetails}>
+                          <Text style={styles.countryName}>{country.name}</Text>
+                          <Text style={styles.countryCurrency}>
+                            {country.currencyCode} · {country.currencyName}
+                          </Text>
+                        </View>
+
+                        {isSelected && (
+                          <Check size={20} color={colors.primary} />
+                        )}
+                      </Pressable>
+                    );
+                  })
+                ) : (
+                  <View style={styles.noResults}>
+                    <Text style={styles.noResultsText}>
+                      {t("workspace.edit.country.noResults")}
+                    </Text>
+                  </View>
+                )}
+              </ScrollView>
+
+              <Text style={styles.helperText}>
+                {t("workspace.edit.country.helper")}
+              </Text>
+
+              {selectedCountry && (
+                <View style={styles.currencyCard}>
+                  <View style={styles.currencyIcon}>
+                    <Text style={styles.currencyFlag}>
+                      {selectedCountry.flag}
+                    </Text>
+                  </View>
+
+                  <View style={styles.currencyDetails}>
+                    <Text style={styles.currencyLabel}>
+                      {t("workspace.edit.currency.label")}
+                    </Text>
+                    <Text style={styles.currencyValue}>
+                      {selectedCountry.currencyCode}
+                    </Text>
+                    <Text style={styles.currencyName} numberOfLines={1}>
+                      {selectedCountry.currencyName}
+                    </Text>
+                  </View>
+
+                  <View style={styles.automaticBadge}>
+                    <Text style={styles.automaticBadgeText}>
+                      {t("workspace.edit.currency.automatic")}
+                    </Text>
+                  </View>
+                </View>
+              )}
+            </View>
+
+            <View style={styles.infoCard}>
+              <Text style={styles.infoTitle}>
+                {t("workspace.edit.reassurance.title")}
+              </Text>
+              <Text style={styles.infoDescription}>
+                {t("workspace.edit.reassurance.description")}
+              </Text>
+            </View>
+          </KeyboardAwareScrollView>
+
+          <View style={styles.footer}>
+            {error && (
+              <Text style={styles.errorText} accessibilityRole="alert">
+                {error}
+              </Text>
+            )}
+
+            <View style={styles.footerButtons}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.createButton,
+                  pressed && styles.createButtonPressed,
+                  isSubmitting && styles.disabledButton,
+                ]}
+                onPress={handleUpdateWorkspace}
+                disabled={isSubmitting}
+                accessibilityRole="button"
+                accessibilityState={{
+                  disabled: isSubmitting,
+                  busy: isSubmitting,
+                }}
+              >
+                {isSubmitting && (
+                  <ActivityIndicator
+                    size="small"
+                    color={colors.textOnPrimary}
+                  />
+                )}
+
+                <Text style={styles.createButtonText}>
+                  {isSubmitting
+                    ? t("workspace.edit.actions.saving")
+                    : t("workspace.edit.actions.save")}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
-      </View>
+      </WorkspaceGate>
     </SafeScreen>
   );
 }

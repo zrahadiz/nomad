@@ -25,6 +25,7 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 import { countries } from "@/constants/countries";
 import { colors, radius, spacing, typography } from "@/constants/theme";
 
+import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
@@ -222,321 +223,335 @@ export default function CurrencyConverterScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <View style={styles.screen}>
-        <KeyboardAwareScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {!activeWorkspace ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateTitle}>
-                {t("currency.empty.noWorkspace.title")}
-              </Text>
-              <Text style={styles.description}>
-                {t("currency.empty.noWorkspace.description")}
-              </Text>
-            </View>
-          ) : (
-            <>
-              {/* Context: which workspace this applies to */}
-              <View style={styles.workspaceCard}>
-                <Text style={styles.sectionLabel}>
-                  {t("currency.activeWorkspace").toUpperCase()}
+      <WorkspaceGate>
+        <View style={styles.screen}>
+          <KeyboardAwareScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {!activeWorkspace ? (
+              <View style={styles.stateCard}>
+                <Text style={styles.stateTitle}>
+                  {t("currency.empty.noWorkspace.title")}
                 </Text>
-                <Text style={styles.workspaceName}>{activeWorkspace.name}</Text>
                 <Text style={styles.description}>
-                  {t("currency.workspaceDescription")}
+                  {t("currency.empty.noWorkspace.description")}
                 </Text>
               </View>
-
-              {isLoadingState ? (
-                <View style={[styles.stateCard, styles.stateCardCenter]}>
-                  <ActivityIndicator color={colors.primary} />
+            ) : (
+              <>
+                {/* Context: which workspace this applies to */}
+                <View style={styles.workspaceCard}>
+                  <Text style={styles.sectionLabel}>
+                    {t("currency.activeWorkspace").toUpperCase()}
+                  </Text>
+                  <Text style={styles.workspaceName}>
+                    {activeWorkspace.name}
+                  </Text>
                   <Text style={styles.description}>
-                    {t("currency.loading")}
+                    {t("currency.workspaceDescription")}
                   </Text>
                 </View>
-              ) : isErrorState ? (
-                <View style={styles.stateCard}>
-                  <Text style={[styles.stateTitle, styles.errorTitle]}>
-                    {t("currency.errors.loadTitle")}
-                  </Text>
-                  <Text style={styles.description}>{error}</Text>
-                  <Pressable
-                    onPress={handleRetry}
-                    accessibilityRole="button"
-                    style={styles.retryButton}
-                  >
-                    <RefreshCw size={16} color={colors.primary} />
-                    <Text style={styles.retryText}>{t("common.tryAgain")}</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <>
-                  {/* 1. Currency pair */}
-                  <View style={styles.card}>
-                    <View style={styles.cardHeading}>
-                      <Text style={styles.cardTitle}>
-                        {t("currency.settings.title")}
-                      </Text>
 
-                      <View
-                        style={[
-                          styles.statusBadge,
-                          activeConverter
-                            ? styles.enabledBadge
-                            : styles.disabledBadge,
-                        ]}
-                      >
+                {isLoadingState ? (
+                  <View style={[styles.stateCard, styles.stateCardCenter]}>
+                    <ActivityIndicator color={colors.primary} />
+                    <Text style={styles.description}>
+                      {t("currency.loading")}
+                    </Text>
+                  </View>
+                ) : isErrorState ? (
+                  <View style={styles.stateCard}>
+                    <Text style={[styles.stateTitle, styles.errorTitle]}>
+                      {t("currency.errors.loadTitle")}
+                    </Text>
+                    <Text style={styles.description}>{error}</Text>
+                    <Pressable
+                      onPress={handleRetry}
+                      accessibilityRole="button"
+                      style={styles.retryButton}
+                    >
+                      <RefreshCw size={16} color={colors.primary} />
+                      <Text style={styles.retryText}>
+                        {t("common.tryAgain")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <>
+                    {/* 1. Currency pair */}
+                    <View style={styles.card}>
+                      <View style={styles.cardHeading}>
+                        <Text style={styles.cardTitle}>
+                          {t("currency.settings.title")}
+                        </Text>
+
                         <View
                           style={[
-                            styles.statusDot,
+                            styles.statusBadge,
                             activeConverter
-                              ? styles.enabledDot
-                              : styles.disabledDot,
-                          ]}
-                        />
-                        <Text
-                          style={[
-                            styles.statusText,
-                            activeConverter
-                              ? styles.enabledText
-                              : styles.disabledText,
+                              ? styles.enabledBadge
+                              : styles.disabledBadge,
                           ]}
                         >
-                          {activeConverter
-                            ? t("currency.status.enabled")
-                            : t("currency.status.disabled")}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text style={styles.inputLabel}>
-                      {t("currency.primaryCurrency")}
-                    </Text>
-                    <View style={styles.currencyField}>
-                      <View style={styles.codeChip}>
-                        <Text style={styles.codeChipText}>
-                          {activeWorkspace.currency_code}
-                        </Text>
-                      </View>
-                      <Text style={styles.fieldDescription}>
-                        {t("currency.primaryCurrencyDescription")}
-                      </Text>
-                    </View>
-
-                    <View style={styles.exchangeArrow}>
-                      <View style={styles.arrowLine} />
-                      <View style={styles.arrowCircle}>
-                        <ArrowDown size={14} color={colors.textSecondary} />
-                      </View>
-                      <View style={styles.arrowLine} />
-                    </View>
-
-                    <Text style={styles.inputLabel}>
-                      {t("currency.secondaryCurrency")}
-                    </Text>
-                    <Pressable
-                      style={[
-                        styles.currencySelector,
-                        currencyPickerVisible && styles.currencySelectorOpen,
-                      ]}
-                      onPress={() =>
-                        setCurrencyPickerVisible((value) => !value)
-                      }
-                      disabled={saving}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: currencyPickerVisible }}
-                    >
-                      <Text
-                        style={
-                          selectedCurrency
-                            ? styles.currencyCode
-                            : styles.placeholderText
-                        }
-                        numberOfLines={1}
-                      >
-                        {selectedCurrency
-                          ? `${selectedCurrency.code} · ${selectedCurrency.name}`
-                          : t("currency.selectCurrency")}
-                      </Text>
-                      <ChevronDown
-                        size={20}
-                        color={colors.textSecondary}
-                        style={
-                          currencyPickerVisible ? styles.chevronOpen : undefined
-                        }
-                      />
-                    </Pressable>
-
-                    {currencyPickerVisible && (
-                      <View style={styles.currencyList}>
-                        <ScrollView
-                          nestedScrollEnabled
-                          style={styles.currencyListScroll}
-                          keyboardShouldPersistTaps="handled"
-                        >
-                          {availableCurrencies.map((currency) => {
-                            const selected =
-                              targetCurrencyCode === currency.code;
-
-                            return (
-                              <Pressable
-                                key={currency.code}
-                                style={[
-                                  styles.currencyOption,
-                                  selected && styles.currencyOptionSelected,
-                                ]}
-                                onPress={() => {
-                                  setTargetCurrencyCode(currency.code);
-                                  setCurrencyPickerVisible(false);
-                                }}
-                              >
-                                <View style={styles.currencyOptionInfo}>
-                                  <Text style={styles.currencyOptionCode}>
-                                    {currency.code}
-                                  </Text>
-                                  <Text style={styles.currencyOptionName}>
-                                    {currency.name}
-                                  </Text>
-                                </View>
-                                {selected && (
-                                  <Check size={18} color={colors.primary} />
-                                )}
-                              </Pressable>
-                            );
-                          })}
-                        </ScrollView>
-                      </View>
-                    )}
-                  </View>
-
-                  {/* 2. Exchange rate */}
-                  <View style={styles.card}>
-                    <Text style={styles.cardTitle}>
-                      {t("currency.exchangeRate.title")}
-                    </Text>
-                    <Text style={styles.rateDescription}>
-                      {t("currency.exchangeRate.description")}
-                    </Text>
-
-                    <View style={styles.rateInputRow}>
-                      <Text style={styles.ratePrefix}>
-                        1 {activeWorkspace.currency_code} =
-                      </Text>
-                      <TextInput
-                        value={exchangeRate}
-                        onChangeText={setExchangeRate}
-                        placeholder="0.00"
-                        placeholderTextColor={colors.textSecondary}
-                        keyboardType="decimal-pad"
-                        style={styles.rateInput}
-                        editable={!saving}
-                      />
-                      {targetCurrencyCode ? (
-                        <View style={styles.codeChip}>
-                          <Text style={styles.codeChipText}>
-                            {targetCurrencyCode}
+                          <View
+                            style={[
+                              styles.statusDot,
+                              activeConverter
+                                ? styles.enabledDot
+                                : styles.disabledDot,
+                            ]}
+                          />
+                          <Text
+                            style={[
+                              styles.statusText,
+                              activeConverter
+                                ? styles.enabledText
+                                : styles.disabledText,
+                            ]}
+                          >
+                            {activeConverter
+                              ? t("currency.status.enabled")
+                              : t("currency.status.disabled")}
                           </Text>
                         </View>
-                      ) : null}
-                    </View>
+                      </View>
 
-                    {!targetCurrencyCode && (
-                      <Text style={styles.rateTarget}>
-                        {t("currency.exchangeRate.selectTarget")}
+                      <Text style={styles.inputLabel}>
+                        {t("currency.primaryCurrency")}
                       </Text>
-                    )}
-
-                    <View style={styles.manualNotice}>
-                      <Info size={16} color={colors.primary} />
-
-                      <View style={styles.manualNoticeBody}>
-                        <Text style={styles.manualNoticeTitle}>
-                          {t("currency.exchangeRate.manualTitle")}
-                        </Text>
-                        <Text style={styles.manualNoticeText}>
-                          {t("currency.exchangeRate.manualDescription")}
+                      <View style={styles.currencyField}>
+                        <View style={styles.codeChip}>
+                          <Text style={styles.codeChipText}>
+                            {activeWorkspace.currency_code}
+                          </Text>
+                        </View>
+                        <Text style={styles.fieldDescription}>
+                          {t("currency.primaryCurrencyDescription")}
                         </Text>
                       </View>
+
+                      <View style={styles.exchangeArrow}>
+                        <View style={styles.arrowLine} />
+                        <View style={styles.arrowCircle}>
+                          <ArrowDown size={14} color={colors.textSecondary} />
+                        </View>
+                        <View style={styles.arrowLine} />
+                      </View>
+
+                      <Text style={styles.inputLabel}>
+                        {t("currency.secondaryCurrency")}
+                      </Text>
+                      <Pressable
+                        style={[
+                          styles.currencySelector,
+                          currencyPickerVisible && styles.currencySelectorOpen,
+                        ]}
+                        onPress={() =>
+                          setCurrencyPickerVisible((value) => !value)
+                        }
+                        disabled={saving}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: currencyPickerVisible }}
+                      >
+                        <Text
+                          style={
+                            selectedCurrency
+                              ? styles.currencyCode
+                              : styles.placeholderText
+                          }
+                          numberOfLines={1}
+                        >
+                          {selectedCurrency
+                            ? `${selectedCurrency.code} · ${selectedCurrency.name}`
+                            : t("currency.selectCurrency")}
+                        </Text>
+                        <ChevronDown
+                          size={20}
+                          color={colors.textSecondary}
+                          style={
+                            currencyPickerVisible
+                              ? styles.chevronOpen
+                              : undefined
+                          }
+                        />
+                      </Pressable>
+
+                      {currencyPickerVisible && (
+                        <View style={styles.currencyList}>
+                          <ScrollView
+                            nestedScrollEnabled
+                            style={styles.currencyListScroll}
+                            keyboardShouldPersistTaps="handled"
+                          >
+                            {availableCurrencies.map((currency) => {
+                              const selected =
+                                targetCurrencyCode === currency.code;
+
+                              return (
+                                <Pressable
+                                  key={currency.code}
+                                  style={[
+                                    styles.currencyOption,
+                                    selected && styles.currencyOptionSelected,
+                                  ]}
+                                  onPress={() => {
+                                    setTargetCurrencyCode(currency.code);
+                                    setCurrencyPickerVisible(false);
+                                  }}
+                                >
+                                  <View style={styles.currencyOptionInfo}>
+                                    <Text style={styles.currencyOptionCode}>
+                                      {currency.code}
+                                    </Text>
+                                    <Text style={styles.currencyOptionName}>
+                                      {currency.name}
+                                    </Text>
+                                  </View>
+                                  {selected && (
+                                    <Check size={18} color={colors.primary} />
+                                  )}
+                                </Pressable>
+                              );
+                            })}
+                          </ScrollView>
+                        </View>
+                      )}
                     </View>
 
+                    {/* 2. Exchange rate */}
+                    <View style={styles.card}>
+                      <Text style={styles.cardTitle}>
+                        {t("currency.exchangeRate.title")}
+                      </Text>
+                      <Text style={styles.rateDescription}>
+                        {t("currency.exchangeRate.description")}
+                      </Text>
+
+                      <View style={styles.rateInputRow}>
+                        <Text style={styles.ratePrefix}>
+                          1 {activeWorkspace.currency_code} =
+                        </Text>
+                        <TextInput
+                          value={exchangeRate}
+                          onChangeText={setExchangeRate}
+                          placeholder="0.00"
+                          placeholderTextColor={colors.textSecondary}
+                          keyboardType="decimal-pad"
+                          style={styles.rateInput}
+                          editable={!saving}
+                        />
+                        {targetCurrencyCode ? (
+                          <View style={styles.codeChip}>
+                            <Text style={styles.codeChipText}>
+                              {targetCurrencyCode}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      {!targetCurrencyCode && (
+                        <Text style={styles.rateTarget}>
+                          {t("currency.exchangeRate.selectTarget")}
+                        </Text>
+                      )}
+
+                      <View style={styles.manualNotice}>
+                        <Info size={16} color={colors.primary} />
+
+                        <View style={styles.manualNoticeBody}>
+                          <Text style={styles.manualNoticeTitle}>
+                            {t("currency.exchangeRate.manualTitle")}
+                          </Text>
+                          <Text style={styles.manualNoticeText}>
+                            {t("currency.exchangeRate.manualDescription")}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {activeConverter && (
+                        <Text style={styles.updatedAt}>
+                          {t("currency.lastUpdated")}:{" "}
+                          {formatUpdatedAt(activeConverter.lastUpdatedAt)}
+                        </Text>
+                      )}
+                    </View>
+
+                    {/* 3. Explanation */}
+                    <View style={styles.infoCard}>
+                      <Text style={styles.infoTitle}>
+                        {t("currency.howItWorks.title")}
+                      </Text>
+
+                      {HOW_IT_WORKS.map((point) => (
+                        <View
+                          key={t(`currency.${point}`)}
+                          style={styles.infoRow}
+                        >
+                          <Text style={styles.infoText}>•</Text>
+                          <Text style={[styles.infoText, styles.infoTextFlex]}>
+                            {t(`currency.${point}`)}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+
+                    {/* Disable: secondary, destructive, kept away from Save */}
                     {activeConverter && (
-                      <Text style={styles.updatedAt}>
-                        {t("currency.lastUpdated")}:{" "}
-                        {formatUpdatedAt(activeConverter.lastUpdatedAt)}
-                      </Text>
-                    )}
-                  </View>
-
-                  {/* 3. Explanation */}
-                  <View style={styles.infoCard}>
-                    <Text style={styles.infoTitle}>
-                      {t("currency.howItWorks.title")}
-                    </Text>
-
-                    {HOW_IT_WORKS.map((point) => (
-                      <View key={t(`currency.${point}`)} style={styles.infoRow}>
-                        <Text style={styles.infoText}>•</Text>
-                        <Text style={[styles.infoText, styles.infoTextFlex]}>
-                          {t(`currency.${point}`)}
+                      <Pressable
+                        onPress={handleDisable}
+                        style={({ pressed }) => [
+                          styles.disableButton,
+                          pressed && styles.disableButtonPressed,
+                          saving && styles.disabledButton,
+                        ]}
+                        disabled={saving}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.disableButtonText}>
+                          {t("currency.actions.disableConverter")}
                         </Text>
-                      </View>
-                    ))}
-                  </View>
+                      </Pressable>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </KeyboardAwareScrollView>
 
-                  {/* Disable: secondary, destructive, kept away from Save */}
-                  {activeConverter && (
-                    <Pressable
-                      onPress={handleDisable}
-                      style={({ pressed }) => [
-                        styles.disableButton,
-                        pressed && styles.disableButtonPressed,
-                        saving && styles.disabledButton,
-                      ]}
-                      disabled={saving}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.disableButtonText}>
-                        {t("currency.actions.disableConverter")}
-                      </Text>
-                    </Pressable>
-                  )}
-                </>
-              )}
-            </>
+          {/* Save: pinned, only when the form is showing */}
+          {showForm && (
+            <View style={styles.footer}>
+              <Pressable
+                onPress={handleSave}
+                style={({ pressed }) => [
+                  styles.saveButton,
+                  pressed && styles.saveButtonPressed,
+                  (saving || loading) && styles.disabledButton,
+                ]}
+                disabled={saving || loading}
+                accessibilityRole="button"
+                accessibilityState={{
+                  disabled: saving || loading,
+                  busy: saving,
+                }}
+              >
+                {saving ? (
+                  <ActivityIndicator color={colors.textOnPrimary} />
+                ) : (
+                  <Text style={styles.saveButtonText}>
+                    {activeConverter
+                      ? t("currency.actions.saveChanges")
+                      : t("currency.actions.enableConverter")}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
           )}
-        </KeyboardAwareScrollView>
-
-        {/* Save: pinned, only when the form is showing */}
-        {showForm && (
-          <View style={styles.footer}>
-            <Pressable
-              onPress={handleSave}
-              style={({ pressed }) => [
-                styles.saveButton,
-                pressed && styles.saveButtonPressed,
-                (saving || loading) && styles.disabledButton,
-              ]}
-              disabled={saving || loading}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: saving || loading, busy: saving }}
-            >
-              {saving ? (
-                <ActivityIndicator color={colors.textOnPrimary} />
-              ) : (
-                <Text style={styles.saveButtonText}>
-                  {activeConverter
-                    ? t("currency.actions.saveChanges")
-                    : t("currency.actions.enableConverter")}
-                </Text>
-              )}
-            </Pressable>
-          </View>
-        )}
-      </View>
+        </View>
+      </WorkspaceGate>
     </SafeScreen>
   );
 }

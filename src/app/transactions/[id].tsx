@@ -37,6 +37,7 @@ import { colors, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 
+import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
@@ -268,323 +269,328 @@ export default function TransactionDetailsScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <View style={styles.screen}>
-        <KeyboardAwareScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Hero: what happened, how much, when */}
-          <View style={styles.heroCard}>
-            <View
-              style={[styles.heroIcon, { backgroundColor: tone.background }]}
-            >
-              <TransactionIcon size={26} color={tone.color} />
-            </View>
+      <WorkspaceGate>
+        <View style={styles.screen}>
+          <KeyboardAwareScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Hero: what happened, how much, when */}
+            <View style={styles.heroCard}>
+              <View
+                style={[styles.heroIcon, { backgroundColor: tone.background }]}
+              >
+                <TransactionIcon size={26} color={tone.color} />
+              </View>
 
-            <Text style={styles.typeLabel}>{typeLabel}</Text>
+              <Text style={styles.typeLabel}>{typeLabel}</Text>
 
-            <Text
-              style={[styles.amount, { color: amountColor }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {amountSign}
-              {formatMoney(transaction.amountMinor, transaction.currency)}
-            </Text>
-
-            <View style={styles.dateRow}>
-              <Calendar size={14} color={colors.textSecondary} />
-              <Text style={styles.dateLabel}>
-                {formatDisplayDate(transaction.date, i18n.language)}
-              </Text>
-            </View>
-          </View>
-
-          {/* Transfer details: the most important part of a transfer, so it comes first */}
-          {isTransfer && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>
-                {t("transactions.details.transferDetails")}
+              <Text
+                style={[styles.amount, { color: amountColor }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {amountSign}
+                {formatMoney(transaction.amountMinor, transaction.currency)}
               </Text>
 
-              {isTransferMetadataLoading ? (
-                <View style={[styles.card, styles.messageCard]}>
-                  <ActivityIndicator color={colors.primary} size="small" />
+              <View style={styles.dateRow}>
+                <Calendar size={14} color={colors.textSecondary} />
+                <Text style={styles.dateLabel}>
+                  {formatDisplayDate(transaction.date, i18n.language)}
+                </Text>
+              </View>
+            </View>
 
-                  <Text style={styles.emptyDescription}>
-                    {t("transactions.details.loadingTransfer")}
-                  </Text>
-                </View>
-              ) : transfer ? (
-                <View style={styles.card}>
-                  {/* Source */}
-                  <TransferLeg
-                    label={t("transactions.details.from")}
-                    account={fromAccount}
-                    accountFallback={t("transactions.details.unknownAccount")}
-                    workspace={fromWorkspace}
-                    workspaceFallback={t(
-                      "transactions.details.unknownWorkspace",
-                    )}
-                    amount={`−${formatMoney(
-                      transfer.amountSentMinor,
-                      transfer.fromCurrencyCode,
-                    )}`}
-                    amountColor={colors.danger}
-                  />
+            {/* Transfer details: the most important part of a transfer, so it comes first */}
+            {isTransfer && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  {t("transactions.details.transferDetails")}
+                </Text>
 
-                  <View style={styles.connector}>
-                    <View style={styles.connectorLine} />
+                {isTransferMetadataLoading ? (
+                  <View style={[styles.card, styles.messageCard]}>
+                    <ActivityIndicator color={colors.primary} size="small" />
 
-                    <View style={styles.connectorCircle}>
-                      <ArrowDown size={16} color={colors.primary} />
+                    <Text style={styles.emptyDescription}>
+                      {t("transactions.details.loadingTransfer")}
+                    </Text>
+                  </View>
+                ) : transfer ? (
+                  <View style={styles.card}>
+                    {/* Source */}
+                    <TransferLeg
+                      label={t("transactions.details.from")}
+                      account={fromAccount}
+                      accountFallback={t("transactions.details.unknownAccount")}
+                      workspace={fromWorkspace}
+                      workspaceFallback={t(
+                        "transactions.details.unknownWorkspace",
+                      )}
+                      amount={`−${formatMoney(
+                        transfer.amountSentMinor,
+                        transfer.fromCurrencyCode,
+                      )}`}
+                      amountColor={colors.danger}
+                    />
+
+                    <View style={styles.connector}>
+                      <View style={styles.connectorLine} />
+
+                      <View style={styles.connectorCircle}>
+                        <ArrowDown size={16} color={colors.primary} />
+                      </View>
+
+                      <View style={styles.connectorLine} />
                     </View>
 
-                    <View style={styles.connectorLine} />
+                    {/* Destination */}
+                    <TransferLeg
+                      label={t("transactions.details.to")}
+                      account={toAccount}
+                      accountFallback={t("transactions.details.unknownAccount")}
+                      workspace={toWorkspace}
+                      workspaceFallback={t(
+                        "transactions.details.unknownWorkspace",
+                      )}
+                      amount={`+${formatMoney(
+                        transfer.amountReceivedMinor,
+                        transfer.toCurrencyCode,
+                      )}`}
+                      amountColor={colors.success}
+                    />
+
+                    <View style={styles.divider} />
+
+                    <DetailRow
+                      leading={
+                        <IconTile>
+                          <ArrowLeftRight size={18} color={colors.primary} />
+                        </IconTile>
+                      }
+                      label={t("transactions.details.exchangeRate")}
+                      value={`1 ${transfer.fromCurrencyCode} = ${transfer.exchangeRate.toLocaleString(
+                        "en",
+                        {
+                          maximumFractionDigits: 8,
+                        },
+                      )} ${transfer.toCurrencyCode}`}
+                    />
+
+                    <View style={styles.divider} />
+
+                    <DetailRow
+                      leading={
+                        <IconTile>
+                          <Info size={18} color={colors.primary} />
+                        </IconTile>
+                      }
+                      label={t("transactions.details.rateSource")}
+                      value={
+                        transfer.exchangeRateSource === "automatic"
+                          ? t("transactions.details.rateSources.automatic")
+                          : transfer.exchangeRateSource === "manual"
+                            ? t("transactions.details.rateSources.manual")
+                            : t(
+                                "transactions.details.rateSources.actualReceivedAmount",
+                              )
+                      }
+                    />
+
+                    <View style={styles.divider} />
+
+                    <DetailRow
+                      leading={
+                        <IconTile>
+                          <Calendar size={18} color={colors.primary} />
+                        </IconTile>
+                      }
+                      label={t("transactions.details.transferDate")}
+                      value={formatDisplayDate(
+                        transfer.transferDate,
+                        i18n.language,
+                      )}
+                    />
                   </View>
-
-                  {/* Destination */}
-                  <TransferLeg
-                    label={t("transactions.details.to")}
-                    account={toAccount}
-                    accountFallback={t("transactions.details.unknownAccount")}
-                    workspace={toWorkspace}
-                    workspaceFallback={t(
-                      "transactions.details.unknownWorkspace",
-                    )}
-                    amount={`+${formatMoney(
-                      transfer.amountReceivedMinor,
-                      transfer.toCurrencyCode,
-                    )}`}
-                    amountColor={colors.success}
-                  />
-
-                  <View style={styles.divider} />
-
-                  <DetailRow
-                    leading={
-                      <IconTile>
-                        <ArrowLeftRight size={18} color={colors.primary} />
-                      </IconTile>
-                    }
-                    label={t("transactions.details.exchangeRate")}
-                    value={`1 ${transfer.fromCurrencyCode} = ${transfer.exchangeRate.toLocaleString(
-                      "en",
-                      {
-                        maximumFractionDigits: 8,
-                      },
-                    )} ${transfer.toCurrencyCode}`}
-                  />
-
-                  <View style={styles.divider} />
-
-                  <DetailRow
-                    leading={
-                      <IconTile>
-                        <Info size={18} color={colors.primary} />
-                      </IconTile>
-                    }
-                    label={t("transactions.details.rateSource")}
-                    value={
-                      transfer.exchangeRateSource === "automatic"
-                        ? t("transactions.details.rateSources.automatic")
-                        : transfer.exchangeRateSource === "manual"
-                          ? t("transactions.details.rateSources.manual")
-                          : t(
-                              "transactions.details.rateSources.actualReceivedAmount",
-                            )
-                    }
-                  />
-
-                  <View style={styles.divider} />
-
-                  <DetailRow
-                    leading={
-                      <IconTile>
-                        <Calendar size={18} color={colors.primary} />
-                      </IconTile>
-                    }
-                    label={t("transactions.details.transferDate")}
-                    value={formatDisplayDate(
-                      transfer.transferDate,
-                      i18n.language,
-                    )}
-                  />
-                </View>
-              ) : (
-                <View style={[styles.card, styles.messageCard]}>
-                  <Text style={styles.emptyDescription}>
-                    {transfersError
-                      ? t("transactions.details.transferLoadError")
-                      : t("transactions.details.transferUnavailable")}
-                  </Text>
-
-                  <Pressable
-                    onPress={() => void fetchTransfers(transaction.workspaceId)}
-                    disabled={transfersLoading}
-                    accessibilityRole="button"
-                    style={[
-                      styles.retryButton,
-                      transfersLoading && styles.disabledButton,
-                    ]}
-                  >
-                    {transfersLoading ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={colors.textOnPrimary}
-                      />
-                    ) : (
-                      <RefreshCw size={16} color={colors.textOnPrimary} />
-                    )}
-
-                    <Text style={styles.retryButtonText}>
-                      {transfersLoading
-                        ? t("common.loading")
-                        : t("common.tryAgain")}
+                ) : (
+                  <View style={[styles.card, styles.messageCard]}>
+                    <Text style={styles.emptyDescription}>
+                      {transfersError
+                        ? t("transactions.details.transferLoadError")
+                        : t("transactions.details.transferUnavailable")}
                     </Text>
-                  </Pressable>
-                </View>
-              )}
-            </View>
-          )}
 
-          {/* General information */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              {t("transactions.details.information")}
-            </Text>
+                    <Pressable
+                      onPress={() =>
+                        void fetchTransfers(transaction.workspaceId)
+                      }
+                      disabled={transfersLoading}
+                      accessibilityRole="button"
+                      style={[
+                        styles.retryButton,
+                        transfersLoading && styles.disabledButton,
+                      ]}
+                    >
+                      {transfersLoading ? (
+                        <ActivityIndicator
+                          size="small"
+                          color={colors.textOnPrimary}
+                        />
+                      ) : (
+                        <RefreshCw size={16} color={colors.textOnPrimary} />
+                      )}
 
-            <View style={styles.card}>
-              <DetailRow
-                leading={
-                  account ? (
-                    <AccountAvatar account={account} />
-                  ) : (
-                    <IconTile>
-                      <CreditCard size={18} color={colors.primary} />
-                    </IconTile>
-                  )
-                }
-                label={t("transactions.details.account")}
-                value={
-                  account?.name ?? t("transactions.details.unknownAccount")
-                }
-                muted={!account}
-              />
+                      <Text style={styles.retryButtonText}>
+                        {transfersLoading
+                          ? t("common.loading")
+                          : t("common.tryAgain")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            )}
 
-              {!isTransfer && (
-                <>
-                  <View style={styles.divider} />
+            {/* General information */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>
+                {t("transactions.details.information")}
+              </Text>
 
-                  <DetailRow
-                    leading={
+              <View style={styles.card}>
+                <DetailRow
+                  leading={
+                    account ? (
+                      <AccountAvatar account={account} />
+                    ) : (
                       <IconTile>
-                        <Tag size={18} color={colors.primary} />
+                        <CreditCard size={18} color={colors.primary} />
                       </IconTile>
-                    }
-                    label={t("transactions.details.category")}
-                    value={
-                      category?.name ??
-                      t("transactions.details.unknownCategory")
-                    }
-                    muted={!category}
-                  />
-                </>
-              )}
+                    )
+                  }
+                  label={t("transactions.details.account")}
+                  value={
+                    account?.name ?? t("transactions.details.unknownAccount")
+                  }
+                  muted={!account}
+                />
 
-              <View style={styles.divider} />
+                {!isTransfer && (
+                  <>
+                    <View style={styles.divider} />
 
-              <DetailRow
-                leading={
-                  <WorkspaceAvatar countryCode={workspace?.country_code} />
-                }
-                label={t("transactions.details.workspace")}
-                value={
-                  workspace?.name ?? t("transactions.details.unknownWorkspace")
-                }
-                muted={!workspace}
-              />
+                    <DetailRow
+                      leading={
+                        <IconTile>
+                          <Tag size={18} color={colors.primary} />
+                        </IconTile>
+                      }
+                      label={t("transactions.details.category")}
+                      value={
+                        category?.name ??
+                        t("transactions.details.unknownCategory")
+                      }
+                      muted={!category}
+                    />
+                  </>
+                )}
 
-              <View style={styles.divider} />
+                <View style={styles.divider} />
 
-              <DetailRow
-                leading={
-                  <IconTile>
-                    <AlignLeft size={18} color={colors.primary} />
-                  </IconTile>
-                }
-                label={t("transactions.details.description")}
-                value={
-                  transaction.description ||
-                  t("transactions.details.noDescription")
-                }
-                muted={!transaction.description}
-              />
+                <DetailRow
+                  leading={
+                    <WorkspaceAvatar countryCode={workspace?.country_code} />
+                  }
+                  label={t("transactions.details.workspace")}
+                  value={
+                    workspace?.name ??
+                    t("transactions.details.unknownWorkspace")
+                  }
+                  muted={!workspace}
+                />
+
+                <View style={styles.divider} />
+
+                <DetailRow
+                  leading={
+                    <IconTile>
+                      <AlignLeft size={18} color={colors.primary} />
+                    </IconTile>
+                  }
+                  label={t("transactions.details.description")}
+                  value={
+                    transaction.description ||
+                    t("transactions.details.noDescription")
+                  }
+                  muted={!transaction.description}
+                />
+              </View>
             </View>
-          </View>
 
-          {/* Footer */}
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>
-              {t("transactions.details.createdOn", {
-                date: new Date(transaction.createdAt).toLocaleDateString(
-                  i18n.language,
-                ),
-              })}
-            </Text>
-          </View>
-        </KeyboardAwareScrollView>
+            {/* Footer */}
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>
+                {t("transactions.details.createdOn", {
+                  date: new Date(transaction.createdAt).toLocaleDateString(
+                    i18n.language,
+                  ),
+                })}
+              </Text>
+            </View>
+          </KeyboardAwareScrollView>
 
-        {/* Actions: always visible. Delete sits apart from Edit so it's harder to hit by accident. */}
-        <View style={styles.actionBar}>
-          <Pressable
-            onPress={handleDelete}
-            accessibilityRole="button"
-            accessibilityLabel={
-              isTransfer
-                ? t("transactions.details.deleteTransfer")
-                : t("transactions.details.deleteTransaction")
-            }
-            style={({ pressed }) => [
-              styles.deleteAction,
-              pressed && styles.deleteActionPressed,
-            ]}
-          >
-            <Trash2 size={18} color={colors.danger} />
-
-            <Text style={styles.deleteActionText}>
-              {isTransfer
-                ? t("transactions.details.deleteTransfer")
-                : t("common.delete")}
-            </Text>
-          </Pressable>
-
-          {!isTransfer && !isAdjustment && (
+          {/* Actions: always visible. Delete sits apart from Edit so it's harder to hit by accident. */}
+          <View style={styles.actionBar}>
             <Pressable
-              onPress={() =>
-                router.push({
-                  pathname: "/transactions/edit/[id]",
-                  params: { id: transaction.id },
-                })
-              }
+              onPress={handleDelete}
               accessibilityRole="button"
-              accessibilityLabel={t("transactions.details.editTransaction")}
+              accessibilityLabel={
+                isTransfer
+                  ? t("transactions.details.deleteTransfer")
+                  : t("transactions.details.deleteTransaction")
+              }
               style={({ pressed }) => [
-                styles.editAction,
-                pressed && styles.editActionPressed,
+                styles.deleteAction,
+                pressed && styles.deleteActionPressed,
               ]}
             >
-              <Pencil size={18} color={colors.textOnPrimary} />
+              <Trash2 size={18} color={colors.danger} />
 
-              <Text style={styles.editActionText}>
-                {t("transactions.details.editTransaction")}
+              <Text style={styles.deleteActionText}>
+                {isTransfer
+                  ? t("transactions.details.deleteTransfer")
+                  : t("common.delete")}
               </Text>
             </Pressable>
-          )}
+
+            {!isTransfer && !isAdjustment && (
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/transactions/edit/[id]",
+                    params: { id: transaction.id },
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={t("transactions.details.editTransaction")}
+                style={({ pressed }) => [
+                  styles.editAction,
+                  pressed && styles.editActionPressed,
+                ]}
+              >
+                <Pencil size={18} color={colors.textOnPrimary} />
+
+                <Text style={styles.editActionText}>
+                  {t("transactions.details.editTransaction")}
+                </Text>
+              </Pressable>
+            )}
+          </View>
         </View>
-      </View>
+      </WorkspaceGate>
     </SafeScreen>
   );
 }

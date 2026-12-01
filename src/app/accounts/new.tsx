@@ -37,6 +37,7 @@ import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
+import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import type { accountType } from "@/types/finances";
 
 export default function NewAccountScreen() {
@@ -158,181 +159,183 @@ export default function NewAccountScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <View style={styles.screen}>
-        <KeyboardAwareScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* 2. Name */}
-          <View style={styles.group}>
-            <Text style={styles.sectionTitle}>
-              {t("accounts.create.accountName")}
-            </Text>
-
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder={t("accounts.create.namePlaceholder")}
-              placeholderTextColor={colors.textSecondary}
-              style={styles.input}
-              maxLength={40}
-              autoCapitalize="words"
-              returnKeyType="next"
-            />
-          </View>
-
-          {/* 3. Type */}
-          <View style={styles.group}>
-            <Text style={styles.sectionTitle}>
-              {t("accounts.create.accountType")}
-            </Text>
-
-            <SegmentedControl
-              options={accountTypeOptions}
-              value={type}
-              onChange={setType}
-            />
-          </View>
-
-          {/* 4. Appearance */}
-          <View style={styles.group}>
-            <Text style={styles.sectionTitle}>
-              {t("accounts.create.appearance")}
-            </Text>
-
-            <View style={[styles.card, styles.cardPadded]}>
-              <Text style={styles.cardLabel}>
-                {t("accounts.create.chooseIcon")}
+      <WorkspaceGate>
+        <View style={styles.screen}>
+          <KeyboardAwareScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* 2. Name */}
+            <View style={styles.group}>
+              <Text style={styles.sectionTitle}>
+                {t("accounts.create.accountName")}
               </Text>
 
-              <AccountIconPicker
-                value={icon}
-                color={color}
-                onChange={setIcon}
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder={t("accounts.create.namePlaceholder")}
+                placeholderTextColor={colors.textSecondary}
+                style={styles.input}
+                maxLength={40}
+                autoCapitalize="words"
+                returnKeyType="next"
               />
+            </View>
+
+            {/* 3. Type */}
+            <View style={styles.group}>
+              <Text style={styles.sectionTitle}>
+                {t("accounts.create.accountType")}
+              </Text>
+
+              <SegmentedControl
+                options={accountTypeOptions}
+                value={type}
+                onChange={setType}
+              />
+            </View>
+
+            {/* 4. Appearance */}
+            <View style={styles.group}>
+              <Text style={styles.sectionTitle}>
+                {t("accounts.create.appearance")}
+              </Text>
+
+              <View style={[styles.card, styles.cardPadded]}>
+                <Text style={styles.cardLabel}>
+                  {t("accounts.create.chooseIcon")}
+                </Text>
+
+                <AccountIconPicker
+                  value={icon}
+                  color={color}
+                  onChange={setIcon}
+                />
+
+                <View style={styles.divider} />
+
+                <Text style={styles.cardLabel}>
+                  {t("accounts.create.chooseColor")}
+                </Text>
+
+                <AccountColorPicker value={color} onChange={setColor} />
+              </View>
+            </View>
+
+            {/* 5. Opening balance */}
+            <FormCard
+              title={t("accounts.create.openingBalance")}
+              currency={currency}
+            >
+              <AmountInput
+                value={openingBalance}
+                onChangeText={handleOpeningBalanceChange}
+                currency={currency}
+                placeholder="0"
+                placeholderTextColor={colors.textSecondary}
+                style={styles.amountInput}
+                returnKeyType="done"
+              />
+
+              <Text style={styles.helperText}>
+                {t("accounts.create.preview", { amount: previewBalance })}
+              </Text>
+
+              <Text style={styles.helperText}>
+                {t("accounts.create.balanceHelper", {
+                  decimalDigits,
+                  currency,
+                })}
+              </Text>
 
               <View style={styles.divider} />
 
-              <Text style={styles.cardLabel}>
-                {t("accounts.create.chooseColor")}
-              </Text>
+              <View style={styles.noteRow}>
+                <Info size={14} color={colors.textSecondary} />
 
-              <AccountColorPicker value={color} onChange={setColor} />
-            </View>
-          </View>
-
-          {/* 5. Opening balance */}
-          <FormCard
-            title={t("accounts.create.openingBalance")}
-            currency={currency}
-          >
-            <AmountInput
-              value={openingBalance}
-              onChangeText={handleOpeningBalanceChange}
-              currency={currency}
-              placeholder="0"
-              placeholderTextColor={colors.textSecondary}
-              style={styles.amountInput}
-              returnKeyType="done"
-            />
-
-            <Text style={styles.helperText}>
-              {t("accounts.create.preview", { amount: previewBalance })}
-            </Text>
-
-            <Text style={styles.helperText}>
-              {t("accounts.create.balanceHelper", {
-                decimalDigits,
-                currency,
-              })}
-            </Text>
-
-            <View style={styles.divider} />
-
-            <View style={styles.noteRow}>
-              <Info size={14} color={colors.textSecondary} />
-
-              <Text style={styles.helperText}>
-                {t("accounts.create.currencyNote", { currency })}
-              </Text>
-            </View>
-          </FormCard>
-
-          {/* 1. Live preview */}
-          <View style={styles.group}>
-            <Text style={styles.sectionTitle}>
-              {t("accounts.create.accountPreview")}
-            </Text>
-
-            <View style={styles.previewCard}>
-              <AppIcon
-                name={icon}
-                color={color}
-                size={56}
-                iconSize={26}
-                background
-              />
-              <View style={styles.flex}>
-                <Text
-                  style={[
-                    styles.previewName,
-                    !trimmedName && styles.previewNamePlaceholder,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {trimmedName || t("accounts.create.accountNameFallback")}
-                </Text>
-
-                <Text style={styles.previewType} numberOfLines={1}>
-                  {t("accounts.create.selectedIconAndType", {
-                    icon: selectedIconLabel,
-                    type: typeLabel,
-                  })}
+                <Text style={styles.helperText}>
+                  {t("accounts.create.currencyNote", { currency })}
                 </Text>
               </View>
+            </FormCard>
 
-              <View style={styles.previewBalanceContainer}>
-                <Text style={styles.previewBalanceLabel}>
-                  {t("accounts.create.openingBalance")}
-                </Text>
+            {/* 1. Live preview */}
+            <View style={styles.group}>
+              <Text style={styles.sectionTitle}>
+                {t("accounts.create.accountPreview")}
+              </Text>
 
-                <Text style={styles.previewBalance} numberOfLines={1}>
-                  {previewBalance}
-                </Text>
+              <View style={styles.previewCard}>
+                <AppIcon
+                  name={icon}
+                  color={color}
+                  size={56}
+                  iconSize={26}
+                  background
+                />
+                <View style={styles.flex}>
+                  <Text
+                    style={[
+                      styles.previewName,
+                      !trimmedName && styles.previewNamePlaceholder,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {trimmedName || t("accounts.create.accountNameFallback")}
+                  </Text>
+
+                  <Text style={styles.previewType} numberOfLines={1}>
+                    {t("accounts.create.selectedIconAndType", {
+                      icon: selectedIconLabel,
+                      type: typeLabel,
+                    })}
+                  </Text>
+                </View>
+
+                <View style={styles.previewBalanceContainer}>
+                  <Text style={styles.previewBalanceLabel}>
+                    {t("accounts.create.openingBalance")}
+                  </Text>
+
+                  <Text style={styles.previewBalance} numberOfLines={1}>
+                    {previewBalance}
+                  </Text>
+                </View>
               </View>
             </View>
+          </KeyboardAwareScrollView>
+
+          {/* Save: always visible, outside the scroll area */}
+          <View style={styles.footer}>
+            <Pressable
+              onPress={handleSave}
+              disabled={saveDisabled}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: saveDisabled, busy: saving }}
+              style={({ pressed }) => [
+                styles.saveButton,
+                pressed && styles.saveButtonPressed,
+                saveDisabled && styles.disabledButton,
+              ]}
+            >
+              {saving ? (
+                <ActivityIndicator size="small" color={colors.textOnPrimary} />
+              ) : (
+                <Plus size={20} color={colors.textOnPrimary} />
+              )}
+
+              <Text style={styles.saveButtonText}>
+                {saving
+                  ? t("accounts.create.creatingAccount")
+                  : t("accounts.create.createAccount")}
+              </Text>
+            </Pressable>
           </View>
-        </KeyboardAwareScrollView>
-
-        {/* Save: always visible, outside the scroll area */}
-        <View style={styles.footer}>
-          <Pressable
-            onPress={handleSave}
-            disabled={saveDisabled}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: saveDisabled, busy: saving }}
-            style={({ pressed }) => [
-              styles.saveButton,
-              pressed && styles.saveButtonPressed,
-              saveDisabled && styles.disabledButton,
-            ]}
-          >
-            {saving ? (
-              <ActivityIndicator size="small" color={colors.textOnPrimary} />
-            ) : (
-              <Plus size={20} color={colors.textOnPrimary} />
-            )}
-
-            <Text style={styles.saveButtonText}>
-              {saving
-                ? t("accounts.create.creatingAccount")
-                : t("accounts.create.createAccount")}
-            </Text>
-          </Pressable>
         </View>
-      </View>
+      </WorkspaceGate>
     </SafeScreen>
   );
 }

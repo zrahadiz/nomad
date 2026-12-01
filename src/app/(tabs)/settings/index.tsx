@@ -16,7 +16,6 @@ import {
   View,
 } from "react-native";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
 
 import { colors, radius, spacing, typography } from "@/constants/theme";
@@ -66,92 +65,90 @@ export default function SettingsScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["top"]}>
-      <WorkspaceGate>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerText}>
-              <Text style={styles.title}>{t("settings.title")}</Text>
-              <Text style={styles.subtitle}>{t("settings.subtitle")}</Text>
-            </View>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>{t("settings.title")}</Text>
+            <Text style={styles.subtitle}>{t("settings.subtitle")}</Text>
           </View>
+        </View>
 
-          {/* Account section */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t("settings.account")}</Text>
+        {/* Account section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t("settings.account")}</Text>
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.profileCard,
-                pressed && styles.pressed,
-              ]}
-              onPress={() => router.push("/settings/profile")}
-              disabled={loading}
-              accessibilityRole="button"
-              accessibilityLabel={t("settings.profile.edit")}
-            >
-              {avatarUrl ? (
-                <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-              ) : (
-                <View style={styles.avatarFallback}>
-                  <Text style={styles.initials}>{initials || "N"}</Text>
-                </View>
-              )}
-
-              <View style={styles.profileInfo}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {loading ? t("settings.profile.loading") : displayName}
-                </Text>
-                <Text style={styles.email} numberOfLines={1}>
-                  {email}
-                </Text>
-              </View>
-
-              <ChevronRight size={20} color={colors.textSecondary} />
-            </Pressable>
-          </View>
-
-          {/* Preferences section */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t("settings.preferences")}</Text>
-
-            <View style={styles.menuCard}>
-              <SettingsRow
-                icon={<Globe size={20} color={colors.primary} />}
-                title={t("settings.language")}
-                value={languageName}
-                onPress={() => router.push("/settings/language")}
-              />
-            </View>
-          </View>
-
-          {/* Sign out */}
           <Pressable
             style={({ pressed }) => [
-              styles.signOutButton,
+              styles.profileCard,
               pressed && styles.pressed,
-              signingOut && styles.disabled,
             ]}
-            onPress={handleSignOut}
-            disabled={signingOut}
+            onPress={() => router.push("/settings/profile")}
+            disabled={loading}
             accessibilityRole="button"
-            accessibilityState={{ disabled: signingOut, busy: signingOut }}
+            accessibilityLabel={t("settings.profile.edit")}
           >
-            {signingOut ? (
-              <ActivityIndicator size="small" color={colors.danger} />
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             ) : (
-              <LogOut size={20} color={colors.danger} />
+              <View style={styles.avatarFallback}>
+                <Text style={styles.initials}>{initials || "N"}</Text>
+              </View>
             )}
 
-            <Text style={styles.signOutText}>
-              {signingOut ? t("common.saving") : t("settings.profile.signOut")}
-            </Text>
+            <View style={styles.profileInfo}>
+              <Text style={styles.name} numberOfLines={1}>
+                {loading ? t("settings.profile.loading") : displayName}
+              </Text>
+              <Text style={styles.email} numberOfLines={1}>
+                {email}
+              </Text>
+            </View>
+
+            <ChevronRight size={20} color={colors.textSecondary} />
           </Pressable>
-        </ScrollView>
-      </WorkspaceGate>
+        </View>
+
+        {/* Preferences section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t("settings.preferences")}</Text>
+
+          <View style={styles.menuCard}>
+            <SettingsRow
+              icon={<Globe size={20} color={colors.primary} />}
+              title={t("settings.language")}
+              value={languageName}
+              onPress={() => router.push("/settings/language")}
+            />
+          </View>
+        </View>
+
+        {/* Sign out */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.signOutButton,
+            pressed && styles.pressed,
+            signingOut && styles.disabled,
+          ]}
+          onPress={handleSignOut}
+          disabled={signingOut}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: signingOut, busy: signingOut }}
+        >
+          {signingOut ? (
+            <ActivityIndicator size="small" color={colors.danger} />
+          ) : (
+            <LogOut size={20} color={colors.danger} />
+          )}
+
+          <Text style={styles.signOutText}>
+            {signingOut ? t("common.saving") : t("settings.profile.signOut")}
+          </Text>
+        </Pressable>
+      </ScrollView>
     </SafeScreen>
   );
 }
