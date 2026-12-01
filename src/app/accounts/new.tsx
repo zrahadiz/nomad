@@ -25,7 +25,7 @@ import {
   accountIcons,
   type accountIconName,
 } from "@/constants/account-options";
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 import {
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Preview */
@@ -452,12 +452,12 @@ const styles = StyleSheet.create({
   previewName: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   previewNamePlaceholder: {
     color: colors.textSecondary,
-    fontWeight: typography.weight.regular,
+    fontFamily: fonts.body.regular,
   },
 
   previewType: {
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
   previewBalance: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Inputs */
@@ -523,12 +523,12 @@ const styles = StyleSheet.create({
   segmentText: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   segmentTextSelected: {
     color: colors.primary,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Cards */
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
   cardLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   formCardHeader: {
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
   currencyChipText: {
     color: colors.primary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   divider: {
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     color: colors.text,
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
 
   noteRow: {
@@ -629,6 +629,6 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

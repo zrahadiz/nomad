@@ -17,7 +17,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { GoogleButton } from "@/components/auth/google-button";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { signIn, signInWithGoogle } from "@/services/auth-service";
 
@@ -230,12 +230,12 @@ const styles = StyleSheet.create({
   logoText: {
     color: colors.textOnPrimary,
     fontSize: 34,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
 
   appName: {
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     color: colors.primary,
     letterSpacing: -1,
   },
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
 
   heading: {
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     color: colors.text,
   },
 
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.text,
   },
 
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   divider: {
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   dividerText: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Footer */
@@ -374,6 +374,6 @@ const styles = StyleSheet.create({
   link: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

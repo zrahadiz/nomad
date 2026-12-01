@@ -25,7 +25,7 @@ import {
   accountIcons,
   type accountIconName,
 } from "@/constants/account-options";
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney, getAccountBalance } from "@/lib/finance/calculations";
 import {
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   previewCard: {
     backgroundColor: colors.surface,
@@ -556,11 +556,11 @@ const styles = StyleSheet.create({
   previewName: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   previewNamePlaceholder: {
     color: colors.textSecondary,
-    fontWeight: typography.weight.regular,
+    fontFamily: fonts.body.regular,
   },
   previewType: {
     color: colors.textSecondary,
@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
   previewBalance: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   input: {
     minHeight: 50,
@@ -613,11 +613,11 @@ const styles = StyleSheet.create({
   segmentText: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
   segmentTextSelected: {
     color: colors.primary,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   card: {
     backgroundColor: colors.surface,
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
   cardLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
   formCardHeader: {
     flexDirection: "row",
@@ -646,7 +646,7 @@ const styles = StyleSheet.create({
   currencyChipText: {
     color: colors.primary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   divider: { height: 1, backgroundColor: colors.border },
   recordedRow: {
@@ -658,7 +658,7 @@ const styles = StyleSheet.create({
   recordedValue: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   amountInput: {
     height: 56,
@@ -667,7 +667,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     color: colors.text,
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
   adjustBanner: {
     flexDirection: "row",
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   centerState: {
     flex: 1,
@@ -733,7 +733,7 @@ const styles = StyleSheet.create({
   stateTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     textAlign: "center",
   },
   stateDescription: {
@@ -752,6 +752,6 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

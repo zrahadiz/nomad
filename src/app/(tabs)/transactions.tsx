@@ -32,7 +32,7 @@ import {
 import { TransactionList } from "@/components/transactions/transaction-list";
 import TransactionSummaryCard from "@/components/transactions/transaction-summary-card";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 import { TRANSACTION_FILTERS } from "@/constants/transaction-filter";
 
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
 
   subtitle: {
@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
   workspaceChipText: {
     color: colors.primary,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   flowStat: {
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
 
   flowAmount: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     marginTop: 2,
   },
 
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
   filterBadgeText: {
     color: colors.textOnPrimary,
     fontSize: 10,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   filterRow: {
@@ -730,7 +730,7 @@ const styles = StyleSheet.create({
   filterText: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   filterTextActive: {
@@ -746,7 +746,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   count: {
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     textAlign: "center",
   },
 
@@ -800,7 +800,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   clearButton: {
@@ -810,7 +810,7 @@ const styles = StyleSheet.create({
 
   clearButtonText: {
     color: colors.primary,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     fontSize: typography.size.sm,
   },
 

@@ -28,7 +28,7 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
@@ -844,7 +844,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
   subtitle: {
     color: colors.textSecondary,
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
   },
   monthText: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.text,
   },
   /* Month picker sheet */
@@ -901,7 +901,7 @@ const styles = StyleSheet.create({
   },
   pickerYear: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
   },
   monthGrid: {
@@ -929,12 +929,12 @@ const styles = StyleSheet.create({
   },
   monthCellText: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     color: colors.text,
   },
   monthCellTextSelected: {
     color: colors.textOnPrimary,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   todayButton: {
     minHeight: 48,
@@ -953,7 +953,7 @@ const styles = StyleSheet.create({
   },
   todayButtonText: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.primary,
   },
   /* States */
@@ -986,7 +986,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
   },
   emptyDescription: {
@@ -1009,7 +1009,7 @@ const styles = StyleSheet.create({
   createBudgetButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   retryButton: {
     backgroundColor: colors.primary,
@@ -1020,7 +1020,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   /* Overview */
   overviewCard: {
@@ -1046,7 +1046,7 @@ const styles = StyleSheet.create({
   },
   spentAmount: {
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     color: colors.text,
     marginTop: spacing.xs,
   },
@@ -1070,7 +1070,7 @@ const styles = StyleSheet.create({
   },
   manageChipText: {
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.primary,
   },
   progressBlock: {
@@ -1096,7 +1096,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   statusPercentage: {
     fontSize: typography.size.caption,
@@ -1133,7 +1133,7 @@ const styles = StyleSheet.create({
   },
   summaryAmount: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
     marginTop: spacing.xs,
   },
@@ -1151,7 +1151,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.size.caption,
     lineHeight: 19,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
   /* Sections */
   section: {
@@ -1164,7 +1164,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
   },
   categoryCount: {
@@ -1220,7 +1220,7 @@ const styles = StyleSheet.create({
   },
   categoryName: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.text,
   },
   categorySpent: {
@@ -1233,12 +1233,12 @@ const styles = StyleSheet.create({
   },
   categoryPercentage: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
   },
   categoryStatus: {
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   categoryProgressTrack: {
     height: 6,
@@ -1259,7 +1259,7 @@ const styles = StyleSheet.create({
   },
   categoryAlertText: {
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     flex: 1,
   },
   /* Insights */
@@ -1299,7 +1299,7 @@ const styles = StyleSheet.create({
   },
   insightTitle: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
   },
   insightDescription: {
@@ -1308,7 +1308,7 @@ const styles = StyleSheet.create({
   },
   insightSectionTitle: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
   },
   insightCategory: {
@@ -1342,7 +1342,7 @@ const styles = StyleSheet.create({
   },
   insightAmount: {
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.text,
   },
   insightPercentage: {

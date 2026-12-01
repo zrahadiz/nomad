@@ -9,7 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, typography } from "../../constants/theme";
+import { colors, fonts, radius, typography } from "../../constants/theme";
 
 type CustomTabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
@@ -161,11 +161,11 @@ const styles = StyleSheet.create({
 
   tabLabel: {
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   tabLabelActive: {
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   centerSlot: {

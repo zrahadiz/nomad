@@ -13,7 +13,7 @@ import { Check, X } from "lucide-react-native";
 
 import { useTranslation } from "react-i18next";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import type {
   FilterAccount,
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
   sheetTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   sheetSubtitle: {
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
   filterSectionTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   filterSectionDescription: {
@@ -676,12 +676,12 @@ const styles = StyleSheet.create({
   optionText: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   optionTextSelected: {
     color: colors.primary,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   dateRangeContainer: {
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
   inputLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   textInput: {
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
   selectionLabel: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   categoryTextContainer: {
@@ -826,7 +826,7 @@ const styles = StyleSheet.create({
   resetButtonText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   applyButton: {
@@ -845,6 +845,6 @@ const styles = StyleSheet.create({
   applyButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

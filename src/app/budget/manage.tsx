@@ -18,7 +18,7 @@ import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { normalizeBudgetMonth } from "@/lib/finance/budget";
 import {
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     color: colors.text,
   },
   workspaceRow: {
@@ -757,7 +757,7 @@ const styles = StyleSheet.create({
   workspaceName: {
     flexShrink: 1,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     color: colors.textSecondary,
   },
   workspaceSeparator: {
@@ -766,7 +766,7 @@ const styles = StyleSheet.create({
   },
   workspaceCurrency: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.primary,
   },
 
@@ -789,7 +789,7 @@ const styles = StyleSheet.create({
   },
   periodValue: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.text,
   },
 
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
   },
   amountLabel: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     color: colors.textSecondary,
   },
   amountInputContainer: {
@@ -815,7 +815,7 @@ const styles = StyleSheet.create({
   },
   currencyPrefix: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.textSecondary,
   },
   amountInput: {
@@ -825,7 +825,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     borderWidth: 0,
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     color: colors.text,
   },
   hint: {
@@ -856,7 +856,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     flexShrink: 1,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.text,
   },
   optionalText: {
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
   },
   countBadgeText: {
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.primary,
   },
   chevronOpen: { transform: [{ rotate: "180deg" }] },
@@ -898,7 +898,7 @@ const styles = StyleSheet.create({
   addRowText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* States */
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
   retryText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     marginTop: spacing.sm,
   },
   emptyCategories: {
@@ -978,7 +978,7 @@ const styles = StyleSheet.create({
   categoryName: {
     flexShrink: 1,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.text,
   },
   removeButton: { padding: spacing.xs },
@@ -992,7 +992,7 @@ const styles = StyleSheet.create({
   },
   categoryCurrency: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.textSecondary,
     marginRight: spacing.sm,
   },
@@ -1018,7 +1018,7 @@ const styles = StyleSheet.create({
   allocationValue: {
     flexShrink: 1,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.text,
   },
   allocationTrack: {
@@ -1041,7 +1041,7 @@ const styles = StyleSheet.create({
   },
   warningTitle: {
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.warning,
   },
   warningDescription: {
@@ -1065,7 +1065,7 @@ const styles = StyleSheet.create({
   deleteButtonPressed: { opacity: 0.8 },
   deleteButtonText: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.danger,
   },
 
@@ -1086,7 +1086,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Footer */
@@ -1112,7 +1112,7 @@ const styles = StyleSheet.create({
   cancelButtonPressed: { backgroundColor: colors.background },
   cancelButtonText: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     color: colors.textSecondary,
   },
   saveButton: {
@@ -1129,7 +1129,7 @@ const styles = StyleSheet.create({
   disabledButton: { opacity: 0.5 },
   saveButtonText: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.textOnPrimary,
   },
 
@@ -1145,7 +1145,7 @@ const styles = StyleSheet.create({
   },
   categoryOptionName: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     color: colors.text,
   },
 });

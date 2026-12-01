@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 type TransactionFormCardProps = {
   title: string;
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
   currencyChip: {
     backgroundColor: colors.primaryLight,
@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
   currencyChipText: {
     color: colors.primary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

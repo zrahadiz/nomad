@@ -18,7 +18,7 @@ import {
 
 import { SafeScreen } from "@/components/layout/safe-screen";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { getInitials } from "@/lib/helper/get-initials";
 
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
 
   subtitle: {
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.textSecondary,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     letterSpacing: 0.4,
     textTransform: "uppercase",
     paddingHorizontal: spacing.xs,
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   initials: {
     color: colors.primary,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   profileInfo: {
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   name: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   email: {
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   menuValue: {
@@ -352,6 +352,6 @@ const styles = StyleSheet.create({
   signOutText: {
     color: colors.danger,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

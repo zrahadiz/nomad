@@ -24,7 +24,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
 
 import { getCountryByCode } from "@/constants/countries";
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney, getAccountBalance } from "@/lib/finance/calculations";
 
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   balanceLabel: {
     color: colors.primaryLight,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     letterSpacing: 0.8,
   },
   balanceBadge: {
@@ -377,12 +377,12 @@ const styles = StyleSheet.create({
   balanceBadgeText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   balanceAmount: {
     color: colors.textOnPrimary,
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     marginTop: spacing.lg,
   },
   balanceFooter: {
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.textOnPrimary,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
   countBadge: {
     backgroundColor: colors.primaryLight,
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   countBadgeText: {
     color: colors.primary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   accountList: {
     backgroundColor: colors.surface,
@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
   accountName: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   accountType: {
     color: colors.textSecondary,
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   negativeBalance: { color: colors.danger },
   divider: { height: 1, backgroundColor: colors.border },
@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   emptySubtitle: {
     color: colors.textSecondary,
@@ -507,7 +507,7 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   fab: {
     position: "absolute",
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   actionLabel: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   actionLabelDanger: { color: colors.danger },
   actionDescription: {

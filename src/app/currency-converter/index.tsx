@@ -23,7 +23,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeScreen } from "@/components/layout/safe-screen";
 
 import { countries } from "@/constants/countries";
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store";
@@ -584,14 +584,14 @@ const styles = StyleSheet.create({
   sectionLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     letterSpacing: 0.8,
   },
 
   workspaceName: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   description: {
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   statusBadge: {
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
 
   statusText: {
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   enabledText: {
@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
   inputLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   /* Primary currency */
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
   codeChipText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   fieldDescription: {
@@ -752,7 +752,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   placeholderText: {
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
   currencyOptionCode: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   currencyOptionName: {
@@ -824,14 +824,14 @@ const styles = StyleSheet.create({
   ratePrefix: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   rateInput: {
     flex: 1,
     color: colors.text,
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     paddingVertical: spacing.sm,
   },
 
@@ -858,7 +858,7 @@ const styles = StyleSheet.create({
   manualNoticeTitle: {
     color: colors.text,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   manualNoticeText: {
@@ -884,7 +884,7 @@ const styles = StyleSheet.create({
   infoTitle: {
     color: colors.primaryDark,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   infoRow: {
@@ -920,7 +920,7 @@ const styles = StyleSheet.create({
   disableButtonText: {
     color: colors.danger,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Save bar */
@@ -951,7 +951,7 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Loading / error / empty */
@@ -972,7 +972,7 @@ const styles = StyleSheet.create({
   stateTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   errorTitle: {
@@ -990,6 +990,6 @@ const styles = StyleSheet.create({
   retryText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

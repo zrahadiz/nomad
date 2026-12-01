@@ -30,7 +30,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
 import FlowStat from "@/components/ui/flow-stat";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import {
   formatMoney,
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
   greeting: {
     color: colors.text,
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
 
   subtitle: {
@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
   avatarText: {
     color: colors.primary,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   workspaceContainer: {
@@ -938,14 +938,14 @@ const styles = StyleSheet.create({
   workspaceLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     letterSpacing: 0.8,
   },
 
   workspaceName: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   currencyChip: {
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
   currencyChipText: {
     color: colors.primary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Hero */
@@ -989,7 +989,7 @@ const styles = StyleSheet.create({
   cashFlowTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   balanceHeader: {
@@ -1007,7 +1007,7 @@ const styles = StyleSheet.create({
   balanceLabel: {
     color: colors.textOnPrimaryMuted,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     letterSpacing: 1,
   },
 
@@ -1021,13 +1021,13 @@ const styles = StyleSheet.create({
   balanceBadgeText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   balanceAmount: {
     color: colors.textOnPrimary,
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     marginTop: spacing.lg,
   },
 
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
   actionLabel: {
     color: colors.text,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     textAlign: "center",
   },
 
@@ -1081,7 +1081,7 @@ const styles = StyleSheet.create({
   cardEyebrow: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     letterSpacing: 0.6,
   },
 
@@ -1116,7 +1116,7 @@ const styles = StyleSheet.create({
   rowTitle: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   rowCaption: {
@@ -1131,7 +1131,7 @@ const styles = StyleSheet.create({
   rowAmount: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   accountAddButton: {
@@ -1147,7 +1147,7 @@ const styles = StyleSheet.create({
   accountAddButtonText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Cash flow */
@@ -1165,7 +1165,7 @@ const styles = StyleSheet.create({
   netLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   netValueContainer: {
@@ -1174,7 +1174,7 @@ const styles = StyleSheet.create({
 
   netAmount: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   /* Budget */
@@ -1192,7 +1192,7 @@ const styles = StyleSheet.create({
   spentAmount: {
     color: colors.text,
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
     marginTop: spacing.xs,
   },
 
@@ -1204,7 +1204,7 @@ const styles = StyleSheet.create({
 
   budgetBadgeText: {
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   progressTrack: {
@@ -1228,7 +1228,7 @@ const styles = StyleSheet.create({
   budgetValue: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     marginTop: spacing.xs,
   },
 
@@ -1240,7 +1240,7 @@ const styles = StyleSheet.create({
 
   statusBannerText: {
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   /* Empty states + small button */
@@ -1253,7 +1253,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     textAlign: "center",
   },
 
@@ -1278,7 +1278,7 @@ const styles = StyleSheet.create({
   smallButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   footerNote: {
@@ -1329,7 +1329,7 @@ const styles = StyleSheet.create({
   workspaceOptionName: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   workspaceActions: {
@@ -1367,6 +1367,6 @@ const styles = StyleSheet.create({
   addWorkspaceButtonText: {
     color: colors.primary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import type { TransactionSheetOption } from "@/types/transaction";
 
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   description: {
     color: colors.textSecondary,

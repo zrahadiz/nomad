@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, spacing, typography } from "@/constants/theme";
+import { colors, fonts, spacing, typography } from "@/constants/theme";
 
 type TransactionSelectRowProps = {
   context?: string;
@@ -66,19 +66,19 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     letterSpacing: 0.6,
     textTransform: "uppercase",
   },
   value: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     marginTop: 2,
   },
   placeholder: {
     color: colors.textSecondary,
-    fontWeight: typography.weight.regular,
+    fontFamily: fonts.body.regular,
   },
   hint: {
     color: colors.textSecondary,

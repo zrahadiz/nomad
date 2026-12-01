@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatShortDate } from "@/lib/helper/date";
 
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     color: colors.primary,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   clearButton: {
@@ -241,6 +241,6 @@ const styles = StyleSheet.create({
   clearFiltersText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

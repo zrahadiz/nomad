@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { useTranslation } from "react-i18next";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   summaryTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   summaryCaption: {

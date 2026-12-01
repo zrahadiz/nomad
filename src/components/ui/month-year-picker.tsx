@@ -10,7 +10,7 @@ import {
   type ListRenderItemInfo,
 } from "react-native";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { SafeScreen } from "@/components/layout/safe-screen";
 
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
   },
   headerSpacer: {
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.textSecondary,
     letterSpacing: 1,
   },
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   },
   wheelTextSelected: {
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.display.bold,
     color: colors.primary,
   },
   wheelTextAdjacent: {
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
 
   cancelButtonText: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     color: colors.textSecondary,
   },
 
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
 
   saveButtonText: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     color: colors.textOnPrimary,
   },
 });

@@ -33,7 +33,7 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 
 import { getCountryByCode } from "@/constants/countries";
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 
@@ -799,7 +799,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   headerSpacer: {
@@ -830,12 +830,12 @@ const styles = StyleSheet.create({
   typeLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   amount: {
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
 
   dateRow: {
@@ -858,7 +858,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   card: {
@@ -909,13 +909,13 @@ const styles = StyleSheet.create({
   detailValue: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     marginTop: 2,
   },
 
   detailValueMuted: {
     color: colors.textSecondary,
-    fontWeight: typography.weight.regular,
+    fontFamily: fonts.body.regular,
   },
 
   /* Transfer legs */
@@ -930,7 +930,7 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
     letterSpacing: 0.6,
     textTransform: "uppercase",
   },
@@ -938,7 +938,7 @@ const styles = StyleSheet.create({
   legName: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     marginTop: 2,
   },
 
@@ -951,7 +951,7 @@ const styles = StyleSheet.create({
   legAmount: {
     flexShrink: 0,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   connector: {
@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create({
   deleteActionText: {
     color: colors.danger,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   editAction: {
@@ -1038,7 +1038,7 @@ const styles = StyleSheet.create({
   editActionText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Loading / empty */
@@ -1064,7 +1064,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   emptyDescription: {
@@ -1088,7 +1088,7 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   retryButton: {
@@ -1105,7 +1105,7 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   disabledButton: {

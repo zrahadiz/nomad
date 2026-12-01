@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 type selectOption = {
   id: string;
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   trigger: {
     flexDirection: "row",
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
     color: colors.text,
   },
   optionList: {
@@ -210,6 +210,6 @@ const styles = StyleSheet.create({
   },
   selectedText: {
     color: colors.primary,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

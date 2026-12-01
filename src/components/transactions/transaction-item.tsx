@@ -8,7 +8,7 @@ import {
   TrendingUp,
 } from "lucide-react-native";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   subtitle: {
     color: colors.textSecondary,
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   amount: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   secondaryAmount: {
     color: colors.textSecondary,

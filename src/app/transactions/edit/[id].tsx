@@ -27,7 +27,7 @@ import {
 import { AppIcon } from "@/components/ui/app-icon";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatMinorToInput, parseAmountToMinor } from "@/lib/finance/currency";
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     color: colors.text,
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
   noteRow: {
     flexDirection: "row",
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   centerState: {
     flex: 1,
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
   stateTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     textAlign: "center",
   },
   stateDescription: {
@@ -794,6 +794,6 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

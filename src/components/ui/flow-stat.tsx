@@ -3,7 +3,7 @@ import { type ReactNode } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 export default function FlowStat({
   label,
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
 
   flowAmount: {
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
     marginTop: 2,
   },
 });

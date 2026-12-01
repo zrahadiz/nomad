@@ -2,10 +2,6 @@
 // Nomad brand kit. Additive: every existing key is kept, so current screens keep working.
 // Brand: calm, warm, trustworthy, with a touch of adventure.
 
-import "@/global.css";
-
-import { Platform } from "react-native";
-
 export const colors = {
   // Core (forest green stays as the "home base" color)
   primary: "#245C45",
@@ -222,33 +218,6 @@ export const bodyFontForWeight = (
       return fonts.body.regular;
   }
 };
-
-// Kept from your previous theme so existing imports of `Fonts` keep working.
-// Safe to delete once nothing imports it (search for `Fonts.`).
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: "ui-monospace",
-  },
-  default: {
-    sans: "normal",
-    serif: "serif",
-    rounded: "normal",
-    mono: "monospace",
-  },
-  web: {
-    sans: "var(--font-display)",
-    serif: "var(--font-serif)",
-    rounded: "var(--font-rounded)",
-    mono: "var(--font-mono)",
-  },
-});
 
 // Warm-tinted shadows (brown, not gray) feel softer on the cream background
 export const shadow = {

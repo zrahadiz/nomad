@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ChevronRight } from "lucide-react-native";
 
-import { colors, spacing, typography } from "@/constants/theme";
+import { colors, fonts, spacing, typography } from "@/constants/theme";
 
 export default function SectionHeading({
   title,
@@ -50,13 +50,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   sectionCaption: {
     color: colors.textSecondary,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   sectionAction: {
@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   sectionActionText: {
     color: colors.primary,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 });

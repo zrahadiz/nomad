@@ -35,7 +35,7 @@ import {
 import { AppIcon } from "@/components/ui/app-icon";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 import { parseAmountToMinor } from "@/lib/finance/currency";
@@ -1100,7 +1100,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     color: colors.text,
     fontSize: typography.size.xxxl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
   helperText: {
     flexShrink: 1,
@@ -1131,7 +1131,7 @@ const styles = StyleSheet.create({
   calculatedAmount: {
     color: colors.text,
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.display.bold,
   },
   calculatedPlaceholder: {
     color: colors.textSecondary,
@@ -1146,12 +1146,12 @@ const styles = StyleSheet.create({
   rateBannerTitle: {
     color: colors.primary,
     fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
   rateBannerValue: {
     color: colors.primary,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
   rateBannerHelper: {
     color: colors.primary,
@@ -1179,6 +1179,6 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

@@ -21,7 +21,7 @@ import {
   getCountryByCode,
   type Country,
 } from "@/constants/countries";
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   description: {
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   input: {
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   countryName: {
     color: colors.text,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   countryCurrency: {
@@ -530,13 +530,13 @@ const styles = StyleSheet.create({
   currencyLabel: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   currencyValue: {
     color: colors.text,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   currencyName: {
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
   automaticBadgeText: {
     color: colors.success,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   /* Info */
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   infoTitle: {
     color: colors.primaryDark,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 
   infoDescription: {
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     color: colors.textSecondary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
 
   createButton: {
@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
   notFoundTitle: {
     color: colors.text,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: fonts.body.bold,
   },
 
   notFoundDescription: {
@@ -679,6 +679,6 @@ const styles = StyleSheet.create({
   createButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: fonts.body.semibold,
   },
 });

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import type { TransactionSegmentOption } from "@/types/transaction";
 
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
+    fontFamily: fonts.body.medium,
   },
-  textSelected: { fontWeight: typography.weight.semibold },
+  textSelected: { fontFamily: fonts.body.semibold },
 });
