@@ -1,7 +1,13 @@
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 
 import { useRouter } from "expo-router";
-import { Info, Plus } from "lucide-react-native";
+import { AlertTriangle, Info, Plus } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -10,6 +16,7 @@ import {
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
@@ -24,7 +31,16 @@ import {
   accountIcons,
   type accountIconName,
 } from "@/constants/account-options";
-import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import {
+  colors,
+  fonts,
+  radius,
+  spacing,
+  typography,
+  type WorkspaceAccent,
+} from "@/constants/theme";
+
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import { formatMoney } from "@/lib/finance/calculations";
 import {
@@ -40,6 +56,9 @@ import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type { accountType } from "@/types/finances";
 
 import { feedback } from "@/lib/helper/feedback";
+
+type FieldAnchor = "name" | "balance";
+
 export default function NewAccountScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -50,6 +69,40 @@ export default function NewAccountScreen() {
   const [color, setColor] = useState<string>(accountColors[0]);
   const [openingBalance, setOpeningBalance] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Inline validation: one message per field, shown under that field.
+  const [errors, setErrors] = useState<Partial<Record<FieldAnchor, string>>>(
+    {},
+  );
+  const scrollRef = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
+  const fieldY = useRef<Partial<Record<FieldAnchor, number>>>({});
+
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
+
+  const clearError = (field: FieldAnchor) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const trackAnchor = (anchor: FieldAnchor) => (event: LayoutChangeEvent) => {
+    fieldY.current[anchor] = event.nativeEvent.layout.y;
+  };
+
+  const scrollToAnchor = (anchor: FieldAnchor) => {
+    const y = fieldY.current[anchor];
+    if (y === undefined) return;
+
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, y - spacing.lg),
+      animated: true,
+    });
+  };
 
   const workspaces = useWorkspaceStore((state) => state.workspaces);
   const activeWorkspaceId = useWorkspaceStore(
@@ -90,6 +143,7 @@ export default function NewAccountScreen() {
   const handleOpeningBalanceChange = (value: string) => {
     if (isValidCurrencyAmountInput(value, currency)) {
       setOpeningBalance(value);
+      clearError("balance");
     }
   };
 
@@ -102,23 +156,27 @@ export default function NewAccountScreen() {
       return;
     }
 
+    const nextErrors: Partial<Record<FieldAnchor, string>> = {};
+
     if (!trimmedName) {
-      feedback.alert(
-        t("accounts.create.alerts.nameRequiredTitle"),
-        t("accounts.create.alerts.nameRequiredMessage"),
-      );
-      return;
+      nextErrors.name = t("accounts.create.alerts.nameRequiredMessage");
     }
 
     if (parsedBalance === null) {
-      feedback.alert(
-        t("accounts.create.alerts.invalidBalanceTitle"),
-        t("accounts.create.alerts.invalidBalanceMessage", {
-          decimalDigits,
-        }),
-      );
+      nextErrors.balance = t("accounts.create.alerts.invalidBalanceMessage", {
+        decimalDigits,
+      });
+    }
+
+    setErrors(nextErrors);
+
+    if (nextErrors.name || nextErrors.balance) {
+      scrollToAnchor(nextErrors.name ? "name" : "balance");
       return;
     }
+
+    // Already validated above; this check only narrows the types.
+    if (parsedBalance === null) return;
 
     try {
       setSaving(true);
@@ -133,24 +191,18 @@ export default function NewAccountScreen() {
         color,
       });
 
-      feedback.alert(
-        t("accounts.create.alerts.successTitle"),
-        t("accounts.create.alerts.successMessage"),
-        [
-          {
-            text: t("common.done"),
-            onPress: () => router.back(),
-          },
-        ],
-      );
+      feedback.toast(t("accounts.create.alerts.successTitle"), {
+        tone: "success",
+      });
+      router.back();
     } catch (error) {
-      console.error("Failed to create account:", error);
-
       feedback.alert(
         t("accounts.create.alerts.failureTitle"),
         error instanceof Error
           ? error.message
           : t("accounts.create.alerts.failureMessage"),
+        undefined,
+        { tone: "error" },
       );
     } finally {
       setSaving(false);
@@ -162,27 +214,32 @@ export default function NewAccountScreen() {
       <WorkspaceGate>
         <View style={styles.screen}>
           <KeyboardAwareScrollView
+            ref={scrollRef}
             style={styles.flex}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {/* 2. Name */}
-            <View style={styles.group}>
+            <View style={styles.group} onLayout={trackAnchor("name")}>
               <Text style={styles.sectionTitle}>
                 {t("accounts.create.accountName")}
               </Text>
 
               <TextInput
                 value={name}
-                onChangeText={setName}
+                onChangeText={(value) => {
+                  setName(value);
+                  clearError("name");
+                }}
                 placeholder={t("accounts.create.namePlaceholder")}
                 placeholderTextColor={colors.textSecondary}
-                style={styles.input}
+                style={[styles.input, errors.name && styles.inputError]}
                 maxLength={40}
                 autoCapitalize="words"
                 returnKeyType="next"
               />
+              <FieldError message={errors.name} />
             </View>
 
             {/* 3. Type */}
@@ -195,6 +252,7 @@ export default function NewAccountScreen() {
                 options={accountTypeOptions}
                 value={type}
                 onChange={setType}
+                accent={accent}
               />
             </View>
 
@@ -226,41 +284,47 @@ export default function NewAccountScreen() {
             </View>
 
             {/* 5. Opening balance */}
-            <FormCard
-              title={t("accounts.create.openingBalance")}
-              currency={currency}
-            >
-              <AmountInput
-                value={openingBalance}
-                onChangeText={handleOpeningBalanceChange}
+            <View onLayout={trackAnchor("balance")}>
+              <FormCard
+                title={t("accounts.create.openingBalance")}
                 currency={currency}
-                placeholder="0"
-                placeholderTextColor={colors.textSecondary}
-                style={styles.amountInput}
-                returnKeyType="done"
-              />
+                accent={accent}
+                error={!!errors.balance}
+              >
+                <AmountInput
+                  value={openingBalance}
+                  onChangeText={handleOpeningBalanceChange}
+                  currency={currency}
+                  placeholder="0"
+                  placeholderTextColor={colors.textSecondary}
+                  style={styles.amountInput}
+                  returnKeyType="done"
+                />
 
-              <Text style={styles.helperText}>
-                {t("accounts.create.preview", { amount: previewBalance })}
-              </Text>
-
-              <Text style={styles.helperText}>
-                {t("accounts.create.balanceHelper", {
-                  decimalDigits,
-                  currency,
-                })}
-              </Text>
-
-              <View style={styles.divider} />
-
-              <View style={styles.noteRow}>
-                <Info size={14} color={colors.textSecondary} />
+                <FieldError message={errors.balance} />
 
                 <Text style={styles.helperText}>
-                  {t("accounts.create.currencyNote", { currency })}
+                  {t("accounts.create.preview", { amount: previewBalance })}
                 </Text>
-              </View>
-            </FormCard>
+
+                <Text style={styles.helperText}>
+                  {t("accounts.create.balanceHelper", {
+                    decimalDigits,
+                    currency,
+                  })}
+                </Text>
+
+                <View style={styles.divider} />
+
+                <View style={styles.noteRow}>
+                  <Info size={14} color={colors.textSecondary} />
+
+                  <Text style={styles.helperText}>
+                    {t("accounts.create.currencyNote", { currency })}
+                  </Text>
+                </View>
+              </FormCard>
+            </View>
 
             {/* 1. Live preview */}
             <View style={styles.group}>
@@ -317,17 +381,19 @@ export default function NewAccountScreen() {
               accessibilityState={{ disabled: saveDisabled, busy: saving }}
               style={({ pressed }) => [
                 styles.saveButton,
-                pressed && styles.saveButtonPressed,
+                {
+                  backgroundColor: pressed ? accent.accentDark : accent.accent,
+                },
                 saveDisabled && styles.disabledButton,
               ]}
             >
               {saving ? (
-                <ActivityIndicator size="small" color={colors.textOnPrimary} />
+                <ActivityIndicator size="small" color={accent.onAccent} />
               ) : (
-                <Plus size={20} color={colors.textOnPrimary} />
+                <Plus size={20} color={accent.onAccent} />
               )}
 
-              <Text style={styles.saveButtonText}>
+              <Text style={[styles.saveButtonText, { color: accent.onAccent }]}>
                 {saving
                   ? t("accounts.create.creatingAccount")
                   : t("accounts.create.createAccount")}
@@ -344,14 +410,31 @@ export default function NewAccountScreen() {
 /* Presentational pieces                                                       */
 /* -------------------------------------------------------------------------- */
 
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
+    </View>
+  );
+}
+
 function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  accent,
 }: {
   options: { label: string; value: T }[];
   value: T;
   onChange: (value: T) => void;
+  accent: WorkspaceAccent;
 }) {
   return (
     <View style={styles.segmented}>
@@ -364,12 +447,18 @@ function SegmentedControl<T extends string>({
             onPress={() => onChange(option.value)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
-            style={[styles.segment, selected && styles.segmentSelected]}
+            style={[
+              styles.segment,
+              selected && { backgroundColor: accent.accentLight },
+            ]}
           >
             <Text
               style={[
                 styles.segmentText,
-                selected && styles.segmentTextSelected,
+                selected && [
+                  styles.segmentTextSelected,
+                  { color: accent.accentDark },
+                ],
               ]}
               numberOfLines={1}
             >
@@ -385,20 +474,33 @@ function SegmentedControl<T extends string>({
 function FormCard({
   title,
   currency,
+  accent,
+  error,
   children,
 }: {
   title: string;
   currency?: string;
+  accent: WorkspaceAccent;
+  error?: boolean;
   children: ReactNode;
 }) {
   return (
-    <View style={[styles.card, styles.cardPadded]}>
+    <View style={[styles.card, styles.cardPadded, error && styles.cardError]}>
       <View style={styles.formCardHeader}>
         <Text style={styles.cardLabel}>{title}</Text>
 
         {currency ? (
-          <View style={styles.currencyChip}>
-            <Text style={styles.currencyChipText}>{currency}</Text>
+          <View
+            style={[
+              styles.currencyChip,
+              { backgroundColor: accent.accentLight },
+            ]}
+          >
+            <Text
+              style={[styles.currencyChipText, { color: accent.accentDark }]}
+            >
+              {currency}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -496,6 +598,28 @@ const styles = StyleSheet.create({
     fontSize: typography.size.md,
   },
 
+  inputError: {
+    borderColor: colors.danger,
+  },
+
+  cardError: {
+    borderColor: colors.danger,
+  },
+
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+
+  fieldErrorText: {
+    flex: 1,
+    color: colors.danger,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    lineHeight: 18,
+  },
+
   /* Segmented control */
   segmented: {
     flexDirection: "row",
@@ -514,10 +638,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
-  },
-
-  segmentSelected: {
-    backgroundColor: colors.primaryLight,
   },
 
   segmentText: {
@@ -616,10 +736,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     backgroundColor: colors.primary,
     borderRadius: radius.md,
-  },
-
-  saveButtonPressed: {
-    backgroundColor: colors.primaryDark,
   },
 
   disabledButton: {

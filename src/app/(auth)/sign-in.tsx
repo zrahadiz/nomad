@@ -2,7 +2,7 @@ import { useRef, useState, type ComponentRef } from "react";
 
 import { Link } from "expo-router";
 
-import { Eye, EyeOff } from "lucide-react-native";
+import { AlertTriangle, Eye, EyeOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -21,6 +21,9 @@ import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 import { signIn, signInWithGoogle } from "@/services/auth-service";
 
 import { feedback } from "@/lib/helper/feedback";
+
+type FieldKey = "email" | "password";
+
 export default function SignInScreen() {
   const { t } = useTranslation();
 
@@ -29,14 +32,43 @@ export default function SignInScreen() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Inline validation: one message per field, shown under that field.
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+
+  const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
+  const clearError = (field: FieldKey) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
   async function handleSignIn() {
-    if (!email.trim() || !password) {
-      feedback.alert(
-        t("auth.signIn.alerts.missingInformationTitle"),
-        t("auth.signIn.alerts.missingInformationMessage"),
-      );
+    if (loading) return;
+
+    const missing = t("auth.signIn.alerts.missingInformationMessage");
+
+    const nextErrors: Partial<Record<FieldKey, string>> = {};
+
+    if (!email.trim()) nextErrors.email = missing;
+    if (!password) nextErrors.password = missing;
+
+    setErrors(nextErrors);
+
+    // Focus the first field with an error (the keyboard-aware scroll view
+    // brings the focused input into view).
+    if (nextErrors.email) {
+      emailRef.current?.focus();
+      return;
+    }
+
+    if (nextErrors.password) {
+      passwordRef.current?.focus();
       return;
     }
 
@@ -49,6 +81,8 @@ export default function SignInScreen() {
         error instanceof Error
           ? error.message
           : t("auth.signIn.alerts.tryAgain"),
+        undefined,
+        { tone: "error" },
       );
     } finally {
       setLoading(false);
@@ -65,6 +99,8 @@ export default function SignInScreen() {
         error instanceof Error
           ? error.message
           : t("auth.signIn.alerts.tryAgain"),
+        undefined,
+        { tone: "error" },
       );
     } finally {
       setLoading(false);
@@ -100,11 +136,15 @@ export default function SignInScreen() {
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t("auth.signIn.emailAddress")}</Text>
           <TextInput
-            style={styles.input}
+            ref={emailRef}
+            style={[styles.input, errors.email && styles.inputError]}
             placeholder={t("auth.signIn.emailPlaceholder")}
             placeholderTextColor={colors.textSecondary}
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value) => {
+              setEmail(value);
+              clearError("email");
+            }}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -115,19 +155,25 @@ export default function SignInScreen() {
             editable={!loading}
             accessibilityLabel={t("auth.signIn.emailAddress")}
           />
+          <FieldError message={errors.email} />
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t("auth.signIn.password")}</Text>
 
-          <View style={styles.passwordField}>
+          <View
+            style={[styles.passwordField, errors.password && styles.inputError]}
+          >
             <TextInput
               ref={passwordRef}
               style={styles.passwordInput}
               placeholder={t("auth.signIn.passwordPlaceholder")}
               placeholderTextColor={colors.textSecondary}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(value) => {
+                setPassword(value);
+                clearError("password");
+              }}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoCorrect={false}
@@ -157,6 +203,7 @@ export default function SignInScreen() {
               )}
             </Pressable>
           </View>
+          <FieldError message={errors.password} />
         </View>
 
         {/* Actions */}
@@ -195,6 +242,21 @@ export default function SignInScreen() {
         </View>
       </View>
     </KeyboardAwareScrollView>
+  );
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
+    </View>
   );
 }
 
@@ -291,6 +353,24 @@ const styles = StyleSheet.create({
     height: 52,
     fontSize: typography.size.md,
     color: colors.text,
+  },
+
+  inputError: {
+    borderColor: colors.danger,
+  },
+
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+
+  fieldErrorText: {
+    flex: 1,
+    color: colors.danger,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    lineHeight: 18,
   },
 
   passwordField: {

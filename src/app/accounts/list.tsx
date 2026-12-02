@@ -9,13 +9,7 @@ import {
   Wallet,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
@@ -24,6 +18,8 @@ import { BottomSheetModal } from "@/components/ui/bottom-modal";
 
 import { getCountryByCode } from "@/constants/countries";
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import { formatMoney, getAccountBalance } from "@/lib/finance/calculations";
 
@@ -38,6 +34,9 @@ export default function AccountsScreen() {
   const { t } = useTranslation();
 
   const [actionAccountId, setActionAccountId] = useState<string | null>(null);
+
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
 
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
@@ -88,6 +87,10 @@ export default function AccountsScreen() {
     formatMoney(amountMinor, currency);
 
   const handleDeleteAccount = (account: financialAccount) => {
+    // Close the actions sheet first so the confirmation is never hidden behind
+    // a native modal.
+    setActionAccountId(null);
+
     feedback.alert(
       t("accounts.list.deleteConfirmTitle"),
       t("accounts.list.deleteConfirmMessage", { name: account.name }),
@@ -106,11 +109,14 @@ export default function AccountsScreen() {
                 error instanceof Error
                   ? error.message
                   : t("accounts.list.deleteFailedMessage"),
+                undefined,
+                { tone: "error" },
               );
             }
           },
         },
       ],
+      { tone: "destructive" },
     );
   };
 
@@ -132,21 +138,32 @@ export default function AccountsScreen() {
             showsVerticalScrollIndicator={false}
           >
             {/* Total balance */}
-            <View style={styles.balanceCard}>
+            <View
+              style={[styles.balanceCard, { backgroundColor: accent.accent }]}
+            >
               <View style={styles.balanceHeader}>
                 <View style={styles.balanceLabelRow}>
-                  <Wallet size={18} color={colors.primaryLight} />
-                  <Text style={styles.balanceLabel}>
+                  <Wallet size={18} color={accent.accentLight} />
+                  <Text
+                    style={[styles.balanceLabel, { color: accent.accentLight }]}
+                  >
                     {t("accounts.list.title")}
                   </Text>
                 </View>
                 <View style={styles.balanceBadge}>
-                  <Text style={styles.balanceBadgeText}>{currency}</Text>
+                  <Text
+                    style={[
+                      styles.balanceBadgeText,
+                      { color: accent.onAccent },
+                    ]}
+                  >
+                    {currency}
+                  </Text>
                 </View>
               </View>
 
               <Text
-                style={styles.balanceAmount}
+                style={[styles.balanceAmount, { color: accent.onAccent }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
@@ -154,7 +171,9 @@ export default function AccountsScreen() {
               </Text>
 
               <View style={styles.balanceFooter}>
-                <Text style={styles.balanceCaption}>
+                <Text
+                  style={[styles.balanceCaption, { color: accent.accentLight }]}
+                >
                   {t("accounts.list.across", {
                     count: workspaceAccounts.length,
                     accountLabel:
@@ -166,7 +185,10 @@ export default function AccountsScreen() {
                 </Text>
                 <View style={styles.workspacePill}>
                   <Text style={styles.workspaceFlag}>{flag}</Text>
-                  <Text style={styles.workspaceName} numberOfLines={1}>
+                  <Text
+                    style={[styles.workspaceName, { color: accent.onAccent }]}
+                    numberOfLines={1}
+                  >
                     {workspace?.name ?? t("accounts.list.workspaceFallback")}
                   </Text>
                 </View>
@@ -178,8 +200,15 @@ export default function AccountsScreen() {
               <Text style={styles.sectionTitle}>
                 {t("accounts.list.allAccounts")}
               </Text>
-              <View style={styles.countBadge}>
-                <Text style={styles.countBadgeText}>
+              <View
+                style={[
+                  styles.countBadge,
+                  { backgroundColor: accent.accentLight },
+                ]}
+              >
+                <Text
+                  style={[styles.countBadgeText, { color: accent.accentDark }]}
+                >
                   {workspaceAccounts.length}
                 </Text>
               </View>
@@ -187,8 +216,13 @@ export default function AccountsScreen() {
 
             {workspaceAccounts.length === 0 ? (
               <View style={styles.emptyCard}>
-                <View style={styles.emptyIcon}>
-                  <Wallet size={28} color={colors.primary} />
+                <View
+                  style={[
+                    styles.emptyIcon,
+                    { backgroundColor: accent.accentLight },
+                  ]}
+                >
+                  <Wallet size={28} color={accent.accent} />
                 </View>
                 <Text style={styles.emptyTitle}>
                   {t("accounts.list.noAccounts")}
@@ -199,13 +233,19 @@ export default function AccountsScreen() {
                 <Pressable
                   style={({ pressed }) => [
                     styles.emptyButton,
-                    pressed && styles.emptyButtonPressed,
+                    {
+                      backgroundColor: pressed
+                        ? accent.accentDark
+                        : accent.accent,
+                    },
                   ]}
                   onPress={() => router.push("/accounts/new")}
                   accessibilityRole="button"
                 >
-                  <Plus size={18} color={colors.textOnPrimary} />
-                  <Text style={styles.emptyButtonText}>
+                  <Plus size={18} color={accent.onAccent} />
+                  <Text
+                    style={[styles.emptyButtonText, { color: accent.onAccent }]}
+                  >
                     {t("accounts.list.addFirst")}
                   </Text>
                 </Pressable>
@@ -229,7 +269,7 @@ export default function AccountsScreen() {
                       >
                         <AppIcon
                           name={account.icon ?? "wallet"}
-                          color={account.color ?? colors.primary}
+                          color={account.color ?? accent.accent}
                           size={44}
                           iconSize={21}
                           background
@@ -269,12 +309,14 @@ export default function AccountsScreen() {
               onPress={() => router.push("/accounts/new")}
               style={({ pressed }) => [
                 styles.fab,
-                pressed && styles.fabPressed,
+                {
+                  backgroundColor: pressed ? accent.accentDark : accent.accent,
+                },
               ]}
               accessibilityRole="button"
               accessibilityLabel={t("accounts.list.addAccount")}
             >
-              <Plus size={26} color={colors.textOnPrimary} />
+              <Plus size={26} color={accent.onAccent} />
             </Pressable>
           )}
         </View>
@@ -296,8 +338,13 @@ export default function AccountsScreen() {
                   pressed && styles.actionOptionPressed,
                 ]}
               >
-                <View style={styles.actionIcon}>
-                  <Pencil size={20} color={colors.primary} />
+                <View
+                  style={[
+                    styles.actionIcon,
+                    { backgroundColor: accent.accentLight },
+                  ]}
+                >
+                  <Pencil size={20} color={accent.accent} />
                 </View>
                 <View style={styles.flex}>
                   <Text style={styles.actionLabel}>
@@ -309,7 +356,7 @@ export default function AccountsScreen() {
                 </View>
               </Pressable>
 
-              {/* The confirmation alert appears over the sheet; the sheet closes on its own once the account is gone. */}
+              {/* The sheet closes first, then the confirmation dialog appears. */}
               <Pressable
                 onPress={() => handleDeleteAccount(actionAccount)}
                 accessibilityRole="button"
@@ -503,7 +550,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     marginTop: spacing.sm,
   },
-  emptyButtonPressed: { backgroundColor: colors.primaryDark },
   emptyButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
@@ -525,7 +571,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
-  fabPressed: { backgroundColor: colors.primaryDark },
   actionOption: {
     minHeight: 64,
     flexDirection: "row",
