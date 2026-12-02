@@ -154,6 +154,14 @@ export default function EditTransactionScreen() {
     );
   }, [categories, transaction]);
 
+  console.log(
+    availableCategories.map((category) => ({
+      name: category.name,
+      color: category.color,
+      icon: category.icon,
+    })),
+  );
+
   const selectedAccount = availableAccounts.find(
     (account) => account.id === accountId,
   );
@@ -201,15 +209,21 @@ export default function EditTransactionScreen() {
     (category) => ({
       id: category.id,
       label: category.name,
-      description: getCategoryDescription(category),
+      description: t(
+        category.isDefault
+          ? "transactions.add.defaultCategory"
+          : "transactions.add.customCategory",
+      ),
       leading: (
         <AppIcon
-          name={category.icon ?? "ellipsis"}
-          color={colors.primary}
-          size={40}
-          iconSize={20}
+          name={category.icon ?? "Tag"}
+          size={36}
+          iconSize={18}
+          color={category.color ?? colors.primary}
           background
-          backgroundColor={category.color ?? colors.primaryLight}
+          backgroundColor={
+            category.color ? `${category.color}20` : colors.primaryLight
+          }
         />
       ),
     }),
@@ -529,13 +543,15 @@ export default function EditTransactionScreen() {
                   }
                   leading={
                     <AppIcon
-                      name={selectedCategory?.icon ?? "ellipsis"}
-                      color={colors.primary}
+                      name={selectedCategory?.icon ?? "Tag"}
                       size={40}
                       iconSize={20}
+                      color={selectedCategory?.color ?? colors.primary}
                       background
                       backgroundColor={
-                        selectedCategory?.color ?? colors.primaryLight
+                        selectedCategory?.color
+                          ? `${selectedCategory?.color}20`
+                          : colors.primaryLight
                       }
                     />
                   }

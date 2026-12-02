@@ -306,21 +306,24 @@ export default function NewTransactionScreen() {
   );
 
   const categoryOptions: TransactionSheetOption[] = availableCategories.map(
-    ({ id, name, icon, isDefault }) => ({
-      id,
-      label: name,
+    (category) => ({
+      id: category.id,
+      label: category.name,
       description: t(
-        isDefault
+        category.isDefault
           ? "transactions.add.defaultCategory"
           : "transactions.add.customCategory",
       ),
       leading: (
         <AppIcon
-          name={icon ?? "ellipsis"}
-          color={colors.primary}
-          size={40}
-          iconSize={20}
-          shape="circle"
+          name={category.icon ?? "Tag"}
+          size={36}
+          iconSize={18}
+          color={category.color ?? colors.primary}
+          background
+          backgroundColor={
+            category.color ? `${category.color}20` : colors.primaryLight
+          }
         />
       ),
     }),
@@ -1066,11 +1069,16 @@ export default function NewTransactionScreen() {
                       }
                       leading={
                         <AppIcon
-                          name={selectedCategory?.icon ?? "ellipsis"}
-                          color={colors.primary}
+                          name={selectedCategory?.icon ?? "Tag"}
                           size={40}
                           iconSize={20}
-                          shape="circle"
+                          color={selectedCategory?.color ?? colors.primary}
+                          background
+                          backgroundColor={
+                            selectedCategory?.color
+                              ? `${selectedCategory?.color}20`
+                              : colors.primaryLight
+                          }
                         />
                       }
                       onPress={() => setCategoryModalVisible(true)}

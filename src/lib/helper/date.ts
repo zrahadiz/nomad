@@ -74,19 +74,39 @@ export function getPeriodRange(
   }
 }
 
+export function formatDisplayDate(value: string, language: string): string {
+  const locale = language.startsWith("id") ? "id-ID" : "en-GB";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+
+  if (!match) return value;
+
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+  );
+
+  return date.toLocaleDateString(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export function formatShortDate(
   value: string,
   locale: string = "en-GB",
 ): string {
   if (!isValidDate(value)) return value.trim();
 
-  return parseLocalDate(value).toLocaleDateString(locale, {
+  const date = parseLocalDate(value);
+
+  return date.toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year:
-      parseLocalDate(value).getFullYear() !== new Date().getFullYear()
-        ? "numeric"
-        : undefined,
+      date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
   });
 }
 

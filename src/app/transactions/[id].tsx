@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo } from "react";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -19,7 +19,6 @@ import {
   ArrowUpRight,
   Calendar,
   CreditCard,
-  Globe,
   Info,
   Pencil,
   RefreshCw,
@@ -28,20 +27,27 @@ import {
   Wallet,
 } from "lucide-react-native";
 
-import { SafeScreen } from "@/components/layout/safe-screen";
-import { AppIcon } from "@/components/ui/app-icon";
-
-import { getCountryByCode } from "@/constants/countries";
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 
 import { WorkspaceGate } from "@/components/feedback/workspace-gate";
+import { SafeScreen } from "@/components/layout/safe-screen";
+import {
+  DetailRow,
+  IconTile,
+} from "@/components/transactions/transaction-detail-row";
+import { AppIcon } from "@/components/ui/app-icon";
+
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
+import { TransferLeg } from "@/components/transactions/transaction-transfer-leg";
+import { TransactionWorkspaceAvatar } from "@/components/transactions/transaction-workspace-avatar";
+import { formatDisplayDate } from "@/lib/helper/date";
 import { feedback } from "@/lib/helper/feedback";
+
 export default function TransactionDetailsScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
@@ -464,7 +470,13 @@ export default function TransactionDetailsScreen() {
                 <DetailRow
                   leading={
                     account ? (
-                      <AccountAvatar account={account} />
+                      <AppIcon
+                        name={account.icon ?? "wallet"}
+                        color={account.color ?? colors.primary}
+                        size={40}
+                        iconSize={20}
+                        background
+                      />
                     ) : (
                       <IconTile>
                         <CreditCard size={18} color={colors.primary} />
@@ -484,9 +496,24 @@ export default function TransactionDetailsScreen() {
 
                     <DetailRow
                       leading={
-                        <IconTile>
-                          <Tag size={18} color={colors.primary} />
-                        </IconTile>
+                        category ? (
+                          <AppIcon
+                            name={category.icon ?? "Tag"}
+                            size={40}
+                            iconSize={18}
+                            color={category.color ?? colors.primary}
+                            background
+                            backgroundColor={
+                              category.color
+                                ? `${category.color}20`
+                                : colors.primaryLight
+                            }
+                          />
+                        ) : (
+                          <IconTile>
+                            <Tag size={18} color={colors.primary} />
+                          </IconTile>
+                        )
                       }
                       label={t("transactions.details.category")}
                       value={
@@ -502,7 +529,9 @@ export default function TransactionDetailsScreen() {
 
                 <DetailRow
                   leading={
-                    <WorkspaceAvatar countryCode={workspace?.country_code} />
+                    <TransactionWorkspaceAvatar
+                      countryCode={workspace?.country_code}
+                    />
                   }
                   label={t("transactions.details.workspace")}
                   value={
@@ -604,164 +633,9 @@ const typeTones = {
   income: { color: colors.success, background: colors.successLight },
   transfer: { color: colors.primary, background: colors.primaryLight },
 };
-
-// "2026-11-13" -> "Fri, 13 Nov 2026". Falls back to the raw value if it isn't a date.
-function formatDisplayDate(value: string, language: string): string {
-  const locale = language.startsWith("id") ? "id-ID" : "en-GB";
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-
-  if (!match) return value;
-
-  const date = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-  );
-
-  return date.toLocaleDateString(locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-/* -------------------------------------------------------------------------- */
-/* Presentational pieces                                                       */
-/* (same family as the Add Transaction screen: share them when you extract)    */
-/* -------------------------------------------------------------------------- */
-
-function IconTile({
-  children,
-  background = colors.primaryLight,
-}: {
-  children: ReactNode;
-  background?: string;
-}) {
-  return (
-    <View style={[styles.iconTile, { backgroundColor: background }]}>
-      {children}
-    </View>
-  );
-}
-
-function WorkspaceAvatar({ countryCode }: { countryCode?: string | null }) {
-  const flag = countryCode ? getCountryByCode(countryCode)?.flag : undefined;
-
-  return (
-    <IconTile background={colors.background}>
-      {flag ? (
-        <Text style={styles.flag}>{flag}</Text>
-      ) : (
-        <Globe size={18} color={colors.primary} />
-      )}
-    </IconTile>
-  );
-}
-
-function AccountAvatar({
-  account,
-}: {
-  account: { icon?: string | null; color?: string | null };
-}) {
-  return (
-    <AppIcon
-      name={account.icon ?? "wallet"}
-      color={account.color ?? colors.primary}
-      size={40}
-      iconSize={20}
-      background
-    />
-  );
-}
-
-function DetailRow({
-  leading,
-  label,
-  value,
-  muted = false,
-}: {
-  leading: ReactNode;
-  label: string;
-  value: string;
-  muted?: boolean;
-}) {
-  return (
-    <View style={styles.detailRow}>
-      {leading}
-
-      <View style={styles.flex}>
-        <Text style={styles.detailLabel}>{label}</Text>
-
-        <Text style={[styles.detailValue, muted && styles.detailValueMuted]}>
-          {value}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function TransferLeg({
-  label,
-  account,
-  accountFallback,
-  workspace,
-  workspaceFallback,
-  amount,
-  amountColor,
-}: {
-  label: string;
-  account?: { name: string; icon?: string | null; color?: string | null };
-  accountFallback: string;
-  workspace?: { name: string; country_code?: string | null };
-  workspaceFallback: string;
-  amount: string;
-  amountColor: string;
-}) {
-  const flag = workspace?.country_code
-    ? getCountryByCode(workspace.country_code)?.flag
-    : undefined;
-
-  return (
-    <View style={styles.legRow}>
-      {account ? (
-        <AccountAvatar account={account} />
-      ) : (
-        <IconTile>
-          <Wallet size={20} color={colors.primary} />
-        </IconTile>
-      )}
-
-      <View style={styles.flex}>
-        <Text style={styles.eyebrow}>{label}</Text>
-
-        <Text
-          style={[styles.legName, !account && styles.detailValueMuted]}
-          numberOfLines={1}
-        >
-          {account?.name ?? accountFallback}
-        </Text>
-
-        <Text style={styles.legHint} numberOfLines={1}>
-          {flag ? `${flag} ` : ""}
-          {workspace?.name ?? workspaceFallback}
-        </Text>
-      </View>
-
-      <Text
-        style={[styles.legAmount, { color: amountColor }]}
-        numberOfLines={1}
-      >
-        {amount}
-      </Text>
-    </View>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /* Styles                                                                      */
 /* -------------------------------------------------------------------------- */
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -880,78 +754,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
 
-  /* Detail rows */
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-
-  iconTile: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
   flag: {
     fontSize: 20,
-  },
-
-  detailLabel: {
-    color: colors.textSecondary,
-    fontSize: typography.size.caption,
-  },
-
-  detailValue: {
-    color: colors.text,
-    fontSize: typography.size.md,
-    fontFamily: fonts.body.medium,
-    marginTop: 2,
-  },
-
-  detailValueMuted: {
-    color: colors.textSecondary,
-    fontFamily: fonts.body.regular,
-  },
-
-  /* Transfer legs */
-  legRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-
-  eyebrow: {
-    color: colors.textSecondary,
-    fontSize: typography.size.xs,
-    fontFamily: fonts.body.medium,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-  },
-
-  legName: {
-    color: colors.text,
-    fontSize: typography.size.md,
-    fontFamily: fonts.body.semibold,
-    marginTop: 2,
-  },
-
-  legHint: {
-    color: colors.textSecondary,
-    fontSize: typography.size.caption,
-    marginTop: 2,
-  },
-
-  legAmount: {
-    flexShrink: 0,
-    fontSize: typography.size.md,
-    fontFamily: fonts.body.bold,
   },
 
   connector: {

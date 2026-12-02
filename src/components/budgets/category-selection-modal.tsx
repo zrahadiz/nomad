@@ -49,12 +49,14 @@ export function CategorySelectionModal({
           >
             <View style={styles.categoryInfo}>
               <AppIcon
-                name={category.icon ?? "ellipsis"}
+                name={category?.icon ?? "Tag"}
                 size={36}
                 iconSize={18}
-                color={colors.primary}
+                color={category?.color ?? colors.primary}
                 background
-                backgroundColor={category.color ?? colors.primaryLight}
+                backgroundColor={
+                  category?.color ? `${category.color}20` : colors.primaryLight
+                }
               />
               <Text style={styles.categoryOptionName}>{category.name}</Text>
             </View>
