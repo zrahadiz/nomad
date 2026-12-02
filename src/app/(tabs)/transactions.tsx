@@ -48,7 +48,7 @@ import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type {
   PeriodFilter,
   SortFilter,

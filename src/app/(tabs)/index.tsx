@@ -12,7 +12,6 @@ import {
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
-  Alert,
   Animated,
   Image,
   Pressable,
@@ -23,7 +22,7 @@ import {
   View,
 } from "react-native";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import SectionHeading from "@/components/home/section-heading";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { TransactionList } from "@/components/transactions/transaction-list";
@@ -62,6 +61,7 @@ import { useFinanceStore } from "@/stores/use-finance-store";
 import { useProfileStore } from "@/stores/use-profile-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
+import { feedback } from "@/lib/helper/feedback";
 export default function HomeScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -243,7 +243,7 @@ export default function HomeScreen() {
   };
 
   function handleDeleteWorkspace(id: string, name: string) {
-    Alert.alert(
+    feedback.alert(
       t("home.alerts.deleteWorkspaceTitle"),
       t("home.alerts.deleteWorkspaceMessage", { name }),
       [
@@ -260,7 +260,7 @@ export default function HomeScreen() {
             } catch (error) {
               console.error("Failed to delete workspace:", error);
 
-              Alert.alert(
+              feedback.alert(
                 t("home.alerts.deleteFailedTitle"),
                 t("home.alerts.deleteFailedMessage"),
               );

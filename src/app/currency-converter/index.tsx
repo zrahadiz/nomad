@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+
+import { useRouter } from "expo-router";
 
 import {
+  AlertTriangle,
   ArrowDown,
   Check,
   ChevronDown,
@@ -10,13 +13,13 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
@@ -25,9 +28,19 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 import { countries } from "@/constants/countries";
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
+
+import {
+  formatExchangeRateInput,
+  normalizeExchangeRateInput,
+} from "@/lib/finance/amount-input";
+import { feedback } from "@/lib/helper/feedback";
+
+type FieldAnchor = "currency" | "rate";
 
 const HOW_IT_WORKS = [
   "howItWorks.points.originalAmounts",
@@ -39,9 +52,35 @@ const HOW_IT_WORKS = [
 export default function CurrencyConverterScreen() {
   const { t, i18n } = useTranslation();
 
+  const router = useRouter();
+
   const [targetCurrencyCode, setTargetCurrencyCode] = useState("");
   const [exchangeRate, setExchangeRate] = useState("");
   const [currencyPickerVisible, setCurrencyPickerVisible] = useState(false);
+
+  // Inline validation: one message per field, shown under that field.
+  const [errors, setErrors] = useState<Partial<Record<FieldAnchor, string>>>(
+    {},
+  );
+  const scrollRef = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
+  const fieldY = useRef<Partial<Record<FieldAnchor, number>>>({});
+
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
+
+  const clearError = (field: FieldAnchor) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const trackAnchor = (anchor: FieldAnchor) => (event: LayoutChangeEvent) => {
+    fieldY.current[anchor] = event.nativeEvent.layout.y;
+  };
 
   const activeWorkspace = useWorkspaceStore((state) =>
     state.workspaces.find(
@@ -104,28 +143,42 @@ export default function CurrencyConverterScreen() {
 
   const handleSave = async () => {
     if (!activeWorkspace) {
-      Alert.alert(
+      feedback.alert(
         t("currency.alerts.noWorkspace.title"),
         t("currency.alerts.noWorkspace.message"),
       );
       return;
     }
 
-    if (!targetCurrencyCode) {
-      Alert.alert(
-        t("currency.alerts.selectCurrency.title"),
-        t("currency.alerts.selectCurrency.message"),
-      );
-      return;
-    }
-
     const rate = Number(exchangeRate.trim());
 
+    const nextErrors: Partial<Record<FieldAnchor, string>> = {};
+
+    if (!targetCurrencyCode) {
+      nextErrors.currency = t("currency.alerts.selectCurrency.message");
+    }
+
     if (!exchangeRate.trim() || !Number.isFinite(rate) || rate <= 0) {
-      Alert.alert(
-        t("currency.alerts.invalidRate.title"),
-        t("currency.alerts.invalidRate.message"),
-      );
+      nextErrors.rate = t("currency.alerts.invalidRate.message");
+    }
+
+    setErrors(nextErrors);
+
+    const firstError: FieldAnchor | undefined = nextErrors.currency
+      ? "currency"
+      : nextErrors.rate
+        ? "rate"
+        : undefined;
+
+    if (firstError) {
+      const y = fieldY.current[firstError];
+
+      if (y !== undefined) {
+        scrollRef.current?.scrollTo({
+          y: Math.max(0, y - spacing.lg),
+          animated: true,
+        });
+      }
       return;
     }
 
@@ -137,14 +190,17 @@ export default function CurrencyConverterScreen() {
         rateSource: "manual",
       });
 
-      Alert.alert(
-        t("currency.alerts.saveSuccess.title"),
-        t("currency.alerts.saveSuccess.message"),
-      );
+      feedback.toast(t("currency.alerts.saveSuccess.title"), {
+        tone: "success",
+      });
+
+      router.push("/(tabs)");
     } catch (saveError) {
-      Alert.alert(
+      feedback.alert(
         t("currency.alerts.saveFailed.title"),
         saveError instanceof Error ? saveError.message : t("common.tryAgain"),
+        undefined,
+        { tone: "error" },
       );
     }
   };
@@ -152,7 +208,7 @@ export default function CurrencyConverterScreen() {
   const handleDisable = () => {
     if (!activeWorkspace || !activeConverter) return;
 
-    Alert.alert(
+    feedback.alert(
       t("currency.alerts.disableConfirm.title"),
       t("currency.alerts.disableConfirm.message"),
       [
@@ -166,16 +222,19 @@ export default function CurrencyConverterScreen() {
               setTargetCurrencyCode("");
               setExchangeRate("");
 
-              Alert.alert(
-                t("currency.alerts.disableSuccess.title"),
-                t("currency.alerts.disableSuccess.message"),
-              );
+              setErrors({});
+
+              feedback.toast(t("currency.alerts.disableSuccess.title"), {
+                tone: "success",
+              });
             } catch (deleteError) {
-              Alert.alert(
+              feedback.alert(
                 t("currency.alerts.disableFailed.title"),
                 deleteError instanceof Error
                   ? deleteError.message
                   : t("common.tryAgain"),
+                undefined,
+                { tone: "error" },
               );
             }
           },
@@ -206,6 +265,8 @@ export default function CurrencyConverterScreen() {
   useEffect(() => {
     if (loadedWorkspaceId !== activeWorkspace?.id) return;
 
+    setErrors({});
+
     if (activeConverter) {
       setTargetCurrencyCode(activeConverter.targetCurrencyCode);
       setExchangeRate(String(activeConverter.exchangeRate));
@@ -226,6 +287,7 @@ export default function CurrencyConverterScreen() {
       <WorkspaceGate>
         <View style={styles.screen}>
           <KeyboardAwareScrollView
+            ref={scrollRef}
             style={styles.flex}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
@@ -257,7 +319,7 @@ export default function CurrencyConverterScreen() {
 
                 {isLoadingState ? (
                   <View style={[styles.stateCard, styles.stateCardCenter]}>
-                    <ActivityIndicator color={colors.primary} />
+                    <ActivityIndicator color={accent.accent} />
                     <Text style={styles.description}>
                       {t("currency.loading")}
                     </Text>
@@ -273,8 +335,10 @@ export default function CurrencyConverterScreen() {
                       accessibilityRole="button"
                       style={styles.retryButton}
                     >
-                      <RefreshCw size={16} color={colors.primary} />
-                      <Text style={styles.retryText}>
+                      <RefreshCw size={16} color={accent.accent} />
+                      <Text
+                        style={[styles.retryText, { color: accent.accent }]}
+                      >
                         {t("common.tryAgain")}
                       </Text>
                     </Pressable>
@@ -323,8 +387,18 @@ export default function CurrencyConverterScreen() {
                         {t("currency.primaryCurrency")}
                       </Text>
                       <View style={styles.currencyField}>
-                        <View style={styles.codeChip}>
-                          <Text style={styles.codeChipText}>
+                        <View
+                          style={[
+                            styles.codeChip,
+                            { backgroundColor: accent.accentLight },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.codeChipText,
+                              { color: accent.accentDark },
+                            ]}
+                          >
                             {activeWorkspace.currency_code}
                           </Text>
                         </View>
@@ -345,9 +419,13 @@ export default function CurrencyConverterScreen() {
                         {t("currency.secondaryCurrency")}
                       </Text>
                       <Pressable
+                        onLayout={trackAnchor("currency")}
                         style={[
                           styles.currencySelector,
-                          currencyPickerVisible && styles.currencySelectorOpen,
+                          errors.currency && styles.inputError,
+                          currencyPickerVisible && {
+                            borderColor: accent.accent,
+                          },
                         ]}
                         onPress={() =>
                           setCurrencyPickerVisible((value) => !value)
@@ -378,6 +456,7 @@ export default function CurrencyConverterScreen() {
                           }
                         />
                       </Pressable>
+                      <FieldError message={errors.currency} />
 
                       {currencyPickerVisible && (
                         <View style={styles.currencyList}>
@@ -395,11 +474,14 @@ export default function CurrencyConverterScreen() {
                                   key={currency.code}
                                   style={[
                                     styles.currencyOption,
-                                    selected && styles.currencyOptionSelected,
+                                    selected && {
+                                      backgroundColor: accent.accentLight,
+                                    },
                                   ]}
                                   onPress={() => {
                                     setTargetCurrencyCode(currency.code);
                                     setCurrencyPickerVisible(false);
+                                    clearError("currency");
                                   }}
                                 >
                                   <View style={styles.currencyOptionInfo}>
@@ -411,7 +493,7 @@ export default function CurrencyConverterScreen() {
                                     </Text>
                                   </View>
                                   {selected && (
-                                    <Check size={18} color={colors.primary} />
+                                    <Check size={18} color={accent.accent} />
                                   )}
                                 </Pressable>
                               );
@@ -422,7 +504,7 @@ export default function CurrencyConverterScreen() {
                     </View>
 
                     {/* 2. Exchange rate */}
-                    <View style={styles.card}>
+                    <View style={styles.card} onLayout={trackAnchor("rate")}>
                       <Text style={styles.cardTitle}>
                         {t("currency.exchangeRate.title")}
                       </Text>
@@ -430,27 +512,56 @@ export default function CurrencyConverterScreen() {
                         {t("currency.exchangeRate.description")}
                       </Text>
 
-                      <View style={styles.rateInputRow}>
+                      <View
+                        style={[
+                          styles.rateInputRow,
+                          errors.rate && styles.inputError,
+                        ]}
+                      >
                         <Text style={styles.ratePrefix}>
                           1 {activeWorkspace.currency_code} =
                         </Text>
                         <TextInput
-                          value={exchangeRate}
-                          onChangeText={setExchangeRate}
-                          placeholder="0.00"
-                          placeholderTextColor={colors.textSecondary}
+                          value={formatExchangeRateInput(
+                            exchangeRate,
+                            targetCurrencyCode,
+                          )}
+                          onChangeText={(value) => {
+                            const normalized = normalizeExchangeRateInput(
+                              value,
+                              targetCurrencyCode,
+                            );
+
+                            if (normalized === null) return;
+
+                            setExchangeRate(normalized);
+                            clearError("rate");
+                          }}
+                          placeholder="0"
                           keyboardType="decimal-pad"
                           style={styles.rateInput}
                           editable={!saving}
                         />
                         {targetCurrencyCode ? (
-                          <View style={styles.codeChip}>
-                            <Text style={styles.codeChipText}>
+                          <View
+                            style={[
+                              styles.codeChip,
+                              { backgroundColor: accent.accentLight },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.codeChipText,
+                                { color: accent.accentDark },
+                              ]}
+                            >
                               {targetCurrencyCode}
                             </Text>
                           </View>
                         ) : null}
                       </View>
+
+                      <FieldError message={errors.rate} />
 
                       {!targetCurrencyCode && (
                         <Text style={styles.rateTarget}>
@@ -458,8 +569,13 @@ export default function CurrencyConverterScreen() {
                         </Text>
                       )}
 
-                      <View style={styles.manualNotice}>
-                        <Info size={16} color={colors.primary} />
+                      <View
+                        style={[
+                          styles.manualNotice,
+                          { backgroundColor: accent.accentLight },
+                        ]}
+                      >
+                        <Info size={16} color={accent.accent} />
 
                         <View style={styles.manualNoticeBody}>
                           <Text style={styles.manualNoticeTitle}>
@@ -480,8 +596,15 @@ export default function CurrencyConverterScreen() {
                     </View>
 
                     {/* 3. Explanation */}
-                    <View style={styles.infoCard}>
-                      <Text style={styles.infoTitle}>
+                    <View
+                      style={[
+                        styles.infoCard,
+                        { backgroundColor: accent.accentLight },
+                      ]}
+                    >
+                      <Text
+                        style={[styles.infoTitle, { color: accent.accentDark }]}
+                      >
                         {t("currency.howItWorks.title")}
                       </Text>
 
@@ -490,8 +613,21 @@ export default function CurrencyConverterScreen() {
                           key={t(`currency.${point}`)}
                           style={styles.infoRow}
                         >
-                          <Text style={styles.infoText}>•</Text>
-                          <Text style={[styles.infoText, styles.infoTextFlex]}>
+                          <Text
+                            style={[
+                              styles.infoText,
+                              { color: accent.accentDark },
+                            ]}
+                          >
+                            •
+                          </Text>
+                          <Text
+                            style={[
+                              styles.infoText,
+                              styles.infoTextFlex,
+                              { color: accent.accentDark },
+                            ]}
+                          >
                             {t(`currency.${point}`)}
                           </Text>
                         </View>
@@ -528,7 +664,11 @@ export default function CurrencyConverterScreen() {
                 onPress={handleSave}
                 style={({ pressed }) => [
                   styles.saveButton,
-                  pressed && styles.saveButtonPressed,
+                  {
+                    backgroundColor: pressed
+                      ? accent.accentDark
+                      : accent.accent,
+                  },
                   (saving || loading) && styles.disabledButton,
                 ]}
                 disabled={saving || loading}
@@ -553,6 +693,21 @@ export default function CurrencyConverterScreen() {
         </View>
       </WorkspaceGate>
     </SafeScreen>
+  );
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
+    </View>
   );
 }
 
@@ -740,8 +895,22 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
 
-  currencySelectorOpen: {
-    borderColor: colors.primary,
+  inputError: {
+    borderColor: colors.danger,
+  },
+
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+
+  fieldErrorText: {
+    flex: 1,
+    color: colors.danger,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    lineHeight: 18,
   },
 
   chevronOpen: {
@@ -938,10 +1107,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.primary,
     borderRadius: radius.md,
-  },
-
-  saveButtonPressed: {
-    backgroundColor: colors.primaryDark,
   },
 
   disabledButton: {

@@ -10,7 +10,6 @@ import {
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,7 +17,7 @@ import {
   View,
 } from "react-native";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
@@ -33,6 +32,7 @@ import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
 import type { financialAccount } from "@/types/finances";
 
+import { feedback } from "@/lib/helper/feedback";
 export default function AccountsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -88,7 +88,7 @@ export default function AccountsScreen() {
     formatMoney(amountMinor, currency);
 
   const handleDeleteAccount = (account: financialAccount) => {
-    Alert.alert(
+    feedback.alert(
       t("accounts.list.deleteConfirmTitle"),
       t("accounts.list.deleteConfirmMessage", { name: account.name }),
       [
@@ -101,7 +101,7 @@ export default function AccountsScreen() {
               await removeAccount(account.id);
             } catch (error) {
               console.error(t("accounts.list.deleteErrorLog"), error);
-              Alert.alert(
+              feedback.alert(
                 t("accounts.list.deleteFailedTitle"),
                 error instanceof Error
                   ? error.message

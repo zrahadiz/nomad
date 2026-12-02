@@ -7,7 +7,6 @@ import { ChevronRight, Globe, LogOut } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -29,6 +28,7 @@ import { useProfileStore } from "@/stores/use-profile-store";
 
 import { signOut } from "@/services/auth-service";
 
+import { feedback } from "@/lib/helper/feedback";
 export default function SettingsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -59,7 +59,7 @@ export default function SettingsScreen() {
       setSigningOut(true);
       await signOut();
     } catch (error) {
-      Alert.alert(
+      feedback.alert(
         t("settings.profile.signOutFailed"),
         error instanceof Error ? error.message : t("common.tryAgain"),
       );

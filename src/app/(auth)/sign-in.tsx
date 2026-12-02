@@ -6,7 +6,6 @@ import { Eye, EyeOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -21,6 +20,7 @@ import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { signIn, signInWithGoogle } from "@/services/auth-service";
 
+import { feedback } from "@/lib/helper/feedback";
 export default function SignInScreen() {
   const { t } = useTranslation();
 
@@ -33,7 +33,7 @@ export default function SignInScreen() {
 
   async function handleSignIn() {
     if (!email.trim() || !password) {
-      Alert.alert(
+      feedback.alert(
         t("auth.signIn.alerts.missingInformationTitle"),
         t("auth.signIn.alerts.missingInformationMessage"),
       );
@@ -44,7 +44,7 @@ export default function SignInScreen() {
       setLoading(true);
       await signIn(email, password);
     } catch (error) {
-      Alert.alert(
+      feedback.alert(
         t("auth.signIn.alerts.signInFailedTitle"),
         error instanceof Error
           ? error.message
@@ -60,7 +60,7 @@ export default function SignInScreen() {
       setLoading(true);
       await signInWithGoogle();
     } catch (error) {
-      Alert.alert(
+      feedback.alert(
         t("auth.signIn.alerts.googleSignInFailedTitle"),
         error instanceof Error
           ? error.message

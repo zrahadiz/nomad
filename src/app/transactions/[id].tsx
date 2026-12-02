@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -37,11 +36,12 @@ import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
+import { feedback } from "@/lib/helper/feedback";
 export default function TransactionDetailsScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
@@ -175,7 +175,7 @@ export default function TransactionDetailsScreen() {
       ? t("transactions.details.deleteTransferConfirm.message")
       : t("transactions.details.deleteTransactionConfirm.message");
 
-    Alert.alert(title, message, [
+    feedback.alert(title, message, [
       {
         text: t("common.cancel"),
         style: "cancel",
@@ -191,7 +191,7 @@ export default function TransactionDetailsScreen() {
           } catch (error) {
             console.error("Failed to delete transaction:", error);
 
-            Alert.alert(
+            feedback.alert(
               t("transactions.details.errors.deleteFailed"),
               error instanceof Error
                 ? error.message

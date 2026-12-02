@@ -5,7 +5,6 @@ import { Info, Plus } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -37,9 +36,10 @@ import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type { accountType } from "@/types/finances";
 
+import { feedback } from "@/lib/helper/feedback";
 export default function NewAccountScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -95,7 +95,7 @@ export default function NewAccountScreen() {
 
   const handleSave = async () => {
     if (!workspace) {
-      Alert.alert(
+      feedback.alert(
         t("accounts.create.alerts.noWorkspaceTitle"),
         t("accounts.create.alerts.noWorkspaceMessage"),
       );
@@ -103,7 +103,7 @@ export default function NewAccountScreen() {
     }
 
     if (!trimmedName) {
-      Alert.alert(
+      feedback.alert(
         t("accounts.create.alerts.nameRequiredTitle"),
         t("accounts.create.alerts.nameRequiredMessage"),
       );
@@ -111,7 +111,7 @@ export default function NewAccountScreen() {
     }
 
     if (parsedBalance === null) {
-      Alert.alert(
+      feedback.alert(
         t("accounts.create.alerts.invalidBalanceTitle"),
         t("accounts.create.alerts.invalidBalanceMessage", {
           decimalDigits,
@@ -133,7 +133,7 @@ export default function NewAccountScreen() {
         color,
       });
 
-      Alert.alert(
+      feedback.alert(
         t("accounts.create.alerts.successTitle"),
         t("accounts.create.alerts.successMessage"),
         [
@@ -146,7 +146,7 @@ export default function NewAccountScreen() {
     } catch (error) {
       console.error("Failed to create account:", error);
 
-      Alert.alert(
+      feedback.alert(
         t("accounts.create.alerts.failureTitle"),
         error instanceof Error
           ? error.message

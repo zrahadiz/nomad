@@ -5,7 +5,6 @@ import { useRouter } from "expo-router";
 
 import { useTranslation } from "react-i18next";
 import {
-  Alert,
   Image,
   Pressable,
   StyleSheet,
@@ -26,6 +25,7 @@ import {
   uploadAvatar,
 } from "@/services/profile-service";
 
+import { feedback } from "@/lib/helper/feedback";
 export default function ProfileScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -48,7 +48,7 @@ export default function ProfileScreen() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        Alert.alert(
+        feedback.alert(
           t("settings.profile.permissionRequired"),
           t("settings.profile.photoPermissionMessage"),
         );
@@ -66,7 +66,7 @@ export default function ProfileScreen() {
         setSelectedImage(result.assets[0]);
       }
     } catch (error) {
-      Alert.alert(
+      feedback.alert(
         t("settings.profile.photoError"),
         error instanceof Error ? error.message : t("common.tryAgain"),
       );
@@ -77,7 +77,7 @@ export default function ProfileScreen() {
     const trimmedName = fullName.trim();
 
     if (!trimmedName) {
-      Alert.alert(
+      feedback.alert(
         t("settings.profile.invalidName"),
         t("settings.profile.nameRequired"),
       );
@@ -123,7 +123,7 @@ export default function ProfileScreen() {
         }
       }
 
-      Alert.alert(
+      feedback.alert(
         t("settings.profile.success"),
         t("settings.profile.updateSuccess"),
         [
@@ -143,7 +143,7 @@ export default function ProfileScreen() {
         }
       }
 
-      Alert.alert(
+      feedback.alert(
         t("settings.profile.updateFailed"),
         error instanceof Error ? error.message : t("common.tryAgain"),
       );

@@ -15,6 +15,7 @@ import { useBrandFonts } from "@/hooks/use-brand-fonts";
 import { useAuthStore } from "@/stores/use-auth-store";
 
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { FeedbackProvider } from "@/components/feedback/feedback-provider";
 
 // Keep the native splash visible until the brand fonts are loaded.
 SplashScreen.preventAutoHideAsync();
@@ -201,7 +202,10 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <KeyboardProvider>
         <AuthProvider>
-          <RootNavigator />
+          {/* Branded alerts and toasts render above every screen */}
+          <FeedbackProvider>
+            <RootNavigator />
+          </FeedbackProvider>
         </AuthProvider>
       </KeyboardProvider>
     </SafeAreaProvider>

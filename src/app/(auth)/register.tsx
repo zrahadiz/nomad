@@ -2,11 +2,10 @@ import { useRef, useState, type ComponentRef, type RefObject } from "react";
 
 import { Link, router } from "expo-router";
 
-import { Eye, EyeOff } from "lucide-react-native";
+import { AlertTriangle, Eye, EyeOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -21,7 +20,11 @@ import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { register, signInWithGoogle } from "@/services/auth-service";
 
+import { feedback } from "@/lib/helper/feedback";
+
 type textInputRef = ComponentRef<typeof TextInput>;
+
+type FieldKey = "fullname" | "email" | "password" | "confirmPassword";
 
 export default function RegisterScreen() {
   const { t } = useTranslation();
@@ -33,32 +36,65 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Inline validation: one message per field, shown under that field.
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+
+  const fullnameRef = useRef<textInputRef>(null);
   const emailRef = useRef<textInputRef>(null);
   const passwordRef = useRef<textInputRef>(null);
   const confirmPasswordRef = useRef<textInputRef>(null);
 
+  const clearError = (field: FieldKey) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
   async function handleRegister() {
-    if (!fullname || !email.trim() || !password || !confirmPassword) {
-      Alert.alert(
-        t("auth.register.alerts.missingInformationTitle"),
-        t("auth.register.alerts.missingInformationMessage"),
-      );
-      return;
+    if (loading) return;
+
+    const missing = t("auth.register.alerts.missingInformationMessage");
+
+    const nextErrors: Partial<Record<FieldKey, string>> = {};
+
+    if (!fullname.trim()) nextErrors.fullname = missing;
+    if (!email.trim()) nextErrors.email = missing;
+
+    if (!password) {
+      nextErrors.password = missing;
+    } else if (password.length < 8) {
+      nextErrors.password = t("auth.register.alerts.weakPasswordMessage");
     }
 
-    if (password.length < 8) {
-      Alert.alert(
-        t("auth.register.alerts.weakPasswordTitle"),
-        t("auth.register.alerts.weakPasswordMessage"),
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = missing;
+    } else if (password !== confirmPassword) {
+      nextErrors.confirmPassword = t(
+        "auth.register.alerts.passwordMismatchMessage",
       );
-      return;
     }
 
-    if (password !== confirmPassword) {
-      Alert.alert(
-        t("auth.register.alerts.passwordMismatchTitle"),
-        t("auth.register.alerts.passwordMismatchMessage"),
-      );
+    setErrors(nextErrors);
+
+    // Focus the first field with an error (the keyboard-aware scroll view
+    // brings the focused input into view).
+    const firstInvalid = (
+      ["fullname", "email", "password", "confirmPassword"] as FieldKey[]
+    ).find((field) => nextErrors[field]);
+
+    if (firstInvalid) {
+      const refs = {
+        fullname: fullnameRef,
+        email: emailRef,
+        password: passwordRef,
+        confirmPassword: confirmPasswordRef,
+      };
+
+      refs[firstInvalid].current?.focus();
       return;
     }
 
@@ -68,7 +104,7 @@ export default function RegisterScreen() {
       const { session } = await register(email, password, fullname);
 
       if (!session) {
-        Alert.alert(
+        feedback.alert(
           t("auth.register.alerts.checkEmailTitle"),
           t("auth.register.alerts.checkEmailMessage"),
           [
@@ -77,16 +113,19 @@ export default function RegisterScreen() {
               onPress: () => router.replace("/sign-in"),
             },
           ],
+          { tone: "info", cancelable: false },
         );
       }
       // If a session exists, the auth provider automatically
       // updates the protected navigator.
     } catch (error) {
-      Alert.alert(
+      feedback.alert(
         t("auth.register.alerts.registrationFailedTitle"),
         error instanceof Error
           ? error.message
           : t("auth.register.alerts.tryAgain"),
+        undefined,
+        { tone: "error" },
       );
     } finally {
       setLoading(false);
@@ -99,11 +138,13 @@ export default function RegisterScreen() {
 
       await signInWithGoogle();
     } catch (error) {
-      Alert.alert(
+      feedback.alert(
         t("auth.register.alerts.googleRegistrationFailedTitle"),
         error instanceof Error
           ? error.message
           : t("auth.register.alerts.tryAgain"),
+        undefined,
+        { tone: "error" },
       );
     } finally {
       setLoading(false);
@@ -139,11 +180,15 @@ export default function RegisterScreen() {
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t("auth.register.fullName")}</Text>
           <TextInput
-            style={styles.input}
+            ref={fullnameRef}
+            style={[styles.input, errors.fullname && styles.inputError]}
             placeholder={t("auth.register.fullNamePlaceholder")}
             placeholderTextColor={colors.textSecondary}
             value={fullname}
-            onChangeText={setFullname}
+            onChangeText={(value) => {
+              setFullname(value);
+              clearError("fullname");
+            }}
             autoCapitalize="words"
             autoComplete="name"
             textContentType="name"
@@ -152,17 +197,21 @@ export default function RegisterScreen() {
             editable={!loading}
             accessibilityLabel={t("auth.register.fullName")}
           />
+          <FieldError message={errors.fullname} />
         </View>
 
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>{t("auth.register.emailAddress")}</Text>
           <TextInput
             ref={emailRef}
-            style={styles.input}
+            style={[styles.input, errors.email && styles.inputError]}
             placeholder={t("auth.register.emailPlaceholder")}
             placeholderTextColor={colors.textSecondary}
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value) => {
+              setEmail(value);
+              clearError("email");
+            }}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
@@ -173,6 +222,7 @@ export default function RegisterScreen() {
             editable={!loading}
             accessibilityLabel={t("auth.register.emailAddress")}
           />
+          <FieldError message={errors.email} />
         </View>
 
         <View style={styles.fieldGroup}>
@@ -181,7 +231,11 @@ export default function RegisterScreen() {
             inputRef={passwordRef}
             placeholder={t("auth.register.passwordPlaceholder")}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(value) => {
+              setPassword(value);
+              clearError("password");
+            }}
+            error={!!errors.password}
             show={showPassword}
             onToggleShow={() => setShowPassword((value) => !value)}
             autoComplete="new-password"
@@ -192,6 +246,7 @@ export default function RegisterScreen() {
             hidePasswordLabel={t("auth.register.hidePasswords")}
             showPasswordLabel={t("auth.register.showPasswords")}
           />
+          <FieldError message={errors.password} />
           <Text style={styles.helperText}>
             {t("auth.register.passwordHelper")}
           </Text>
@@ -203,7 +258,11 @@ export default function RegisterScreen() {
             inputRef={confirmPasswordRef}
             placeholder={t("auth.register.confirmPasswordPlaceholder")}
             value={confirmPassword}
-            onChangeText={setConfirmPassword}
+            onChangeText={(value) => {
+              setConfirmPassword(value);
+              clearError("confirmPassword");
+            }}
+            error={!!errors.confirmPassword}
             show={showPassword}
             onToggleShow={() => setShowPassword((value) => !value)}
             returnKeyType="done"
@@ -213,6 +272,7 @@ export default function RegisterScreen() {
             hidePasswordLabel={t("auth.register.hidePasswords")}
             showPasswordLabel={t("auth.register.showPasswords")}
           />
+          <FieldError message={errors.confirmPassword} />
         </View>
 
         {/* Actions */}
@@ -259,6 +319,22 @@ export default function RegisterScreen() {
 }
 
 /* -------------------------------------------------------------------------- */
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* Password field with a show / hide toggle                                    */
 /* -------------------------------------------------------------------------- */
 
@@ -267,6 +343,7 @@ function PasswordField({
   placeholder,
   value,
   onChangeText,
+  error,
   show,
   onToggleShow,
   autoComplete,
@@ -281,6 +358,7 @@ function PasswordField({
   placeholder: string;
   value: string;
   onChangeText: (value: string) => void;
+  error?: boolean;
   show: boolean;
   onToggleShow: () => void;
   autoComplete?: "new-password";
@@ -292,7 +370,7 @@ function PasswordField({
   showPasswordLabel: string;
 }) {
   return (
-    <View style={styles.passwordField}>
+    <View style={[styles.passwordField, error && styles.inputError]}>
       <TextInput
         ref={inputRef}
         style={styles.passwordInput}
@@ -426,6 +504,24 @@ const styles = StyleSheet.create({
     height: 52,
     fontSize: typography.size.md,
     color: colors.text,
+  },
+
+  inputError: {
+    borderColor: colors.danger,
+  },
+
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+
+  fieldErrorText: {
+    flex: 1,
+    color: colors.danger,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    lineHeight: 18,
   },
 
   passwordField: {

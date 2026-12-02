@@ -5,7 +5,6 @@ import { Check, Info, Wallet } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -36,9 +35,10 @@ import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 
 import { useFinanceStore } from "@/stores/use-finance-store";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type { accountType, updateAccountInput } from "@/types/finances";
 
+import { feedback } from "@/lib/helper/feedback";
 const accountTypeOptions: { label: string; value: accountType }[] = [
   { label: "Cash", value: "cash" },
   { label: "Bank", value: "bank" },
@@ -117,7 +117,7 @@ export default function EditAccountScreen() {
     const trimmedName = name.trim();
 
     if (!account) {
-      Alert.alert(
+      feedback.alert(
         t("accounts.edit.alerts.notFoundTitle"),
         t("accounts.edit.alerts.notFoundMessage"),
       );
@@ -125,7 +125,7 @@ export default function EditAccountScreen() {
     }
 
     if (!trimmedName) {
-      Alert.alert(
+      feedback.alert(
         t("accounts.edit.alerts.nameRequiredTitle"),
         t("accounts.edit.alerts.nameRequiredMessage"),
       );
@@ -133,7 +133,7 @@ export default function EditAccountScreen() {
     }
 
     if (!transactionsReady || !initialized) {
-      Alert.alert(
+      feedback.alert(
         t("accounts.edit.alerts.transactionsNotReadyTitle"),
         t("accounts.edit.alerts.transactionsNotReadyMessage"),
       );
@@ -141,7 +141,7 @@ export default function EditAccountScreen() {
     }
 
     if (parsedBalance === null) {
-      Alert.alert(
+      feedback.alert(
         t("accounts.edit.alerts.invalidBalanceTitle"),
         t("accounts.edit.alerts.invalidBalanceMessage"),
       );
@@ -161,7 +161,7 @@ export default function EditAccountScreen() {
       await editAccount(account.id, updates);
       await adjustAccountBalance(account.id, parsedBalance);
 
-      Alert.alert(
+      feedback.alert(
         t("accounts.edit.alerts.updatedTitle"),
         t("accounts.edit.alerts.updatedMessage"),
         [{ text: t("common.done"), onPress: () => router.back() }],
@@ -169,7 +169,7 @@ export default function EditAccountScreen() {
     } catch (error) {
       console.error("Failed to update account:", error);
 
-      Alert.alert(
+      feedback.alert(
         t("accounts.edit.alerts.updateFailedTitle"),
         error instanceof Error
           ? error.message

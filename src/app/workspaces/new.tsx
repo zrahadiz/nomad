@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 
 import { useRouter } from "expo-router";
-import { Check, Search } from "lucide-react-native";
+import { AlertTriangle, Check, Search } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -11,15 +11,22 @@ import {
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { countries, type Country } from "@/constants/countries";
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+
+import { feedback } from "@/lib/helper/feedback";
+
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
 import { SafeScreen } from "@/components/layout/safe-screen";
+
+type FieldAnchor = "name" | "country";
 
 export default function NewWorkspaceScreen() {
   const router = useRouter();
@@ -28,10 +35,42 @@ export default function NewWorkspaceScreen() {
   const [name, setName] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [countrySearch, setCountrySearch] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // Inline validation: one message per field, shown under that field.
+  const [errors, setErrors] = useState<Partial<Record<FieldAnchor, string>>>(
+    {},
+  );
+  const scrollRef = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
+  const fieldY = useRef<Partial<Record<FieldAnchor, number>>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const addWorkspace = useWorkspaceStore((state) => state.addWorkspace);
+
+  // Brand: accent of the current workspace.
+  const accent = useWorkspaceAccent();
+
+  const clearError = (field: FieldAnchor) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const trackAnchor = (anchor: FieldAnchor) => (event: LayoutChangeEvent) => {
+    fieldY.current[anchor] = event.nativeEvent.layout.y;
+  };
+
+  const scrollToAnchor = (anchor: FieldAnchor) => {
+    const y = fieldY.current[anchor];
+    if (y === undefined) return;
+
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, y - spacing.lg),
+      animated: true,
+    });
+  };
 
   const filteredCountries = countries.filter((country) => {
     const query = countrySearch.trim().toLowerCase();
@@ -49,23 +88,29 @@ export default function NewWorkspaceScreen() {
 
     const trimmedName = name.trim();
 
+    const nextErrors: Partial<Record<FieldAnchor, string>> = {};
+
     if (!trimmedName) {
-      setError(t("workspace.create.validation.nameRequired"));
-      return;
+      nextErrors.name = t("workspace.create.validation.nameRequired");
+    } else if (trimmedName.length > 40) {
+      nextErrors.name = t("workspace.create.validation.nameTooLong");
     }
 
     if (!selectedCountry) {
-      setError(t("workspace.create.validation.countryRequired"));
+      nextErrors.country = t("workspace.create.validation.countryRequired");
+    }
+
+    setErrors(nextErrors);
+
+    if (nextErrors.name || nextErrors.country) {
+      scrollToAnchor(nextErrors.name ? "name" : "country");
       return;
     }
 
-    if (trimmedName.length > 40) {
-      setError(t("workspace.create.validation.nameTooLong"));
-      return;
-    }
+    // Already validated above; this check only narrows the types.
+    if (!selectedCountry) return;
 
     setIsSubmitting(true);
-    setError(null);
 
     try {
       await addWorkspace({
@@ -76,15 +121,23 @@ export default function NewWorkspaceScreen() {
 
       router.back();
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : t("workspace.create.errors.createFailed");
+      const message = err instanceof Error ? err.message : undefined;
 
-      if (message.includes("workspaces_user_name_unique")) {
-        setError(t("workspace.create.validation.duplicateName"));
+      const errorCode = (err as { code?: string }).code;
+
+      if (
+        errorCode === "23505" ||
+        message?.includes("workspaces_user_name_unique")
+      ) {
+        setErrors({ name: t("workspace.create.validation.duplicateName") });
+        scrollToAnchor("name");
       } else {
-        setError(message);
+        feedback.alert(
+          t("workspace.create.errors.createFailed"),
+          message,
+          undefined,
+          { tone: "error" },
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -95,13 +148,19 @@ export default function NewWorkspaceScreen() {
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
       <View style={styles.screen}>
         <KeyboardAwareScrollView
+          ref={scrollRef}
           style={styles.flex}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.intro}>
-            <View style={styles.illustration}>
+            <View
+              style={[
+                styles.illustration,
+                { backgroundColor: accent.accentLight },
+              ]}
+            >
               <Text style={styles.illustrationEmoji}>🌏</Text>
             </View>
 
@@ -115,30 +174,32 @@ export default function NewWorkspaceScreen() {
             </View>
           </View>
 
-          <View style={styles.fieldGroup}>
+          <View style={styles.fieldGroup} onLayout={trackAnchor("name")}>
             <Text style={styles.label}>{t("workspace.create.name.label")}</Text>
 
             <TextInput
               value={name}
               onChangeText={(value) => {
                 setName(value);
-                setError(null);
+                clearError("name");
               }}
               placeholder={t("workspace.create.name.placeholder")}
               placeholderTextColor={colors.textSecondary}
-              style={styles.input}
+              style={[styles.input, errors.name && styles.inputError]}
               maxLength={40}
               autoCapitalize="words"
               returnKeyType="done"
               accessibilityLabel={t("workspace.create.name.accessibilityLabel")}
             />
 
+            <FieldError message={errors.name} />
+
             <Text style={styles.helperText}>
               {t("workspace.create.name.helper")}
             </Text>
           </View>
 
-          <View style={styles.fieldGroup}>
+          <View style={styles.fieldGroup} onLayout={trackAnchor("country")}>
             <Text style={styles.label}>
               {t("workspace.create.country.label")}
             </Text>
@@ -160,7 +221,7 @@ export default function NewWorkspaceScreen() {
             </View>
 
             <ScrollView
-              style={styles.countryList}
+              style={[styles.countryList, errors.country && styles.inputError]}
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator
@@ -174,11 +235,13 @@ export default function NewWorkspaceScreen() {
                       key={country.code}
                       style={[
                         styles.countryOption,
-                        isSelected && styles.countryOptionSelected,
+                        isSelected && {
+                          backgroundColor: accent.accentLight,
+                        },
                       ]}
                       onPress={() => {
                         setSelectedCountry(country);
-                        setError(null);
+                        clearError("country");
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: isSelected }}
@@ -190,7 +253,7 @@ export default function NewWorkspaceScreen() {
                           {country.currencyCode} · {country.currencyName}
                         </Text>
                       </View>
-                      {isSelected && <Check size={20} color={colors.primary} />}
+                      {isSelected && <Check size={20} color={accent.accent} />}
                     </Pressable>
                   );
                 })
@@ -202,6 +265,8 @@ export default function NewWorkspaceScreen() {
                 </View>
               )}
             </ScrollView>
+
+            <FieldError message={errors.country} />
 
             <Text style={styles.helperText}>
               {t("workspace.create.country.helper")}
@@ -234,28 +299,28 @@ export default function NewWorkspaceScreen() {
             )}
           </View>
 
-          <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>
+          <View
+            style={[styles.infoCard, { backgroundColor: accent.accentLight }]}
+          >
+            <Text style={[styles.infoTitle, { color: accent.accentDark }]}>
               {t("workspace.create.next.title")}
             </Text>
-            <Text style={styles.infoDescription}>
+            <Text
+              style={[styles.infoDescription, { color: accent.accentDark }]}
+            >
               {t("workspace.create.next.description")}
             </Text>
           </View>
         </KeyboardAwareScrollView>
 
         <View style={styles.footer}>
-          {error && (
-            <Text style={styles.errorText} accessibilityRole="alert">
-              {error}
-            </Text>
-          )}
-
           <View style={styles.footerButtons}>
             <Pressable
               style={({ pressed }) => [
                 styles.createButton,
-                pressed && styles.createButtonPressed,
+                {
+                  backgroundColor: pressed ? accent.accentDark : accent.accent,
+                },
                 isSubmitting && styles.disabledButton,
               ]}
               onPress={handleCreateWorkspace}
@@ -279,6 +344,21 @@ export default function NewWorkspaceScreen() {
         </View>
       </View>
     </SafeScreen>
+  );
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
+    </View>
   );
 }
 
@@ -521,9 +601,22 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
 
-  errorText: {
+  inputError: {
+    borderColor: colors.danger,
+  },
+
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+
+  fieldErrorText: {
+    flex: 1,
     color: colors.danger,
-    fontSize: typography.size.sm,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    lineHeight: 18,
   },
 
   footerButtons: {
@@ -562,10 +655,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.lg,
-  },
-
-  createButtonPressed: {
-    backgroundColor: colors.primaryDark,
   },
 
   disabledButton: {

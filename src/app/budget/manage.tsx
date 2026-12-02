@@ -1,15 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Check, ChevronDown, Lock, Plus, Trash2 } from "lucide-react-native";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Lock,
+  Plus,
+  Trash2,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
@@ -19,6 +26,8 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import { normalizeBudgetMonth } from "@/lib/finance/budget";
 import {
@@ -33,8 +42,11 @@ import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type { financialCategory } from "@/types/finances";
+
+import { feedback } from "@/lib/helper/feedback";
+type FieldAnchor = "amount" | "categories";
 
 type categoryBudgetDraft = {
   id: string | null;
@@ -57,6 +69,41 @@ export default function ManageBudgetScreen() {
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(true);
+
+  // Inline validation: one message per field, shown under that field.
+  const [amountError, setAmountError] = useState<string | undefined>();
+  const [categoryErrors, setCategoryErrors] = useState<Record<string, string>>(
+    {},
+  );
+  const scrollRef = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
+  const fieldY = useRef<Partial<Record<FieldAnchor, number>>>({});
+
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
+
+  const clearCategoryError = (categoryId: string) => {
+    setCategoryErrors((current) => {
+      if (!current[categoryId]) return current;
+
+      const next = { ...current };
+      delete next[categoryId];
+      return next;
+    });
+  };
+
+  const trackAnchor = (anchor: FieldAnchor) => (event: LayoutChangeEvent) => {
+    fieldY.current[anchor] = event.nativeEvent.layout.y;
+  };
+
+  const scrollToAnchor = (anchor: FieldAnchor) => {
+    const y = fieldY.current[anchor];
+    if (y === undefined) return;
+
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, y - spacing.lg),
+      animated: true,
+    });
+  };
 
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
@@ -145,6 +192,7 @@ export default function ManageBudgetScreen() {
   const handleOverallAmountChange = (value: string) => {
     if (isValidCurrencyAmountInput(value, currencyCode)) {
       setOverallAmount(value);
+      setAmountError(undefined);
     }
   };
 
@@ -156,32 +204,51 @@ export default function ManageBudgetScreen() {
         item.categoryId === categoryId ? { ...item, amount: value } : item,
       ),
     );
+    clearCategoryError(categoryId);
   };
 
   const handleRemoveCategory = (categoryId: string) => {
     setCategoryDrafts((current) =>
       current.filter((item) => item.categoryId !== categoryId),
     );
+    clearCategoryError(categoryId);
   };
 
   const handleSave = async () => {
     if (!activeWorkspaceId || !budgetMonth || !budget) return;
 
-    if (overallAmountMinor === null) {
-      Alert.alert(
-        t("budget.manage.alerts.invalidBudgetTitle"),
-        t("budget.manage.alerts.invalidBudgetMessage"),
-      );
+    const nextAmountError =
+      overallAmountMinor === null || overallAmountMinor <= 0
+        ? t("budget.manage.alerts.invalidBudgetMessage")
+        : undefined;
+
+    const nextCategoryErrors: Record<string, string> = {};
+
+    categoryDrafts.forEach((item, index) => {
+      const amount = categoryAmounts[index];
+
+      if (amount === null || amount <= 0) {
+        nextCategoryErrors[item.categoryId] = t(
+          "budget.manage.alerts.invalidCategoryMessage",
+        );
+      }
+    });
+
+    setAmountError(nextAmountError);
+    setCategoryErrors(nextCategoryErrors);
+
+    const hasCategoryErrors = Object.keys(nextCategoryErrors).length > 0;
+
+    if (nextAmountError || hasCategoryErrors) {
+      // The category list can be collapsed: open it so the errors are visible.
+      if (hasCategoryErrors) setCategoriesOpen(true);
+
+      scrollToAnchor(nextAmountError ? "amount" : "categories");
       return;
     }
 
-    if (categoryDrafts.length > 0 && hasInvalidCategoryAmount) {
-      Alert.alert(
-        t("budget.manage.alerts.invalidCategoryTitle"),
-        t("budget.manage.alerts.invalidCategoryMessage"),
-      );
-      return;
-    }
+    // Already validated above; this check only narrows the types.
+    if (overallAmountMinor === null) return;
 
     const categoryInputs = categoryDrafts.map((item) => ({
       ...item,
@@ -231,23 +298,22 @@ export default function ManageBudgetScreen() {
 
       await fetchBudgetOverview(activeWorkspaceId, budgetMonth);
 
-      Alert.alert(
-        t("budget.manage.alerts.updatedTitle"),
-        t("budget.manage.alerts.updatedMessage"),
-        [
-          {
-            text: t("budget.manage.alerts.done"),
-            onPress: () => router.back(),
-          },
-        ],
-      );
+      feedback.toast(t("budget.manage.alerts.updatedTitle"), {
+        tone: "success",
+      });
+      router.back();
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
           : t("budget.manage.alerts.genericUpdateError");
 
-      Alert.alert(t("budget.manage.alerts.updateFailedTitle"), message);
+      feedback.alert(
+        t("budget.manage.alerts.updateFailedTitle"),
+        message,
+        undefined,
+        { tone: "error" },
+      );
     } finally {
       setSaving(false);
     }
@@ -258,7 +324,7 @@ export default function ManageBudgetScreen() {
 
     const monthLabel = formatMonthLabel(budgetMonth, locale);
 
-    Alert.alert(
+    feedback.alert(
       t("budget.manage.alerts.deleteConfirmTitle"),
       t("budget.manage.alerts.deleteConfirmMessage", { month: monthLabel }),
       [
@@ -278,7 +344,12 @@ export default function ManageBudgetScreen() {
                   ? error.message
                   : t("budget.manage.alerts.deleteError");
 
-              Alert.alert(t("budget.manage.alerts.deleteFailedTitle"), message);
+              feedback.alert(
+                t("budget.manage.alerts.deleteFailedTitle"),
+                message,
+                undefined,
+                { tone: "error" },
+              );
             } finally {
               setSaving(false);
             }
@@ -332,12 +403,15 @@ export default function ManageBudgetScreen() {
           <Pressable
             style={({ pressed }) => [
               styles.retryButton,
+              { backgroundColor: accent.accentLight },
               pressed && styles.addButtonPressed,
             ]}
             onPress={() => router.back()}
             accessibilityRole="button"
           >
-            <Text style={styles.retryButtonText}>
+            <Text
+              style={[styles.retryButtonText, { color: accent.accentDark }]}
+            >
               {t("budget.manage.goBack", { defaultValue: "Go back" })}
             </Text>
           </Pressable>
@@ -352,7 +426,7 @@ export default function ManageBudgetScreen() {
         <View style={styles.centerContainer}>
           {loading ? (
             <>
-              <ActivityIndicator color={colors.primary} size="large" />
+              <ActivityIndicator color={accent.accent} size="large" />
               <Text style={styles.loadingText}>
                 {t("budget.manage.loadingBudget")}
               </Text>
@@ -363,6 +437,7 @@ export default function ManageBudgetScreen() {
               <Pressable
                 style={({ pressed }) => [
                   styles.retryButton,
+                  { backgroundColor: accent.accentLight },
                   pressed && styles.addButtonPressed,
                 ]}
                 onPress={() => {
@@ -372,7 +447,9 @@ export default function ManageBudgetScreen() {
                 }}
                 accessibilityRole="button"
               >
-                <Text style={styles.retryButtonText}>
+                <Text
+                  style={[styles.retryButtonText, { color: accent.accentDark }]}
+                >
                   {t("budget.manage.tryAgain")}
                 </Text>
               </Pressable>
@@ -405,21 +482,34 @@ export default function ManageBudgetScreen() {
       <WorkspaceGate>
         <View style={styles.screen}>
           <KeyboardAwareScrollView
+            ref={scrollRef}
             style={styles.flex}
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.workspaceRow}>
-              <View style={styles.workspaceDot} />
+              <View
+                style={[
+                  styles.workspaceDot,
+                  { backgroundColor: accent.accent },
+                ]}
+              />
               <Text style={styles.workspaceName} numberOfLines={1}>
                 {activeWorkspace?.name ?? t("budget.manage.noWorkspace")}
               </Text>
               <Text style={styles.workspaceSeparator}>·</Text>
-              <Text style={styles.workspaceCurrency}>{currencyCode}</Text>
+              <Text
+                style={[styles.workspaceCurrency, { color: accent.accentDark }]}
+              >
+                {currencyCode}
+              </Text>
             </View>
             {/* 1. The one thing most people need: the overall limit */}
-            <View style={styles.amountCard}>
+            <View
+              style={[styles.amountCard, amountError && styles.cardError]}
+              onLayout={trackAnchor("amount")}
+            >
               <Text style={styles.amountLabel}>
                 {t("budget.manage.overallTitle")}
               </Text>
@@ -442,6 +532,7 @@ export default function ManageBudgetScreen() {
                     "Covers all your expenses, with or without a category limit.",
                 })}
               </Text>
+              <FieldError message={amountError} />
             </View>
 
             {/* 2. Month: read-only here, the lock makes that obvious */}
@@ -456,7 +547,7 @@ export default function ManageBudgetScreen() {
             </View>
 
             {/* 3. Optional category limits: collapsed until needed */}
-            <View style={styles.group}>
+            <View style={styles.group} onLayout={trackAnchor("categories")}>
               <Pressable
                 style={({ pressed }) => [
                   styles.collapseHeader,
@@ -476,8 +567,18 @@ export default function ManageBudgetScreen() {
                 </View>
 
                 {categoryDrafts.length > 0 && (
-                  <View style={styles.countBadge}>
-                    <Text style={styles.countBadgeText}>
+                  <View
+                    style={[
+                      styles.countBadge,
+                      { backgroundColor: accent.accentLight },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.countBadgeText,
+                        { color: accent.accentDark },
+                      ]}
+                    >
                       {categoryDrafts.length}
                     </Text>
                   </View>
@@ -501,7 +602,7 @@ export default function ManageBudgetScreen() {
 
                   {categoriesLoading ? (
                     <View style={styles.loadingContainer}>
-                      <ActivityIndicator color={colors.primary} />
+                      <ActivityIndicator color={accent.accent} />
                       <Text style={styles.loadingText}>
                         {t("budget.manage.loadingCategories")}
                       </Text>
@@ -513,7 +614,9 @@ export default function ManageBudgetScreen() {
                         onPress={() => void fetchCategories()}
                         accessibilityRole="button"
                       >
-                        <Text style={styles.retryText}>
+                        <Text
+                          style={[styles.retryText, { color: accent.accent }]}
+                        >
                           {t("budget.manage.tryAgain")}
                         </Text>
                       </Pressable>
@@ -526,7 +629,11 @@ export default function ManageBudgetScreen() {
                           return (
                             <View
                               key={item.categoryId}
-                              style={styles.categoryCard}
+                              style={[
+                                styles.categoryCard,
+                                categoryErrors[item.categoryId] &&
+                                  styles.cardError,
+                              ]}
                             >
                               <View style={styles.categoryHeader}>
                                 <View style={styles.categoryInfo}>
@@ -581,6 +688,9 @@ export default function ManageBudgetScreen() {
                                   style={styles.categoryAmountInput}
                                 />
                               </View>
+                              <FieldError
+                                message={categoryErrors[item.categoryId]}
+                              />
                             </View>
                           );
                         })}
@@ -593,13 +703,22 @@ export default function ManageBudgetScreen() {
                     <Pressable
                       style={({ pressed }) => [
                         styles.addRow,
+                        {
+                          borderColor: accent.accent,
+                          backgroundColor: accent.accentLight,
+                        },
                         pressed && styles.addRowPressed,
                       ]}
                       onPress={() => setCategoryModalVisible(true)}
                       accessibilityRole="button"
                     >
-                      <Plus size={18} color={colors.primary} />
-                      <Text style={styles.addRowText}>
+                      <Plus size={18} color={accent.accentDark} />
+                      <Text
+                        style={[
+                          styles.addRowText,
+                          { color: accent.accentDark },
+                        ]}
+                      >
                         {t("budget.manage.addCategoryTitle")}
                       </Text>
                     </Pressable>
@@ -639,7 +758,7 @@ export default function ManageBudgetScreen() {
                               width: `${allocationRatio * 100}%`,
                               backgroundColor: exceedsOverallLimit
                                 ? colors.warning
-                                : colors.primary,
+                                : accent.accent,
                             },
                           ]}
                         />
@@ -684,7 +803,9 @@ export default function ManageBudgetScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.saveButton,
-                pressed && styles.saveButtonPressed,
+                {
+                  backgroundColor: pressed ? accent.accentDark : accent.accent,
+                },
                 saveDisabled && styles.disabledButton,
               ]}
               onPress={handleSave}
@@ -728,11 +849,39 @@ export default function ManageBudgetScreen() {
   );
 }
 
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
   group: { gap: spacing.sm },
+  cardError: { borderColor: colors.danger },
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+  fieldErrorText: {
+    flex: 1,
+    color: colors.danger,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    lineHeight: 18,
+  },
 
   /* Header */
   header: {
@@ -1125,7 +1274,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
   },
-  saveButtonPressed: { backgroundColor: colors.primaryDark },
   disabledButton: { opacity: 0.5 },
   saveButtonText: {
     fontSize: typography.size.md,

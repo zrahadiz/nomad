@@ -1,17 +1,24 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { ArrowLeftRight, Info, Save } from "lucide-react-native";
+import { AlertTriangle, ArrowLeftRight, Info, Save } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
@@ -29,6 +36,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+
 import { formatMoney } from "@/lib/finance/calculations";
 import { formatMinorToInput, parseAmountToMinor } from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
@@ -38,8 +47,20 @@ import { formatAccountType } from "@/lib/helper/format-account-type";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 
-import { WorkspaceGate } from "@/components/feedbacks/workspace-gate";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type { TransactionSheetOption } from "@/types/transaction";
+
+import { feedback } from "@/lib/helper/feedback";
+type FieldKey = "account" | "category" | "amount" | "date";
+
+type FormErrors = Partial<Record<FieldKey, string>>;
+
+type FieldAnchor = "amount" | "details" | "date";
+
+const ERROR_ORDER: FieldKey[] = ["amount", "account", "category", "date"];
+
+const getAnchor = (key: FieldKey): FieldAnchor =>
+  key === "account" || key === "category" ? "details" : key;
 
 export default function EditTransactionScreen() {
   const router = useRouter();
@@ -55,6 +76,41 @@ export default function EditTransactionScreen() {
   const [saving, setSaving] = useState(false);
   const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
+
+  // Inline validation: one message per field, shown under that field.
+  const [errors, setErrors] = useState<FormErrors>({});
+  const scrollRef = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
+  const fieldY = useRef<Partial<Record<FieldAnchor, number>>>({});
+
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
+
+  const clearErrors = (...keys: FieldKey[]) => {
+    setErrors((current) => {
+      if (!keys.some((key) => current[key])) return current;
+
+      const next = { ...current };
+      keys.forEach((key) => delete next[key]);
+      return next;
+    });
+  };
+
+  const trackAnchor = (anchor: FieldAnchor) => (event: LayoutChangeEvent) => {
+    fieldY.current[anchor] = event.nativeEvent.layout.y;
+  };
+
+  const scrollToFirstError = (found: FormErrors) => {
+    const first = ERROR_ORDER.find((key) => found[key]);
+    if (!first) return;
+
+    const y = fieldY.current[getAnchor(first)];
+    if (y === undefined) return;
+
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, y - spacing.lg),
+      animated: true,
+    });
+  };
 
   const transactions = useFinanceStore((state) => state.transactions);
   const accounts = useFinanceStore((state) => state.accounts);
@@ -161,15 +217,8 @@ export default function EditTransactionScreen() {
 
   const parsedAmount = parseAmountToMinor(amount, currency);
 
-  const canSave =
-    Boolean(transaction) &&
-    isEditable &&
-    initialized &&
-    Boolean(selectedAccount) &&
-    Boolean(selectedCategory) &&
-    parsedAmount !== null &&
-    isValidDate(date) &&
-    !saving;
+  // The button stays tappable so that Save can explain what is wrong.
+  const saveDisabled = saving || !initialized;
 
   useEffect(() => {
     if (!transaction || initialized) return;
@@ -199,99 +248,74 @@ export default function EditTransactionScreen() {
   const handleAmountChange = (value: string) => {
     if (isValidCurrencyAmountInput(value, currency)) {
       setAmount(value);
+      clearErrors("amount");
     }
   };
 
   const handleSave = async () => {
     if (!transaction || !isEditable) return;
 
-    if (!selectedAccount) {
-      Alert.alert(
-        t("transactions.edit.validation.accountRequired.title", {
-          defaultValue: "Account required",
-        }),
-        t("transactions.edit.validation.accountRequired.message", {
-          defaultValue: "Please select an account.",
-        }),
-      );
-      return;
-    }
+    const nextErrors: FormErrors = {};
 
-    if (selectedAccount.workspaceId !== transaction.workspaceId) {
-      Alert.alert(
-        t("transactions.edit.validation.invalidAccount.title", {
-          defaultValue: "Invalid account",
-        }),
-        t("transactions.edit.validation.invalidAccount.message", {
-          defaultValue: "Please select an account from the original workspace.",
-        }),
+    if (!selectedAccount) {
+      nextErrors.account = t(
+        "transactions.edit.validation.accountRequired.message",
+        { defaultValue: "Please select an account." },
       );
-      return;
+    } else if (selectedAccount.workspaceId !== transaction.workspaceId) {
+      nextErrors.account = t(
+        "transactions.edit.validation.invalidAccount.message",
+        {
+          defaultValue: "Please select an account from the original workspace.",
+        },
+      );
     }
 
     if (!selectedCategory) {
-      Alert.alert(
-        t("transactions.edit.validation.categoryRequired.title", {
-          defaultValue: "Category required",
-        }),
-        t("transactions.edit.validation.categoryRequired.message", {
-          defaultValue: "Please select a category.",
-        }),
+      nextErrors.category = t(
+        "transactions.edit.validation.categoryRequired.message",
+        { defaultValue: "Please select a category." },
       );
-      return;
-    }
-
-    if (selectedCategory.type !== transaction.type) {
-      Alert.alert(
-        t("transactions.edit.validation.invalidCategory.title", {
-          defaultValue: "Invalid category",
-        }),
-        t("transactions.edit.validation.invalidCategory.message", {
+    } else if (selectedCategory.type !== transaction.type) {
+      nextErrors.category = t(
+        "transactions.edit.validation.invalidCategory.message",
+        {
           defaultValue:
             "Please select a category matching this transaction type.",
-        }),
+        },
       );
-      return;
-    }
-
-    if (
+    } else if (
       selectedCategory.isArchived &&
       selectedCategory.id !== transaction.categoryId
     ) {
-      Alert.alert(
-        t("transactions.edit.validation.archivedCategory.title", {
-          defaultValue: "Archived category",
-        }),
-        t("transactions.edit.validation.archivedCategory.message", {
-          defaultValue: "Please select an active category.",
-        }),
+      nextErrors.category = t(
+        "transactions.edit.validation.archivedCategory.message",
+        { defaultValue: "Please select an active category." },
       );
-      return;
     }
 
-    if (parsedAmount === null) {
-      Alert.alert(
-        t("transactions.edit.validation.invalidAmount.title", {
-          defaultValue: "Invalid amount",
-        }),
-        t("transactions.edit.validation.invalidAmount.message", {
-          defaultValue: "Please enter an amount greater than zero.",
-        }),
+    if (parsedAmount === null || parsedAmount <= 0) {
+      nextErrors.amount = t(
+        "transactions.edit.validation.invalidAmount.message",
+        { defaultValue: "Please enter an amount greater than zero." },
       );
-      return;
     }
 
     if (!isValidDate(date)) {
-      Alert.alert(
-        t("transactions.edit.validation.invalidDate.title", {
-          defaultValue: "Invalid date",
-        }),
-        t("transactions.edit.validation.invalidDate.message", {
-          defaultValue: "Please enter a valid date.",
-        }),
-      );
+      nextErrors.date = t("transactions.edit.validation.invalidDate.message", {
+        defaultValue: "Please enter a valid date.",
+      });
+    }
+
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
+      scrollToFirstError(nextErrors);
       return;
     }
+
+    // Already validated above; this check only narrows the types.
+    if (!selectedAccount || !selectedCategory || parsedAmount === null) return;
 
     try {
       setSaving(true);
@@ -306,9 +330,9 @@ export default function EditTransactionScreen() {
 
       router.back();
     } catch (error) {
-      console.error("Failed to update transaction:", error);
+      // console.error("Failed to update transaction:", error);
 
-      Alert.alert(
+      feedback.alert(
         t("transactions.edit.errors.updateFailed.title", {
           defaultValue: "Unable to update transaction",
         }),
@@ -317,6 +341,8 @@ export default function EditTransactionScreen() {
           : t("common.errors.generic", {
               defaultValue: "Something went wrong. Please try again.",
             }),
+        undefined,
+        { tone: "error" },
       );
     } finally {
       setSaving(false);
@@ -391,63 +417,72 @@ export default function EditTransactionScreen() {
       <WorkspaceGate>
         <View style={styles.screen}>
           <KeyboardAwareScrollView
+            ref={scrollRef}
             style={styles.flex}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <TransactionFormCard
-              title={t("transactions.add.amount", {
-                defaultValue: "Amount",
-              })}
-              currency={currency}
-            >
-              <AmountInput
-                value={amount}
-                onChangeText={handleAmountChange}
+            <View onLayout={trackAnchor("amount")}>
+              <TransactionFormCard
+                title={t("transactions.add.amount", {
+                  defaultValue: "Amount",
+                })}
                 currency={currency}
-                placeholder="0"
-                placeholderTextColor={colors.textSecondary}
-                style={styles.amountInput}
-              />
-              <Text style={styles.helperText}>
-                {parsedAmount !== null
-                  ? t("transactions.edit.amountPreview", {
-                      amount: formatMoney(parsedAmount, currency),
-                      defaultValue: `Preview: ${formatMoney(parsedAmount, currency)}`,
-                    })
-                  : t("transactions.edit.amountPlaceholder", {
-                      currency,
-                      defaultValue: `Enter the amount in ${currency}.`,
+              >
+                <AmountInput
+                  value={amount}
+                  onChangeText={handleAmountChange}
+                  currency={currency}
+                  placeholder="0"
+                  placeholderTextColor={colors.textSecondary}
+                  style={styles.amountInput}
+                />
+                <Text style={styles.helperText}>
+                  {parsedAmount !== null
+                    ? t("transactions.edit.amountPreview", {
+                        amount: formatMoney(parsedAmount, currency),
+                        defaultValue: `Preview: ${formatMoney(parsedAmount, currency)}`,
+                      })
+                    : t("transactions.edit.amountPlaceholder", {
+                        currency,
+                        defaultValue: `Enter the amount in ${currency}.`,
+                      })}
+                </Text>
+                {amountChanged ? (
+                  <Text style={styles.helperText}>
+                    {t("transactions.edit.originalAmount", {
+                      amount: formatMoney(transaction.amountMinor, currency),
+                      defaultValue: `Originally ${formatMoney(transaction.amountMinor, currency)}`,
                     })}
-              </Text>
-              {amountChanged ? (
-                <Text style={styles.helperText}>
-                  {t("transactions.edit.originalAmount", {
-                    amount: formatMoney(transaction.amountMinor, currency),
-                    defaultValue: `Originally ${formatMoney(transaction.amountMinor, currency)}`,
-                  })}
-                </Text>
-              ) : null}
-              <View style={styles.divider} />
-              <View style={styles.noteRow}>
-                <Info size={14} color={colors.textSecondary} />
-                <Text style={styles.helperText}>
-                  {t("transactions.edit.currencyNote", {
-                    defaultValue:
-                      "The currency is determined by your account and workspace.",
-                  })}
-                </Text>
-              </View>
-            </TransactionFormCard>
+                  </Text>
+                ) : null}
+                <FieldError message={errors.amount} />
+                <View style={styles.divider} />
+                <View style={styles.noteRow}>
+                  <Info size={14} color={colors.textSecondary} />
+                  <Text style={styles.helperText}>
+                    {t("transactions.edit.currencyNote", {
+                      defaultValue:
+                        "The currency is determined by your account and workspace.",
+                    })}
+                  </Text>
+                </View>
+              </TransactionFormCard>
+            </View>
 
-            <View style={styles.group}>
+            <View style={styles.group} onLayout={trackAnchor("details")}>
               <TransactionSectionHeader
                 title={t("transactions.add.details", {
                   defaultValue: "Details",
                 })}
               />
-              <View style={styles.card}>
+              <View
+                style={[
+                  styles.card,
+                  (errors.account || errors.category) && styles.cardError,
+                ]}
+              >
                 <TransactionSelectRow
                   label={t("transactions.add.account", {
                     defaultValue: "Account",
@@ -507,6 +542,8 @@ export default function EditTransactionScreen() {
                   onPress={() => setCategoryModalVisible(true)}
                 />
               </View>
+              <FieldError message={errors.account} />
+              <FieldError message={errors.category} />
               {availableAccounts.length === 0 && !accountsLoading ? (
                 <TransactionInlineNotice
                   text={t("transactions.edit.noAccounts", {
@@ -525,11 +562,17 @@ export default function EditTransactionScreen() {
               ) : null}
             </View>
 
-            <DatePickerField
-              label={t("transactions.add.date", { defaultValue: "Date" })}
-              value={date}
-              onChange={setDate}
-            />
+            <View style={styles.group} onLayout={trackAnchor("date")}>
+              <DatePickerField
+                label={t("transactions.add.date", { defaultValue: "Date" })}
+                value={date}
+                onChange={(value) => {
+                  setDate(value);
+                  clearErrors("date");
+                }}
+              />
+              <FieldError message={errors.date} />
+            </View>
 
             <View style={styles.group}>
               <TransactionSectionHeader
@@ -560,13 +603,15 @@ export default function EditTransactionScreen() {
           <View style={styles.footer}>
             <Pressable
               onPress={handleSave}
-              disabled={!canSave}
+              disabled={saveDisabled}
               accessibilityRole="button"
-              accessibilityState={{ disabled: !canSave, busy: saving }}
+              accessibilityState={{ disabled: saveDisabled, busy: saving }}
               style={({ pressed }) => [
                 styles.saveButton,
-                pressed && styles.saveButtonPressed,
-                !canSave && styles.disabledButton,
+                {
+                  backgroundColor: pressed ? accent.accentDark : accent.accent,
+                },
+                saveDisabled && styles.disabledButton,
               ]}
             >
               {saving ? (
@@ -609,6 +654,7 @@ export default function EditTransactionScreen() {
           }
           onSelect={(optionId) => {
             setAccountId(optionId);
+            clearErrors("account");
             setAccountModalVisible(false);
           }}
         />
@@ -635,11 +681,27 @@ export default function EditTransactionScreen() {
           }
           onSelect={(optionId) => {
             setCategoryId(optionId);
+            clearErrors("category");
             setCategoryModalVisible(false);
           }}
         />
       </WorkspaceGate>
     </SafeScreen>
+  );
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
+    </View>
   );
 }
 
@@ -693,6 +755,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     overflow: "hidden",
+  },
+  cardError: { borderColor: colors.danger },
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+  fieldErrorText: {
+    flex: 1,
+    color: colors.danger,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    lineHeight: 18,
   },
   divider: {
     height: 1,
@@ -748,7 +823,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: radius.md,
   },
-  saveButtonPressed: { backgroundColor: colors.primaryDark },
   disabledButton: { opacity: 0.5 },
   saveButtonText: {
     color: colors.textOnPrimary,
