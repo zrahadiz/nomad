@@ -19,6 +19,7 @@ export type FilterCategory = {
   name: string;
   type: "income" | "expense";
   icon: string | null;
+  color: string | null;
 };
 
 export type FilterAccount = {

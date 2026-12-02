@@ -334,10 +334,10 @@ export function TransactionFilterModal({
                       >
                         <View style={styles.selectionLeft}>
                           <AppIcon
-                            name={category.icon ?? "ellipsis"}
+                            name={category.icon ?? "Tag"}
                             size={36}
                             iconSize={18}
-                            color={colors.primary}
+                            color={category.color ?? colors.primary}
                           />
 
                           <View style={styles.categoryTextContainer}>

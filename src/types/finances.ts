@@ -28,6 +28,19 @@ export type financialCategory = {
   isArchived: boolean;
 };
 
+export type createCategoryInput = {
+  name: string;
+  type: categoryType;
+  icon?: string | null;
+  color?: string | null;
+};
+
+export type updateCategoryInput = {
+  name?: string;
+  icon?: string | null;
+  color?: string | null;
+};
+
 export type financialAccount = {
   id: string;
   workspaceId: string;

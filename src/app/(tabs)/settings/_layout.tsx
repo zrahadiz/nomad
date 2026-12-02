@@ -37,6 +37,15 @@ export default function SettingsLayout() {
       />
 
       <Stack.Screen
+        name="categories"
+        options={{
+          title: t("settings.categories", {
+            defaultValue: "Categories",
+          }),
+        }}
+      />
+
+      <Stack.Screen
         name="change-password"
         options={{
           title: t("settings.changePassword.title"),

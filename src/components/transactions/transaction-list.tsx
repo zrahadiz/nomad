@@ -50,6 +50,7 @@ export function TransactionList({
               accountName={account?.name}
               categoryName={category?.name}
               categoryIcon={category?.icon}
+              categoryColor={category?.color}
               primaryCurrency={primaryCurrency}
               converter={converter}
               showDate={showDate}

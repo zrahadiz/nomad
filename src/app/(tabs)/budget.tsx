@@ -520,10 +520,10 @@ export default function BudgetScreen() {
                         <View style={styles.categoryHeader}>
                           <View style={styles.categoryInfo}>
                             <AppIcon
-                              name={category.categoryIcon ?? "ellipsis"}
+                              name={category.categoryIcon ?? "Tag"}
                               size={36}
                               iconSize={18}
-                              color={colors.primary}
+                              color={category.categoryColor ?? colors.primary}
                               background
                               backgroundColor={
                                 category.categoryColor ?? colors.primaryLight
@@ -715,7 +715,7 @@ export default function BudgetScreen() {
                           <View style={styles.insightCategoryHeader}>
                             <View style={styles.insightCategoryNameRow}>
                               <AppIcon
-                                name={category.categoryIcon ?? "ellipsis"}
+                                name={category.categoryIcon ?? "Tag"}
                                 size={28}
                                 iconSize={14}
                                 color={category.categoryColor ?? colors.primary}

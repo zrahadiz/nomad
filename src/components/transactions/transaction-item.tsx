@@ -25,6 +25,7 @@ type TransactionItemProps = {
   accountName?: string;
   categoryName?: string;
   categoryIcon?: string | null;
+  categoryColor?: string | null;
   primaryCurrency: string;
   converter?: workspaceCurrencyConverter | null;
   onPress?: () => void;
@@ -36,12 +37,12 @@ export function TransactionItem({
   accountName,
   categoryName,
   categoryIcon,
+  categoryColor,
   primaryCurrency,
   converter = null,
   onPress,
   showDate = true,
 }: TransactionItemProps) {
-  // Brand: tiles and icons follow the active workspace accent.
   const accent = useWorkspaceAccent();
 
   const isIncome = item.type === "income";
@@ -79,8 +80,6 @@ export function TransactionItem({
 
   const amountColor = isPositive ? colors.success : colors.danger;
 
-  // Icon tile: accent tint by default, "passport stamp" for transfers,
-  // success/danger tint for balance adjustments.
   const tileStyle = isTransfer
     ? [
         styles.iconTransfer,
@@ -92,13 +91,16 @@ export function TransactionItem({
             ? colors.successLight
             : colors.dangerLight,
         }
-      : { backgroundColor: accent.accentLight };
+      : {
+          backgroundColor: `${categoryColor ?? accent.accent}20`,
+        };
 
   const iconColor = isBalanceAdjustment
     ? amountColor
     : isTransfer
       ? accent.accentDark
-      : accent.accent;
+      : (categoryColor ?? accent.accent);
+
   const secondaryAmount =
     converter && item.currency === primaryCurrency
       ? formatConvertedMoney(item.amountMinor, primaryCurrency, converter)
@@ -173,7 +175,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: spacing.lg,
     gap: spacing.md,
-    // Gives the pressed highlight some breathing room without moving content.
     marginHorizontal: -spacing.sm,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
@@ -181,19 +182,15 @@ const styles = StyleSheet.create({
   icon: {
     width: 44,
     height: 44,
-    backgroundColor: colors.primaryLight, // overridden by the accent tint
+    backgroundColor: colors.primaryLight,
     borderRadius: radius.md,
     justifyContent: "center",
     alignItems: "center",
   },
-  // Transfers look like a little passport stamp: dashed outline, slight tilt.
   iconTransfer: {
     borderWidth: 1.5,
     borderStyle: "dashed",
     transform: [{ rotate: "-5deg" }],
-  },
-  categoryIcon: {
-    fontSize: 20,
   },
   details: {
     flex: 1,

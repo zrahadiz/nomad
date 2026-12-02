@@ -6,6 +6,7 @@ import {
   Info,
   KeyRound,
   LogOut,
+  Tags,
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -156,6 +157,13 @@ export default function SettingsScreen() {
               title={t("settings.language")}
               value={languageName}
               onPress={() => router.push("/settings/language")}
+            />
+            <SettingsRow
+              icon={<Tags size={20} color={accent.accent} />}
+              title={t("settings.categories", {
+                defaultValue: "Categories",
+              })}
+              onPress={() => router.push("/settings/categories")}
             />
           </View>
         </View>
