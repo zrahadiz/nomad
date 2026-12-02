@@ -82,6 +82,8 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="auth/callback" />
+      <Stack.Screen name="index" />
+      <Stack.Screen name="onboarding/index" />
 
       {/* Public authentication screens */}
       <Stack.Protected guard={!isAuthenticated} redirectTo="/">
@@ -89,7 +91,7 @@ function RootNavigator() {
       </Stack.Protected>
 
       {/* Private application screens */}
-      <Stack.Protected guard={isAuthenticated} redirectTo="/sign-in">
+      <Stack.Protected guard={isAuthenticated} redirectTo="/onboarding">
         <Stack.Screen name="(tabs)" />
 
         <Stack.Screen

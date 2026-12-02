@@ -59,3 +59,35 @@ export async function signInWithGoogle(): Promise<void> {
   // Open the browser. The callback route will handle the returned code.
   await WebBrowser.openBrowserAsync(data.url);
 }
+
+export async function hasEmailIdentity(): Promise<boolean> {
+  const { data, error } = await supabase.auth.getUserIdentities();
+
+  if (error) throw error;
+
+  return data.identities.some((identity) => identity.provider === "email");
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+) {
+  const { data, error } = await supabase.auth.updateUser({
+    password: newPassword,
+    current_password: currentPassword,
+  });
+
+  if (error) throw error;
+
+  return data;
+}
+
+export async function setPassword(newPassword: string) {
+  const { data, error } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (error) throw error;
+
+  return data;
+}

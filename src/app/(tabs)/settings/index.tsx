@@ -1,9 +1,13 @@
-import { useState, type ReactNode } from "react";
-
-import { useRouter } from "expo-router";
-
 import i18n from "@/i18n";
-import { ChevronRight, Globe, LogOut } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import {
+  ChevronRight,
+  Globe,
+  Info,
+  KeyRound,
+  LogOut,
+} from "lucide-react-native";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -29,6 +33,7 @@ import { useProfileStore } from "@/stores/use-profile-store";
 import { signOut } from "@/services/auth-service";
 
 import { feedback } from "@/lib/helper/feedback";
+
 export default function SettingsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -131,6 +136,14 @@ export default function SettingsScreen() {
 
             <ChevronRight size={20} color={colors.textSecondary} />
           </Pressable>
+
+          <View style={styles.menuCard}>
+            <SettingsRow
+              icon={<KeyRound size={20} color={accent.accent} />}
+              title={t("settings.changePassword.title")}
+              onPress={() => router.push("/settings/change-password")}
+            />
+          </View>
         </View>
 
         {/* Preferences section */}
@@ -143,6 +156,23 @@ export default function SettingsScreen() {
               title={t("settings.language")}
               value={languageName}
               onPress={() => router.push("/settings/language")}
+            />
+          </View>
+        </View>
+
+        {/* About section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            {t("settings.about", { defaultValue: "About" })}
+          </Text>
+
+          <View style={styles.menuCard}>
+            <SettingsRow
+              icon={<Info size={20} color={accent.accent} />}
+              title={t("settings.aboutNomad", {
+                defaultValue: "About Nomad",
+              })}
+              onPress={() => router.push("/onboarding")}
             />
           </View>
         </View>
@@ -176,7 +206,6 @@ export default function SettingsScreen() {
 
 /* -------------------------------------------------------------------------- */
 /* A single settings row: icon, title, current value and a chevron.            */
-/* Add more rows here (currency, notifications, about) in the same way.        */
 /* -------------------------------------------------------------------------- */
 
 function SettingsRow({

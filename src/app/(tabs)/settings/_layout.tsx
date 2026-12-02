@@ -35,6 +35,13 @@ export default function SettingsLayout() {
           title: t("settings.language"),
         }}
       />
+
+      <Stack.Screen
+        name="change-password"
+        options={{
+          title: t("settings.changePassword.title"),
+        }}
+      />
     </Stack>
   );
 }

@@ -32,6 +32,34 @@
     "settings": "Settings",
     "addTransaction": "Add transaction"
   },
+  "onboarding": {
+    "skip": "Skip",
+    "next": "Next",
+    "getStarted": "Get Started",
+    "pagination": "Slide {{current}} of {{total}}",
+    "slides": {
+      "welcome": {
+        "label": "WELCOME TO NOMAD",
+        "title": "Your money, wherever life takes you.",
+        "description": "A simpler way to manage your finances across different places, currencies, and lifestyles."
+      },
+      "accounts": {
+        "label": "STAY ORGANIZED",
+        "title": "All your money in one place.",
+        "description": "Keep track of your cash, bank accounts, and e-wallets in one organized space."
+      },
+      "budget": {
+        "label": "SPEND SMARTER",
+        "title": "Understand where your money goes.",
+        "description": "Record transactions, organize expenses, and set budgets to stay on top of your spending."
+      },
+      "currency": {
+        "label": "GO BEYOND BORDERS",
+        "title": "Manage money across currencies.",
+        "description": "Work with different currencies and convert amounts to better understand your finances wherever you are."
+      }
+    }
+  },
   "settings": {
     "title": "Settings",
     "subtitle": "Manage your preferences and account settings.",
@@ -59,6 +87,30 @@
       "updateFailed": "Update failed",
       "signOutFailed": "Sign out failed",
       "saveChanges": "Save Changes"
+    },
+    "changePassword": {
+      "title": "Change Password",
+      "description": "Enter your current password and choose a new password for your account.",
+      "setPasswordDescription": "Set a password to sign in to Nomad using your email and password.",
+      "currentPassword": "Current Password",
+      "currentPasswordPlaceholder": "Enter current password",
+      "newPassword": "New Password",
+      "newPasswordPlaceholder": "Enter new password",
+      "confirmPassword": "Confirm New Password",
+      "confirmPasswordPlaceholder": "Re-enter new password",
+      "passwordHint": "Your password must contain at least 8 characters.",
+      "saveChanges": "Update Password",
+      "setPassword": "Set Password",
+      "invalidPassword": "Invalid Password",
+      "currentPasswordRequired": "Please enter your current password.",
+      "newPasswordRequired": "Please enter a new password.",
+      "passwordTooShort": "Your password must be at least 8 characters long.",
+      "passwordMismatch": "Your new passwords do not match.",
+      "passwordUnchanged": "Your new password must be different from your current password.",
+      "success": "Password Updated",
+      "updateSuccess": "Your password has been updated successfully.",
+      "updateFailed": "Password Update Failed",
+      "identityError": "Unable to retrieve your authentication information. Please try again."
     }
   },
   "home": {

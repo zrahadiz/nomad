@@ -32,6 +32,34 @@
     "settings": "Pengaturan",
     "addTransaction": "Tambah transaksi"
   },
+  "onboarding": {
+    "skip": "Lewati",
+    "next": "Lanjut",
+    "getStarted": "Mulai Sekarang",
+    "pagination": "Slide {{current}} dari {{total}}",
+    "slides": {
+      "welcome": {
+        "label": "SELAMAT DATANG DI NOMAD",
+        "title": "Uangmu, ke mana pun perjalanan membawamu.",
+        "description": "Cara lebih sederhana untuk mengelola keuangan di berbagai tempat, mata uang, dan gaya hidup."
+      },
+      "accounts": {
+        "label": "LEBIH TERORGANISIR",
+        "title": "Semua uangmu dalam satu tempat.",
+        "description": "Pantau uang tunai, rekening bank, dan e-wallet dalam satu tempat yang terorganisir."
+      },
+      "budget": {
+        "label": "KELOLA PENGELUARAN",
+        "title": "Pahami ke mana uangmu pergi.",
+        "description": "Catat transaksi, kelompokkan pengeluaran, dan buat anggaran untuk mengontrol keuanganmu."
+      },
+      "currency": {
+        "label": "MELAMPAUI BATAS NEGARA",
+        "title": "Kelola keuangan dengan berbagai mata uang.",
+        "description": "Gunakan berbagai mata uang dan konversikan nominal untuk memahami keuanganmu di mana pun kamu berada."
+      }
+    }
+  },
   "settings": {
     "title": "Pengaturan",
     "subtitle": "Kelola preferensi dan pengaturan akun Anda.",
@@ -59,6 +87,30 @@
       "updateFailed": "Gagal memperbarui profil",
       "signOutFailed": "Gagal keluar",
       "saveChanges": "Simpan"
+    },
+    "changePassword": {
+      "title": "Ubah Kata Sandi",
+      "description": "Masukkan kata sandi saat ini dan pilih kata sandi baru untuk akun Anda.",
+      "setPasswordDescription": "Buat kata sandi agar Anda dapat masuk ke Nomad menggunakan email dan kata sandi.",
+      "currentPassword": "Kata Sandi Saat Ini",
+      "currentPasswordPlaceholder": "Masukkan kata sandi saat ini",
+      "newPassword": "Kata Sandi Baru",
+      "newPasswordPlaceholder": "Masukkan kata sandi baru",
+      "confirmPassword": "Konfirmasi Kata Sandi Baru",
+      "confirmPasswordPlaceholder": "Masukkan kembali kata sandi baru",
+      "passwordHint": "Kata sandi harus terdiri dari minimal 8 karakter.",
+      "saveChanges": "Ubah Kata Sandi",
+      "setPassword": "Buat Kata Sandi",
+      "invalidPassword": "Kata Sandi Tidak Valid",
+      "currentPasswordRequired": "Silakan masukkan kata sandi saat ini.",
+      "newPasswordRequired": "Silakan masukkan kata sandi baru.",
+      "passwordTooShort": "Kata sandi harus terdiri dari minimal 8 karakter.",
+      "passwordMismatch": "Konfirmasi kata sandi tidak cocok.",
+      "passwordUnchanged": "Kata sandi baru harus berbeda dari kata sandi saat ini.",
+      "success": "Kata Sandi Diperbarui",
+      "updateSuccess": "Kata sandi Anda berhasil diperbarui.",
+      "updateFailed": "Gagal Memperbarui Kata Sandi",
+      "identityError": "Tidak dapat mengambil informasi autentikasi Anda. Silakan coba lagi."
     }
   },
   "home": {
