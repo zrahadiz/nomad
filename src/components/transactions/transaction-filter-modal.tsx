@@ -9,11 +9,13 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Check, X } from "lucide-react-native";
+import { AlertTriangle, Check, X } from "lucide-react-native";
 
 import { useTranslation } from "react-i18next";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import type {
   FilterAccount,
@@ -150,6 +152,9 @@ export function TransactionFilterModal({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
 
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
+
   const toggleCategory = (categoryId: string) => {
     onCategoryChange(
       selectedCategoryIds.includes(categoryId)
@@ -204,6 +209,8 @@ export function TransactionFilterModal({
             },
           ]}
         >
+          <View style={styles.grabber} />
+
           <View style={styles.sheetHeader}>
             <View style={styles.sheetTitleContainer}>
               <Text style={styles.sheetTitle}>
@@ -246,19 +253,25 @@ export function TransactionFilterModal({
                       onPress={() => onPeriodChange(period.value)}
                       style={[
                         styles.optionButton,
-                        selected && styles.optionButtonSelected,
+                        selected && {
+                          borderColor: accent.accent,
+                          backgroundColor: accent.accentLight,
+                        },
                       ]}
                     >
                       <Text
                         style={[
                           styles.optionText,
-                          selected && styles.optionTextSelected,
+                          selected && [
+                            styles.optionTextSelected,
+                            { color: accent.accentDark },
+                          ],
                         ]}
                       >
                         {t(period.labelKey)}
                       </Text>
 
-                      {selected && <Check size={15} color={colors.primary} />}
+                      {selected && <Check size={15} color={accent.accent} />}
                     </Pressable>
                   );
                 })}
@@ -275,7 +288,10 @@ export function TransactionFilterModal({
                       onChangeText={onStartDateChange}
                       placeholder="YYYY-MM-DD"
                       placeholderTextColor={colors.textSecondary}
-                      style={styles.textInput}
+                      style={[
+                        styles.textInput,
+                        customDateIsInvalid && styles.textInputError,
+                      ]}
                       autoCapitalize="none"
                       maxLength={10}
                     />
@@ -290,16 +306,19 @@ export function TransactionFilterModal({
                       onChangeText={onEndDateChange}
                       placeholder="YYYY-MM-DD"
                       placeholderTextColor={colors.textSecondary}
-                      style={styles.textInput}
+                      style={[
+                        styles.textInput,
+                        customDateIsInvalid && styles.textInputError,
+                      ]}
                       autoCapitalize="none"
                       maxLength={10}
                     />
                   </View>
 
                   {customDateIsInvalid && (
-                    <Text style={styles.validationText}>
-                      {t("transactions.filterModal.date.invalid")}
-                    </Text>
+                    <FieldError
+                      message={t("transactions.filterModal.date.invalid")}
+                    />
                   )}
                 </View>
               )}
@@ -309,9 +328,29 @@ export function TransactionFilterModal({
 
             {/* Categories */}
             <View style={styles.filterSection}>
-              <Text style={styles.filterSectionTitle}>
-                {t("transactions.filterModal.categories.title")}
-              </Text>
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.filterSectionTitle}>
+                  {t("transactions.filterModal.categories.title")}
+                </Text>
+
+                {selectedCategoryIds.length > 0 && (
+                  <View
+                    style={[
+                      styles.countBadge,
+                      { backgroundColor: accent.accentLight },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.countBadgeText,
+                        { color: accent.accentDark },
+                      ]}
+                    >
+                      {selectedCategoryIds.length}
+                    </Text>
+                  </View>
+                )}
+              </View>
 
               <Text style={styles.filterSectionDescription}>
                 {t("transactions.filterModal.categories.description")}
@@ -330,7 +369,10 @@ export function TransactionFilterModal({
                       <Pressable
                         key={category.id}
                         onPress={() => toggleCategory(category.id)}
-                        style={styles.selectionRow}
+                        style={[
+                          styles.selectionRow,
+                          selected && { backgroundColor: accent.accentLight },
+                        ]}
                       >
                         <View style={styles.selectionLeft}>
                           <AppIcon
@@ -365,11 +407,14 @@ export function TransactionFilterModal({
                         <View
                           style={[
                             styles.checkbox,
-                            selected && styles.checkboxSelected,
+                            selected && {
+                              backgroundColor: accent.accent,
+                              borderColor: accent.accent,
+                            },
                           ]}
                         >
                           {selected && (
-                            <Check size={13} color={colors.textOnPrimary} />
+                            <Check size={13} color={accent.onAccent} />
                           )}
                         </View>
                       </Pressable>
@@ -383,9 +428,29 @@ export function TransactionFilterModal({
 
             {/* Accounts */}
             <View style={styles.filterSection}>
-              <Text style={styles.filterSectionTitle}>
-                {t("transactions.filterModal.accounts.title")}
-              </Text>
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.filterSectionTitle}>
+                  {t("transactions.filterModal.accounts.title")}
+                </Text>
+
+                {selectedAccountIds.length > 0 && (
+                  <View
+                    style={[
+                      styles.countBadge,
+                      { backgroundColor: accent.accentLight },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.countBadgeText,
+                        { color: accent.accentDark },
+                      ]}
+                    >
+                      {selectedAccountIds.length}
+                    </Text>
+                  </View>
+                )}
+              </View>
 
               <Text style={styles.filterSectionDescription}>
                 {t("transactions.filterModal.accounts.description")}
@@ -407,7 +472,10 @@ export function TransactionFilterModal({
                       <Pressable
                         key={account.id}
                         onPress={() => toggleAccount(account.id)}
-                        style={styles.selectionRow}
+                        style={[
+                          styles.selectionRow,
+                          selected && { backgroundColor: accent.accentLight },
+                        ]}
                       >
                         <View style={styles.selectionLeft}>
                           <AppIcon
@@ -430,11 +498,14 @@ export function TransactionFilterModal({
                         <View
                           style={[
                             styles.checkbox,
-                            selected && styles.checkboxSelected,
+                            selected && {
+                              backgroundColor: accent.accent,
+                              borderColor: accent.accent,
+                            },
                           ]}
                         >
                           {selected && (
-                            <Check size={13} color={colors.textOnPrimary} />
+                            <Check size={13} color={accent.onAccent} />
                           )}
                         </View>
                       </Pressable>
@@ -469,7 +540,10 @@ export function TransactionFilterModal({
                     placeholder="0.00"
                     placeholderTextColor={colors.textSecondary}
                     keyboardType="decimal-pad"
-                    style={styles.textInput}
+                    style={[
+                      styles.textInput,
+                      amountIsInvalid && styles.textInputError,
+                    ]}
                   />
                 </View>
 
@@ -489,15 +563,18 @@ export function TransactionFilterModal({
                     placeholder="0.00"
                     placeholderTextColor={colors.textSecondary}
                     keyboardType="decimal-pad"
-                    style={styles.textInput}
+                    style={[
+                      styles.textInput,
+                      amountIsInvalid && styles.textInputError,
+                    ]}
                   />
                 </View>
               </View>
 
               {amountIsInvalid && (
-                <Text style={styles.validationText}>
-                  {t("transactions.filterModal.amount.invalid")}
-                </Text>
+                <FieldError
+                  message={t("transactions.filterModal.amount.invalid")}
+                />
               )}
             </View>
 
@@ -519,19 +596,25 @@ export function TransactionFilterModal({
                       onPress={() => onSortChange(option.value)}
                       style={[
                         styles.optionButton,
-                        selected && styles.optionButtonSelected,
+                        selected && {
+                          borderColor: accent.accent,
+                          backgroundColor: accent.accentLight,
+                        },
                       ]}
                     >
                       <Text
                         style={[
                           styles.optionText,
-                          selected && styles.optionTextSelected,
+                          selected && [
+                            styles.optionTextSelected,
+                            { color: accent.accentDark },
+                          ],
                         ]}
                       >
                         {t(option.labelKey)}
                       </Text>
 
-                      {selected && <Check size={15} color={colors.primary} />}
+                      {selected && <Check size={15} color={accent.accent} />}
                     </Pressable>
                   );
                 })}
@@ -540,8 +623,14 @@ export function TransactionFilterModal({
           </KeyboardAwareScrollView>
 
           <View style={styles.sheetFooter}>
-            <Pressable onPress={onClear} style={styles.resetButton}>
-              <Text style={styles.resetButtonText}>
+            <Pressable
+              onPress={onClear}
+              style={styles.resetButton}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[styles.resetButtonText, { color: accent.accentDark }]}
+              >
                 {t("transactions.filterModal.actions.clear")}
               </Text>
             </Pressable>
@@ -549,12 +638,19 @@ export function TransactionFilterModal({
             <Pressable
               disabled={isInvalid}
               onPress={onApply}
-              style={[
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isInvalid }}
+              style={({ pressed }) => [
                 styles.applyButton,
+                {
+                  backgroundColor: pressed ? accent.accentDark : accent.accent,
+                },
                 isInvalid && styles.applyButtonDisabled,
               ]}
             >
-              <Text style={styles.applyButtonText}>
+              <Text
+                style={[styles.applyButtonText, { color: accent.onAccent }]}
+              >
                 {t("transactions.filterModal.actions.showTransactions", {
                   count: transactionCount,
                 })}
@@ -567,6 +663,19 @@ export function TransactionFilterModal({
   );
 }
 
+function FieldError({ message }: { message: string }) {
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
@@ -576,7 +685,7 @@ const styles = StyleSheet.create({
 
   modalBackdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    backgroundColor: "rgba(42, 38, 32, 0.45)",
   },
   bottomSheet: {
     backgroundColor: colors.background,
@@ -585,6 +694,15 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     overflow: "hidden",
     flexShrink: 1,
+  },
+
+  grabber: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    marginBottom: spacing.md,
+    backgroundColor: colors.sandDark,
   },
 
   sheetHeader: {
@@ -616,7 +734,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.full,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.sand,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -634,6 +752,25 @@ const styles = StyleSheet.create({
   filterSectionTitle: {
     color: colors.text,
     fontSize: typography.size.md,
+    fontFamily: fonts.body.semibold,
+  },
+
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+
+  countBadge: {
+    minWidth: 22,
+    alignItems: "center",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 1,
+    borderRadius: radius.full,
+  },
+
+  countBadgeText: {
+    fontSize: typography.size.xs,
     fontFamily: fonts.body.semibold,
   },
 
@@ -668,11 +805,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
 
-  optionButtonSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
-  },
-
   optionText: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
@@ -680,7 +812,6 @@ const styles = StyleSheet.create({
   },
 
   optionTextSelected: {
-    color: colors.primary,
     fontFamily: fonts.body.semibold,
   },
 
@@ -711,20 +842,35 @@ const styles = StyleSheet.create({
     fontSize: typography.size.sm,
   },
 
-  validationText: {
+  textInputError: {
+    borderColor: colors.danger,
+  },
+
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+
+  fieldErrorText: {
+    flex: 1,
     color: colors.danger,
     fontSize: typography.size.xs,
+    fontFamily: fonts.body.medium,
+    lineHeight: 17,
   },
 
   selectionList: {
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
 
   selectionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
   },
 
   selectionLeft: {
@@ -777,11 +923,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  checkboxSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-
   noOptionsText: {
     color: colors.textSecondary,
     fontSize: typography.size.sm,
@@ -824,7 +965,6 @@ const styles = StyleSheet.create({
   },
 
   resetButtonText: {
-    color: colors.primary,
     fontSize: typography.size.sm,
     fontFamily: fonts.body.semibold,
   },
@@ -833,7 +973,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primary,
     borderRadius: radius.md,
     paddingVertical: spacing.md,
   },
@@ -843,7 +982,6 @@ const styles = StyleSheet.create({
   },
 
   applyButtonText: {
-    color: colors.textOnPrimary,
     fontSize: typography.size.sm,
     fontFamily: fonts.body.semibold,
   },

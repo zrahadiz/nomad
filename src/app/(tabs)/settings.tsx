@@ -154,13 +154,13 @@ export default function SettingsScreen() {
           <View style={styles.menuCard}>
             <SettingsRow
               icon={<Globe size={20} color={accent.accent} />}
-              title={t("settings.language")}
+              title={t("settings.language.title")}
               value={languageName}
               onPress={() => router.push("/settings/language")}
             />
             <SettingsRow
               icon={<Tags size={20} color={accent.accent} />}
-              title={t("settings.categories", {
+              title={t("settings.categories.title", {
                 defaultValue: "Categories",
               })}
               onPress={() => router.push("/settings/categories")}

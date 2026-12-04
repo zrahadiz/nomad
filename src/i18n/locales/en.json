@@ -64,12 +64,18 @@
     "title": "Settings",
     "subtitle": "Manage your preferences and account settings.",
     "preferences": "Preferences",
-    "language": "Language",
-    "categories": "Manage Categories",
-    "languageDescription": "Choose your preferred app language",
     "account": "Account",
     "general": "General",
+    "language": {
+      "title": "Language",
+      "description": "Select your preferred app language",
+      "options": {
+        "en": "English",
+        "id": "Indonesian"
+      }
+    },
     "profile": {
+      "title": "Manage Profile",
       "defaultName": "Nomad User",
       "noEmail": "No email available",
       "loading": "Loading profile...",
@@ -112,6 +118,48 @@
       "updateSuccess": "Your password has been updated successfully.",
       "updateFailed": "Password Update Failed",
       "identityError": "Unable to retrieve your authentication information. Please try again."
+    },
+    "categories": {
+      "title": "Manage Categories",
+      "subtitle": "Organize your income and expenses with categories that work for you.",
+      "expense": "Expense",
+      "income": "Income",
+      "myCategories": "My categories",
+      "defaultCategories": "Default categories",
+      "defaultCategory": "Default category",
+      "customCategory": "Custom category",
+      "default": "Default",
+      "add": "Add Category",
+      "edit": "Edit",
+      "editTitle": "Edit category",
+      "createTitle": "New category",
+      "create": "Create",
+      "saved": "Category saved",
+      "archived": "Category archived",
+      "name": "Category name",
+      "namePlaceholder": "e.g. Transportation",
+      "chooseIcon": "Choose an icon",
+      "chooseColor": "Choose a color",
+      "preview": "Live preview",
+      "noDefaultCategories": "No default categories.",
+      "footerNote": "Default categories cannot be edited. Archived categories are hidden from new transactions, but existing records are preserved.",
+      "empty": {
+        "title": "No custom categories yet",
+        "description": "Create your own category to organize your finances your way."
+      },
+      "validation": {
+        "nameRequired": "Please enter a category name.",
+        "duplicate": "You already have a category with this name."
+      },
+      "error": {
+        "title": "Something went wrong"
+      },
+      "archive": {
+        "title": "Archive category?",
+        "message": "Are you sure you want to archive \"{{name}}\"? It will no longer be available for new transactions.",
+        "confirm": "Archive",
+        "action": "Archive"
+      }
     }
   },
   "home": {

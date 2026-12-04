@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type RefObject,
+} from "react";
 
 import { useRouter } from "expo-router";
-import { Eye, EyeOff } from "lucide-react-native";
+import { AlertTriangle, Eye, EyeOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -13,7 +19,9 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-import { colors, radius, spacing } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import {
   changePassword,
@@ -23,7 +31,12 @@ import {
 
 import { feedback } from "@/lib/helper/feedback";
 
+type textInputRef = ComponentRef<typeof TextInput>;
+
+type FieldKey = "currentPassword" | "newPassword" | "confirmPassword";
+
 type PasswordFieldProps = {
+  inputRef: RefObject<textInputRef | null>;
   label: string;
   value: string;
   onChangeText: (value: string) => void;
@@ -31,9 +44,13 @@ type PasswordFieldProps = {
   visible: boolean;
   onToggleVisibility: () => void;
   editable: boolean;
+  error?: string;
+  returnKeyType: "next" | "done";
+  onSubmitEditing: () => void;
 };
 
 function PasswordField({
+  inputRef,
   label,
   value,
   onChangeText,
@@ -41,13 +58,28 @@ function PasswordField({
   visible,
   onToggleVisibility,
   editable,
+  error,
+  returnKeyType,
+  onSubmitEditing,
 }: PasswordFieldProps) {
+  const { t } = useTranslation();
+  const accent = useWorkspaceAccent();
+
+  const [focused, setFocused] = useState(false);
+
   return (
-    <View>
+    <View style={styles.field}>
       <Text style={styles.inputLabel}>{label}</Text>
 
-      <View style={styles.inputContainer}>
+      <View
+        style={[
+          styles.inputContainer,
+          focused && { borderColor: accent.accent },
+          error ? styles.inputError : null,
+        ]}
+      >
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -57,6 +89,11 @@ function PasswordField({
           autoCapitalize="none"
           autoCorrect={false}
           editable={editable}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          accessibilityLabel={label}
         />
 
         <Pressable
@@ -64,7 +101,11 @@ function PasswordField({
           style={styles.visibilityButton}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={visible ? "Hide password" : "Show password"}
+          accessibilityLabel={
+            visible
+              ? t("auth.signIn.hidePassword")
+              : t("auth.signIn.showPassword")
+          }
         >
           {visible ? (
             <EyeOff size={20} color={colors.textSecondary} />
@@ -73,6 +114,23 @@ function PasswordField({
           )}
         </Pressable>
       </View>
+
+      <FieldError message={error} />
+    </View>
+  );
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+
+  return (
+    <View
+      style={styles.fieldError}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      <AlertTriangle size={14} color={colors.danger} />
+      <Text style={styles.fieldErrorText}>{message}</Text>
     </View>
   );
 }
@@ -80,6 +138,9 @@ function PasswordField({
 export default function ChangePasswordScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+
+  // Brand: accent of the active workspace.
+  const accent = useWorkspaceAccent();
 
   const [hasEmail, setHasEmail] = useState<boolean | null>(null);
   const [identityError, setIdentityError] = useState(false);
@@ -94,6 +155,23 @@ export default function ChangePasswordScreen() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [saving, setSaving] = useState(false);
+
+  // Inline validation: one message per field, shown under that field.
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+
+  const currentRef = useRef<textInputRef>(null);
+  const newRef = useRef<textInputRef>(null);
+  const confirmRef = useRef<textInputRef>(null);
+
+  const clearError = (field: FieldKey) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
 
   async function loadIdentity() {
     try {
@@ -116,43 +194,46 @@ export default function ChangePasswordScreen() {
   }, []);
 
   async function handleSavePassword() {
+    if (saving) return;
+
+    const nextErrors: Partial<Record<FieldKey, string>> = {};
+
     if (hasEmail && !currentPassword) {
-      feedback.alert(
-        t("settings.changePassword.invalidPassword"),
-        t("settings.changePassword.currentPasswordRequired"),
+      nextErrors.currentPassword = t(
+        "settings.changePassword.currentPasswordRequired",
       );
-      return;
     }
 
     if (!newPassword) {
-      feedback.alert(
-        t("settings.changePassword.invalidPassword"),
-        t("settings.changePassword.newPasswordRequired"),
-      );
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      feedback.alert(
-        t("settings.changePassword.invalidPassword"),
-        t("settings.changePassword.passwordTooShort"),
-      );
-      return;
+      nextErrors.newPassword = t("settings.changePassword.newPasswordRequired");
+    } else if (newPassword.length < 8) {
+      nextErrors.newPassword = t("settings.changePassword.passwordTooShort");
+    } else if (hasEmail && currentPassword === newPassword) {
+      nextErrors.newPassword = t("settings.changePassword.passwordUnchanged");
     }
 
     if (newPassword !== confirmPassword) {
-      feedback.alert(
-        t("settings.changePassword.invalidPassword"),
-        t("settings.changePassword.passwordMismatch"),
+      nextErrors.confirmPassword = t(
+        "settings.changePassword.passwordMismatch",
       );
+    }
+
+    setErrors(nextErrors);
+
+    // Focus the first field with an error (the keyboard-aware scroll view
+    // brings the focused input into view).
+    if (nextErrors.currentPassword) {
+      currentRef.current?.focus();
       return;
     }
 
-    if (hasEmail && currentPassword === newPassword) {
-      feedback.alert(
-        t("settings.changePassword.invalidPassword"),
-        t("settings.changePassword.passwordUnchanged"),
-      );
+    if (nextErrors.newPassword) {
+      newRef.current?.focus();
+      return;
+    }
+
+    if (nextErrors.confirmPassword) {
+      confirmRef.current?.focus();
       return;
     }
 
@@ -165,22 +246,18 @@ export default function ChangePasswordScreen() {
         await setPassword(newPassword);
       }
 
-      feedback.alert(
-        t("settings.changePassword.success"),
-        t("settings.changePassword.updateSuccess"),
-        [
-          {
-            text: "OK",
-            onPress: () => router.back(),
-          },
-        ],
-      );
+      feedback.toast(t("settings.changePassword.success"), {
+        tone: "success",
+      });
+      router.back();
     } catch (error) {
       console.error("Failed to update password:", error);
 
       feedback.alert(
         t("settings.changePassword.updateFailed"),
         error instanceof Error ? error.message : t("common.tryAgain"),
+        undefined,
+        { tone: "error" },
       );
     } finally {
       setSaving(false);
@@ -190,7 +267,7 @@ export default function ChangePasswordScreen() {
   if (loadingIdentity) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={accent.accent} />
       </View>
     );
   }
@@ -202,8 +279,17 @@ export default function ChangePasswordScreen() {
           {t("settings.changePassword.identityError")}
         </Text>
 
-        <Pressable onPress={loadIdentity} style={styles.retryButton}>
-          <Text style={styles.saveButtonText}>{t("common.tryAgain")}</Text>
+        <Pressable
+          onPress={loadIdentity}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.retryButton,
+            { backgroundColor: pressed ? accent.accentDark : accent.accent },
+          ]}
+        >
+          <Text style={[styles.saveButtonText, { color: accent.onAccent }]}>
+            {t("common.tryAgain")}
+          </Text>
         </Pressable>
       </View>
     );
@@ -225,26 +311,40 @@ export default function ChangePasswordScreen() {
 
       {hasEmail && (
         <PasswordField
+          inputRef={currentRef}
           label={t("settings.changePassword.currentPassword")}
           value={currentPassword}
-          onChangeText={setCurrentPassword}
+          onChangeText={(value) => {
+            setCurrentPassword(value);
+            clearError("currentPassword");
+          }}
           placeholder={t("settings.changePassword.currentPasswordPlaceholder")}
           visible={showCurrentPassword}
           onToggleVisibility={() =>
             setShowCurrentPassword((previous) => !previous)
           }
           editable={!saving}
+          error={errors.currentPassword}
+          returnKeyType="next"
+          onSubmitEditing={() => newRef.current?.focus()}
         />
       )}
 
       <PasswordField
+        inputRef={newRef}
         label={t("settings.changePassword.newPassword")}
         value={newPassword}
-        onChangeText={setNewPassword}
+        onChangeText={(value) => {
+          setNewPassword(value);
+          clearError("newPassword");
+        }}
         placeholder={t("settings.changePassword.newPasswordPlaceholder")}
         visible={showNewPassword}
         onToggleVisibility={() => setShowNewPassword((previous) => !previous)}
         editable={!saving}
+        error={errors.newPassword}
+        returnKeyType="next"
+        onSubmitEditing={() => confirmRef.current?.focus()}
       />
 
       <Text style={styles.helperText}>
@@ -252,26 +352,39 @@ export default function ChangePasswordScreen() {
       </Text>
 
       <PasswordField
+        inputRef={confirmRef}
         label={t("settings.changePassword.confirmPassword")}
         value={confirmPassword}
-        onChangeText={setConfirmPassword}
+        onChangeText={(value) => {
+          setConfirmPassword(value);
+          clearError("confirmPassword");
+        }}
         placeholder={t("settings.changePassword.confirmPasswordPlaceholder")}
         visible={showConfirmPassword}
         onToggleVisibility={() =>
           setShowConfirmPassword((previous) => !previous)
         }
         editable={!saving}
+        error={errors.confirmPassword}
+        returnKeyType="done"
+        onSubmitEditing={() => void handleSavePassword()}
       />
 
       <Pressable
         onPress={handleSavePassword}
-        style={[styles.saveButton, saving && styles.disabledButton]}
+        style={({ pressed }) => [
+          styles.saveButton,
+          { backgroundColor: pressed ? accent.accentDark : accent.accent },
+          saving && styles.disabledButton,
+        ]}
         disabled={saving}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: saving, busy: saving }}
       >
         {saving ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={accent.onAccent} />
         ) : (
-          <Text style={styles.saveButtonText}>
+          <Text style={[styles.saveButtonText, { color: accent.onAccent }]}>
             {hasEmail
               ? t("settings.changePassword.saveChanges")
               : t("settings.changePassword.setPassword")}
@@ -301,15 +414,17 @@ const styles = StyleSheet.create({
   },
   description: {
     color: colors.textSecondary,
-    fontSize: 14,
+    fontSize: typography.size.sm,
     lineHeight: 21,
     marginBottom: spacing.sm,
   },
+  field: {
+    gap: spacing.sm,
+  },
   inputLabel: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: spacing.sm,
+    fontSize: typography.size.sm,
+    fontFamily: fonts.body.semibold,
   },
   inputContainer: {
     flexDirection: "row",
@@ -319,44 +434,59 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
   },
+  inputError: {
+    borderColor: colors.danger,
+  },
   input: {
     flex: 1,
     padding: spacing.lg,
     color: colors.text,
-    fontSize: 15,
+    fontSize: typography.size.md,
   },
   visibilityButton: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
+  fieldError: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
+  fieldErrorText: {
+    flex: 1,
+    color: colors.danger,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    lineHeight: 18,
+  },
   helperText: {
     color: colors.textSecondary,
-    fontSize: 12,
+    fontSize: typography.size.caption,
     marginTop: -spacing.sm,
   },
   saveButton: {
+    minHeight: 54,
     padding: spacing.lg,
     borderRadius: radius.md,
-    backgroundColor: colors.primary,
     alignItems: "center",
+    justifyContent: "center",
     marginTop: spacing.md,
   },
   saveButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "600",
+    fontSize: typography.size.md,
+    fontFamily: fonts.body.semibold,
   },
   disabledButton: {
     opacity: 0.6,
   },
   errorText: {
     color: colors.textSecondary,
-    fontSize: 14,
+    fontSize: typography.size.sm,
     textAlign: "center",
   },
   retryButton: {
     padding: spacing.lg,
     borderRadius: radius.md,
-    backgroundColor: colors.primary,
     marginTop: spacing.lg,
   },
 });

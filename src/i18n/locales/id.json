@@ -64,12 +64,18 @@
     "title": "Pengaturan",
     "subtitle": "Kelola preferensi dan pengaturan akun Anda.",
     "preferences": "Preferensi",
-    "language": "Bahasa",
-    "categories": "Kelola Kategori",
-    "languageDescription": "Pilih bahasa aplikasi yang kamu inginkan",
     "account": "Akun",
     "general": "Umum",
+    "language": {
+      "title": "Bahasa",
+      "description": "Pilih bahasa aplikasi",
+      "options": {
+        "en": "Bahasa Inggris",
+        "id": "Bahasa Indonesia"
+      }
+    },
     "profile": {
+      "title": "Kelola Profil",
       "defaultName": "Pengguna Nomad",
       "noEmail": "Email tidak tersedia",
       "loading": "Memuat profil...",
@@ -112,6 +118,48 @@
       "updateSuccess": "Kata sandi Anda berhasil diperbarui.",
       "updateFailed": "Gagal Memperbarui Kata Sandi",
       "identityError": "Tidak dapat mengambil informasi autentikasi Anda. Silakan coba lagi."
+    },
+    "categories": {
+      "title": "Kelola Kategori",
+      "subtitle": "Atur pemasukan dan pengeluaran dengan kategori yang sesuai kebutuhanmu.",
+      "expense": "Pengeluaran",
+      "income": "Pemasukan",
+      "myCategories": "Kategori saya",
+      "defaultCategories": "Kategori bawaan",
+      "defaultCategory": "Kategori bawaan",
+      "customCategory": "Kategori khusus",
+      "default": "Bawaan",
+      "add": "Tambah Kategori",
+      "edit": "Edit",
+      "editTitle": "Edit kategori",
+      "createTitle": "Kategori baru",
+      "create": "Buat",
+      "saved": "Kategori berhasil disimpan",
+      "archived": "Kategori berhasil diarsipkan",
+      "name": "Nama kategori",
+      "namePlaceholder": "Contoh: Transportasi",
+      "chooseIcon": "Pilih ikon",
+      "chooseColor": "Pilih warna",
+      "preview": "Pratinjau",
+      "noDefaultCategories": "Tidak ada kategori bawaan.",
+      "footerNote": "Kategori bawaan tidak dapat diedit. Kategori yang diarsipkan tidak akan ditampilkan pada transaksi baru, tetapi data transaksi yang sudah ada tetap tersimpan.",
+      "empty": {
+        "title": "Belum ada kategori khusus",
+        "description": "Buat kategori sendiri untuk mengatur keuangan sesuai kebutuhanmu."
+      },
+      "validation": {
+        "nameRequired": "Silakan masukkan nama kategori.",
+        "duplicate": "Kamu sudah memiliki kategori dengan nama ini."
+      },
+      "error": {
+        "title": "Terjadi kesalahan"
+      },
+      "archive": {
+        "title": "Arsipkan kategori?",
+        "message": "Apakah kamu yakin ingin mengarsipkan \"{{name}}\"? Kategori ini tidak akan tersedia untuk transaksi baru.",
+        "confirm": "Arsipkan",
+        "action": "Arsipkan"
+      }
     }
   },
   "home": {

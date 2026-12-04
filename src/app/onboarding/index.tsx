@@ -6,40 +6,75 @@ import {
   Globe,
   ReceiptText,
   Wallet,
+  type LucideIcon,
 } from "lucide-react-native";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AccessibilityInfo,
   Animated,
   Easing,
-  PanResponder,
   Pressable,
   StatusBar,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { colors, fonts, typography } from "@/constants/theme";
+import {
+  colors,
+  fonts,
+  radius,
+  shadow,
+  typography,
+  workspaceAccents,
+  type WorkspaceAccent,
+} from "@/constants/theme";
 
 const TOTAL_SLIDES = 4;
-const SWIPE_THRESHOLD = 60;
+const H_PADDING = 24;
+const SEGMENT_GAP = 6;
+
+// Each slide borrows one of the workspace accents, so the first thing a new
+// user sees is the idea that every workspace has its own color.
+const accentFor = (key: string): WorkspaceAccent =>
+  workspaceAccents.find((item) => item.key === key) ?? workspaceAccents[0];
+
+type Slide = {
+  key: string;
+  icon: LucideIcon;
+  accent: WorkspaceAccent;
+  chips: [string, string]; // currency symbols floating around the illustration
+  label: string;
+  title: string;
+  description: string;
+};
 
 export default function OnboardingScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
 
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [index, setIndex] = useState(0);
+  const indexRef = useRef(0);
 
-  const translateX = useRef(new Animated.Value(0)).current;
-  const opacity = useRef(new Animated.Value(1)).current;
-  const isAnimating = useRef(false);
+  const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
 
-  const slides = [
+  // Native-driven values: scroll position (drives everything), looping ambient
+  // motion, and the one-time entrance.
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const spin = useRef(new Animated.Value(0)).current;
+  const bob = useRef(new Animated.Value(0)).current;
+  const entrance = useRef(new Animated.Value(0)).current;
+
+  const slides: Slide[] = [
     {
       key: "welcome",
       icon: Wallet,
+      accent: accentFor("forest"),
+      chips: ["Rp", "€"],
       label: t("onboarding.slides.welcome.label"),
       title: t("onboarding.slides.welcome.title"),
       description: t("onboarding.slides.welcome.description"),
@@ -47,6 +82,8 @@ export default function OnboardingScreen() {
     {
       key: "accounts",
       icon: ReceiptText,
+      accent: accentFor("ocean"),
+      chips: ["฿", "$"],
       label: t("onboarding.slides.accounts.label"),
       title: t("onboarding.slides.accounts.title"),
       description: t("onboarding.slides.accounts.description"),
@@ -54,6 +91,8 @@ export default function OnboardingScreen() {
     {
       key: "budget",
       icon: ChartPie,
+      accent: accentFor("saffron"),
+      chips: ["%", "¥"],
       label: t("onboarding.slides.budget.label"),
       title: t("onboarding.slides.budget.title"),
       description: t("onboarding.slides.budget.description"),
@@ -61,239 +100,598 @@ export default function OnboardingScreen() {
     {
       key: "currency",
       icon: Globe,
+      accent: accentFor("terracotta"),
+      chips: ["£", "RM"],
       label: t("onboarding.slides.currency.label"),
       title: t("onboarding.slides.currency.title"),
       description: t("onboarding.slides.currency.description"),
     },
   ];
 
-  const isFirstSlide = currentSlide === 0;
-  const isLastSlide = currentSlide === TOTAL_SLIDES - 1;
+  const isFirstSlide = index === 0;
+  const isLastSlide = index === TOTAL_SLIDES - 1;
+
+  // Ambient loops + entrance (skipped when the user prefers reduced motion).
+  useEffect(() => {
+    let cancelled = false;
+    let spinAnimation: Animated.CompositeAnimation | undefined;
+    let bobAnimation: Animated.CompositeAnimation | undefined;
+
+    AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
+      if (cancelled) return;
+
+      if (reduceMotion) {
+        entrance.setValue(1);
+        return;
+      }
+
+      Animated.timing(entrance, {
+        toValue: 1,
+        duration: 700,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+
+      spinAnimation = Animated.loop(
+        Animated.timing(spin, {
+          toValue: 1,
+          duration: 30000,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+      );
+
+      bobAnimation = Animated.loop(
+        Animated.sequence([
+          Animated.timing(bob, {
+            toValue: 1,
+            duration: 2600,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true,
+          }),
+          Animated.timing(bob, {
+            toValue: 0,
+            duration: 2600,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+
+      spinAnimation.start();
+      bobAnimation.start();
+    });
+
+    return () => {
+      cancelled = true;
+      spinAnimation?.stop();
+      bobAnimation?.stop();
+    };
+  }, [bob, entrance, spin]);
 
   const goToLogin = () => {
     router.replace("/sign-in");
   };
 
-  const navigateToSlide = useCallback(
-    (direction: -1 | 1) => {
-      if (isAnimating.current) return;
+  const scrollToIndex = (next: number) => {
+    if (next < 0 || next >= TOTAL_SLIDES) return;
 
-      const nextSlide = currentSlide + direction;
-
-      if (nextSlide < 0 || nextSlide >= TOTAL_SLIDES) {
-        return;
-      }
-
-      isAnimating.current = true;
-
-      Animated.parallel([
-        Animated.timing(opacity, {
-          toValue: 0,
-          duration: 130,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(translateX, {
-          toValue: direction === 1 ? -35 : 35,
-          duration: 180,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]).start(({ finished }) => {
-        if (!finished) {
-          isAnimating.current = false;
-          return;
-        }
-
-        setCurrentSlide(nextSlide);
-
-        translateX.setValue(direction === 1 ? 35 : -35);
-        opacity.setValue(0);
-
-        Animated.parallel([
-          Animated.timing(opacity, {
-            toValue: 1,
-            duration: 250,
-            easing: Easing.out(Easing.ease),
-            useNativeDriver: true,
-          }),
-          Animated.spring(translateX, {
-            toValue: 0,
-            damping: 18,
-            stiffness: 140,
-            mass: 0.8,
-            useNativeDriver: true,
-          }),
-        ]).start(() => {
-          isAnimating.current = false;
-        });
-      });
-    },
-    [currentSlide, opacity, translateX],
-  );
-
-  const goToPreviousSlide = () => {
-    navigateToSlide(-1);
+    scrollRef.current?.scrollTo({ x: next * width, animated: true });
   };
 
-  const goToNextSlide = () => {
-    if (isLastSlide) {
+  const goToNext = () => {
+    if (indexRef.current >= TOTAL_SLIDES - 1) {
       goToLogin();
       return;
     }
 
-    navigateToSlide(1);
+    scrollToIndex(indexRef.current + 1);
   };
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gestureState) => {
-          const { dx, dy } = gestureState;
+  const goToPrevious = () => {
+    scrollToIndex(indexRef.current - 1);
+  };
 
-          return Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.2;
-        },
+  const onScroll = Animated.event(
+    [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+    {
+      useNativeDriver: true,
+      listener: (event: { nativeEvent: { contentOffset: { x: number } } }) => {
+        const next = Math.round(event.nativeEvent.contentOffset.x / width);
 
-        onPanResponderRelease: (_, gestureState) => {
-          const { dx, dy } = gestureState;
-
-          if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) {
-            return;
-          }
-
-          if (dx < 0) {
-            navigateToSlide(1);
-          } else {
-            navigateToSlide(-1);
-          }
-        },
-      }),
-    [navigateToSlide],
+        if (next !== indexRef.current) {
+          indexRef.current = next;
+          setIndex(next);
+        }
+      },
+    },
   );
 
-  const currentSlideData = slides[currentSlide];
-  const SlideIcon = currentSlideData.icon;
+  // Illustration size adapts to small screens.
+  const illustrationSize = Math.min(width - 80, height * 0.34, 300);
+
+  // Segmented progress bar.
+  const segmentWidth =
+    (width - H_PADDING * 2 - SEGMENT_GAP * (TOTAL_SLIDES - 1)) / TOTAL_SLIDES;
+
+  const accentColors = slides.map((slide) => slide.accent.accent);
+  const lightColors = slides.map((slide) => slide.accent.accentLight);
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.logo}>nomad</Text>
-
-        {!isLastSlide ? (
-          <Pressable
-            onPress={goToLogin}
-            hitSlop={12}
-            style={({ pressed }) => [
-              styles.skipButton,
-              pressed && styles.skipButtonPressed,
-            ]}
-          >
-            <Text style={styles.skipText}>{t("onboarding.skip")}</Text>
-
-            <ArrowRight size={15} color={colors.textSecondary} />
-          </Pressable>
-        ) : (
-          <View style={styles.skipPlaceholder} />
-        )}
+      {/* Background wash: the tint follows the slide you are swiping to */}
+      <View style={styles.blobTop} pointerEvents="none">
+        <ColorCrossfade colors={lightColors} scrollX={scrollX} width={width} />
+      </View>
+      <View style={styles.blobBottom} pointerEvents="none">
+        <ColorCrossfade colors={lightColors} scrollX={scrollX} width={width} />
       </View>
 
-      {/* Slide content */}
       <Animated.View
         style={[
-          styles.slideContent,
+          styles.flex,
           {
-            opacity,
-            transform: [{ translateX }],
+            opacity: entrance,
+            transform: [
+              {
+                translateY: entrance.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [18, 0],
+                }),
+              },
+            ],
           },
         ]}
-        {...panResponder.panHandlers}
       >
-        {/* Illustration */}
-        <View style={styles.illustrationContainer}>
-          <View style={styles.illustrationOuter}>
-            <View style={styles.illustrationMiddle}>
-              <View style={styles.illustrationInner}>
-                <SlideIcon size={64} color={colors.primary} strokeWidth={1.5} />
-              </View>
-            </View>
+        {/* Header: logo turns into a back button after the first slide */}
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <Animated.Text
+              style={[
+                styles.logo,
+                {
+                  opacity: scrollX.interpolate({
+                    inputRange: [0, width * 0.6],
+                    outputRange: [1, 0],
+                    extrapolate: "clamp",
+                  }),
+                },
+              ]}
+            >
+              nomad
+            </Animated.Text>
+
+            <Animated.View
+              style={[
+                styles.backWrapper,
+                {
+                  opacity: scrollX.interpolate({
+                    inputRange: [width * 0.4, width],
+                    outputRange: [0, 1],
+                    extrapolate: "clamp",
+                  }),
+                },
+              ]}
+              pointerEvents={isFirstSlide ? "none" : "auto"}
+            >
+              <Pressable
+                onPress={goToPrevious}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t("onboarding.previous", {
+                  defaultValue: "Previous",
+                })}
+                style={({ pressed }) => [
+                  styles.backButton,
+                  pressed && styles.backButtonPressed,
+                ]}
+              >
+                <ArrowLeft size={20} color={colors.text} />
+              </Pressable>
+            </Animated.View>
           </View>
 
-          <View style={styles.illustrationDotTop} />
-          <View style={styles.illustrationDotBottom} />
-          <View style={styles.illustrationDotRight} />
+          <Animated.View
+            style={{
+              opacity: scrollX.interpolate({
+                inputRange: [
+                  width * (TOTAL_SLIDES - 2),
+                  width * (TOTAL_SLIDES - 1),
+                ],
+                outputRange: [1, 0],
+                extrapolate: "clamp",
+              }),
+            }}
+            pointerEvents={isLastSlide ? "none" : "auto"}
+          >
+            <Pressable
+              onPress={goToLogin}
+              hitSlop={12}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.skipButton,
+                pressed && styles.skipButtonPressed,
+              ]}
+            >
+              <Text style={styles.skipText}>{t("onboarding.skip")}</Text>
+              <ArrowRight size={15} color={colors.textSecondary} />
+            </Pressable>
+          </Animated.View>
         </View>
 
-        {/* Text */}
-        <View style={styles.textContainer}>
-          <Text style={styles.label}>{currentSlideData.label}</Text>
-
-          <Text style={styles.title}>{currentSlideData.title}</Text>
-
-          <Text style={styles.description}>{currentSlideData.description}</Text>
-        </View>
-
-        {/* Pagination */}
-        <View style={styles.paginationContainer}>
-          <View style={styles.pagination}>
-            {slides.map((slide, index) => (
-              <View
-                key={slide.key}
+        {/* Progress: each segment fills as you swipe into its slide */}
+        <View style={styles.segments}>
+          {slides.map((slide, i) => (
+            <View
+              key={slide.key}
+              style={[styles.segmentTrack, { width: segmentWidth }]}
+            >
+              <Animated.View
                 style={[
-                  styles.paginationDot,
-                  index === currentSlide && styles.paginationDotActive,
+                  styles.segmentFill,
+                  {
+                    width: segmentWidth,
+                    backgroundColor: slide.accent.accent,
+                    transform: [
+                      {
+                        translateX: scrollX.interpolate({
+                          inputRange: [(i - 1) * width, i * width],
+                          outputRange: [-segmentWidth, 0],
+                          extrapolate: "clamp",
+                        }),
+                      },
+                    ],
+                  },
                 ]}
               />
-            ))}
-          </View>
+            </View>
+          ))}
+        </View>
 
+        {/* Slides: a real paged scroll view, so swiping follows the finger */}
+        <Animated.ScrollView
+          ref={scrollRef}
+          horizontal
+          pagingEnabled
+          bounces={false}
+          overScrollMode="never"
+          decelerationRate="fast"
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={onScroll}
+          style={styles.flex}
+        >
+          {slides.map((slide, i) => (
+            <SlidePage
+              key={slide.key}
+              slide={slide}
+              index={i}
+              width={width}
+              scrollX={scrollX}
+              spin={spin}
+              bob={bob}
+              size={illustrationSize}
+            />
+          ))}
+        </Animated.ScrollView>
+
+        {/* Bottom: page count + main action */}
+        <View style={styles.bottom}>
           <Text style={styles.paginationText}>
             {t("onboarding.pagination", {
-              current: currentSlide + 1,
+              current: index + 1,
               total: TOTAL_SLIDES,
             })}
           </Text>
-        </View>
-      </Animated.View>
 
-      {/* Navigation */}
-      <View style={styles.navigation}>
-        {!isFirstSlide ? (
           <Pressable
-            onPress={goToPreviousSlide}
-            disabled={isAnimating.current}
+            onPress={goToNext}
+            accessibilityRole="button"
             style={({ pressed }) => [
-              styles.previousButton,
-              pressed && styles.previousButtonPressed,
+              styles.nextButton,
+              pressed && styles.nextButtonPressed,
             ]}
           >
-            <ArrowLeft size={19} color={colors.text} />
+            <ColorCrossfade
+              colors={accentColors}
+              scrollX={scrollX}
+              width={width}
+            />
 
-            <Text style={styles.previousButtonText}>Previous</Text>
+            <View style={styles.nextButtonContent}>
+              {/* Same width as the arrow circle, keeps the label centered */}
+              <View style={styles.nextButtonSpacer} />
+
+              <View style={styles.nextLabelStack}>
+                <Animated.Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={[
+                    styles.nextButtonText,
+                    {
+                      opacity: scrollX.interpolate({
+                        inputRange: [
+                          width * (TOTAL_SLIDES - 2),
+                          width * (TOTAL_SLIDES - 1),
+                        ],
+                        outputRange: [1, 0],
+                        extrapolate: "clamp",
+                      }),
+                    },
+                  ]}
+                >
+                  {t("onboarding.next")}
+                </Animated.Text>
+
+                <Animated.Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={[
+                    styles.nextButtonText,
+                    styles.nextLabelOverlay,
+                    {
+                      opacity: scrollX.interpolate({
+                        inputRange: [
+                          width * (TOTAL_SLIDES - 2),
+                          width * (TOTAL_SLIDES - 1),
+                        ],
+                        outputRange: [0, 1],
+                        extrapolate: "clamp",
+                      }),
+                    },
+                  ]}
+                >
+                  {t("onboarding.getStarted")}
+                </Animated.Text>
+              </View>
+
+              <View style={styles.nextButtonIcon}>
+                <ArrowRight size={18} color={colors.surface} />
+              </View>
+            </View>
           </Pressable>
-        ) : (
-          <View style={styles.previousButtonPlaceholder} />
-        )}
+        </View>
+      </Animated.View>
+    </SafeAreaView>
+  );
+}
 
-        <Pressable
-          onPress={goToNextSlide}
-          style={({ pressed }) => [
-            styles.nextButton,
-            pressed && styles.nextButtonPressed,
+/* -------------------------------------------------------------------------- */
+/* One slide: illustration + text, with parallax tied to the scroll position   */
+/* -------------------------------------------------------------------------- */
+
+function SlidePage({
+  slide,
+  index,
+  width,
+  scrollX,
+  spin,
+  bob,
+  size,
+}: {
+  slide: Slide;
+  index: number;
+  width: number;
+  scrollX: Animated.Value;
+  spin: Animated.Value;
+  bob: Animated.Value;
+  size: number;
+}) {
+  const Icon = slide.icon;
+  const { accent } = slide;
+
+  const at = (offset: number) => (index + offset) * width;
+
+  // Illustration moves slower than the page (sits "behind"), text moves faster.
+  const illustrationShift = scrollX.interpolate({
+    inputRange: [at(-1), at(0), at(1)],
+    outputRange: [-width * 0.22, 0, width * 0.22],
+  });
+
+  const illustrationScale = scrollX.interpolate({
+    inputRange: [at(-1), at(0), at(1)],
+    outputRange: [0.8, 1, 0.8],
+    extrapolate: "clamp",
+  });
+
+  const cardTilt = scrollX.interpolate({
+    inputRange: [at(-1), at(0), at(1)],
+    outputRange: ["-24deg", "-6deg", "12deg"],
+  });
+
+  const textShift = scrollX.interpolate({
+    inputRange: [at(-1), at(0), at(1)],
+    outputRange: [width * 0.16, 0, -width * 0.16],
+  });
+
+  const textOpacity = scrollX.interpolate({
+    inputRange: [at(-0.7), at(0), at(0.7)],
+    outputRange: [0, 1, 0],
+    extrapolate: "clamp",
+  });
+
+  const ringRotation = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "360deg"],
+  });
+
+  const blobSize = size * 0.82;
+  const cardSize = size * 0.5;
+
+  return (
+    <View style={[styles.page, { width }]}>
+      <Animated.View
+        style={[
+          styles.illustration,
+          {
+            width: size,
+            height: size,
+            transform: [
+              { translateX: illustrationShift },
+              { scale: illustrationScale },
+            ],
+          },
+        ]}
+      >
+        {/* Soft color disc */}
+        <View
+          style={[
+            styles.blob,
+            {
+              width: blobSize,
+              height: blobSize,
+              borderRadius: blobSize / 2,
+              backgroundColor: accent.accentLight,
+            },
+          ]}
+        />
+
+        {/* Slowly rotating dashed ring with a small satellite */}
+        <Animated.View
+          style={[
+            styles.ring,
+            {
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              borderColor: accent.accent,
+              transform: [{ rotate: ringRotation }],
+            },
           ]}
         >
-          <Text style={styles.nextButtonText}>
-            {isLastSlide ? t("onboarding.getStarted") : t("onboarding.next")}
-          </Text>
+          <View
+            style={[styles.satellite, { backgroundColor: accent.accent }]}
+          />
+        </Animated.View>
 
-          <View style={styles.nextButtonIcon}>
-            <ArrowRight size={18} color={colors.primary} />
-          </View>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+        {/* Main card, tilts as you swipe */}
+        <Animated.View
+          style={[
+            styles.card,
+            {
+              width: cardSize,
+              height: cardSize,
+              borderRadius: cardSize * 0.26,
+              shadowColor: accent.accentDark,
+              transform: [{ rotate: cardTilt }],
+            },
+          ]}
+        >
+          <Icon
+            size={cardSize * 0.42}
+            color={accent.accent}
+            strokeWidth={1.6}
+          />
+        </Animated.View>
+
+        {/* Floating currency chips */}
+        <Animated.View
+          style={[
+            styles.chip,
+            {
+              top: size * 0.1,
+              left: size * 0.04,
+              transform: [
+                {
+                  translateY: bob.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, -9],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <Text style={[styles.chipText, { color: accent.accentDark }]}>
+            {slide.chips[0]}
+          </Text>
+        </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.chip,
+            {
+              bottom: size * 0.12,
+              right: size * 0.02,
+              transform: [
+                {
+                  translateY: bob.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-6, 6],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <Text style={[styles.chipText, { color: accent.accentDark }]}>
+            {slide.chips[1]}
+          </Text>
+        </Animated.View>
+      </Animated.View>
+
+      <Animated.View
+        style={[
+          styles.textContainer,
+          { opacity: textOpacity, transform: [{ translateX: textShift }] },
+        ]}
+      >
+        <View style={styles.labelRow}>
+          <View
+            style={[styles.labelDash, { backgroundColor: accent.accent }]}
+          />
+          <Text style={[styles.label, { color: accent.accentDark }]}>
+            {slide.label}
+          </Text>
+          <View
+            style={[styles.labelDash, { backgroundColor: accent.accent }]}
+          />
+        </View>
+
+        <Text style={styles.title}>{slide.title}</Text>
+
+        <Text style={styles.description}>{slide.description}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cross-fades between per-slide colors using only native-driven opacity       */
+/* -------------------------------------------------------------------------- */
+
+function ColorCrossfade({
+  colors: layerColors,
+  scrollX,
+  width,
+}: {
+  colors: string[];
+  scrollX: Animated.Value;
+  width: number;
+}) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {layerColors.map((color, i) => (
+        <Animated.View
+          key={`${color}-${i}`}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: color,
+              opacity: scrollX.interpolate({
+                inputRange: [(i - 1) * width, i * width, (i + 1) * width],
+                outputRange: [0, 1, 0],
+                extrapolate: "clamp",
+              }),
+            },
+          ]}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -301,14 +699,48 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-    paddingHorizontal: 24,
   },
 
+  flex: {
+    flex: 1,
+  },
+
+  /* Background wash */
+  blobTop: {
+    position: "absolute",
+    top: -150,
+    right: -130,
+    width: 380,
+    height: 380,
+    borderRadius: 190,
+    overflow: "hidden",
+    opacity: 0.85,
+  },
+
+  blobBottom: {
+    position: "absolute",
+    bottom: -110,
+    left: -120,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    overflow: "hidden",
+    opacity: 0.5,
+  },
+
+  /* Header */
   header: {
     height: 64,
+    paddingHorizontal: H_PADDING,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+
+  headerLeft: {
+    width: 110,
+    height: 44,
+    justifyContent: "center",
   },
 
   logo: {
@@ -316,6 +748,26 @@ const styles = StyleSheet.create({
     fontSize: 27,
     color: colors.primary,
     letterSpacing: -1,
+  },
+
+  backWrapper: {
+    position: "absolute",
+    left: 0,
+  },
+
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+
+  backButtonPressed: {
+    backgroundColor: colors.sand,
   },
 
   skipButton: {
@@ -328,96 +780,97 @@ const styles = StyleSheet.create({
   },
 
   skipButtonPressed: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.sand,
   },
 
   skipText: {
     fontSize: typography.size.sm,
-    fontWeight: "600",
+    fontFamily: fonts.body.semibold,
     color: colors.textSecondary,
   },
 
-  skipPlaceholder: {
-    width: 65,
+  /* Progress segments */
+  segments: {
+    flexDirection: "row",
+    gap: SEGMENT_GAP,
+    paddingHorizontal: H_PADDING,
+    marginTop: 4,
   },
 
-  slideContent: {
+  segmentTrack: {
+    height: 4,
+    borderRadius: 2,
+    overflow: "hidden",
+    backgroundColor: colors.sandDark,
+  },
+
+  segmentFill: {
+    height: 4,
+    borderRadius: 2,
+  },
+
+  /* Slide */
+  page: {
     flex: 1,
-    justifyContent: "center",
     alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: H_PADDING,
   },
 
-  illustrationContainer: {
-    width: 250,
-    height: 250,
-    justifyContent: "center",
+  illustration: {
     alignItems: "center",
-    marginBottom: 40,
+    justifyContent: "center",
+    marginBottom: 36,
   },
 
-  illustrationOuter: {
-    width: 230,
-    height: 230,
-    borderRadius: 115,
-    backgroundColor: colors.primaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  illustrationMiddle: {
-    width: 185,
-    height: 185,
-    borderRadius: 93,
-    backgroundColor: "rgba(255,255,255,0.55)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  illustrationInner: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: colors.primary,
-    shadowOffset: {
-      width: 0,
-      height: 8,
-    },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-
-  illustrationDotTop: {
+  blob: {
     position: "absolute",
-    top: 12,
-    right: 35,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.success,
   },
 
-  illustrationDotBottom: {
+  ring: {
     position: "absolute",
-    bottom: 24,
-    left: 25,
-    width: 13,
-    height: 13,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    opacity: 0.4,
+    alignItems: "center",
+  },
+
+  satellite: {
+    width: 14,
+    height: 14,
     borderRadius: 7,
-    backgroundColor: colors.warning,
+    marginTop: -7,
   },
 
-  illustrationDotRight: {
+  card: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.18,
+    shadowRadius: 22,
+    elevation: 8,
+  },
+
+  chip: {
     position: "absolute",
-    right: 8,
-    bottom: 75,
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: colors.primary,
+    minWidth: 46,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadow.card,
+  },
+
+  chipText: {
+    fontSize: typography.size.sm,
+    fontFamily: fonts.display.bold,
   },
 
   textContainer: {
@@ -425,22 +878,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 14,
+  },
+
+  labelDash: {
+    width: 16,
+    height: 2,
+    borderRadius: 1,
+    opacity: 0.6,
+  },
+
   label: {
-    fontSize: typography.size.sm,
-    fontWeight: "700",
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.bold,
     letterSpacing: 2,
-    color: colors.primary,
     textAlign: "center",
-    marginBottom: 16,
   },
 
   title: {
-    fontFamily: fonts.display.semibold,
-    fontSize: 32,
-    lineHeight: 40,
+    fontFamily: fonts.display.bold,
+    fontSize: 34,
+    lineHeight: 41,
     color: colors.text,
     textAlign: "center",
-    marginBottom: 16,
+    marginBottom: 14,
     letterSpacing: -0.8,
   },
 
@@ -449,102 +914,72 @@ const styles = StyleSheet.create({
     lineHeight: 25,
     color: colors.textSecondary,
     textAlign: "center",
-    maxWidth: 320,
+    maxWidth: 330,
   },
 
-  paginationContainer: {
-    alignItems: "center",
-    marginTop: 40,
-    gap: 12,
-  },
-
-  pagination: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-
-  paginationDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.border,
-  },
-
-  paginationDotActive: {
-    width: 26,
-    backgroundColor: colors.primary,
+  /* Bottom */
+  bottom: {
+    paddingHorizontal: H_PADDING,
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 14,
   },
 
   paginationText: {
-    fontSize: typography.size.sm,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
     color: colors.textSecondary,
-  },
-
-  navigation: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingTop: 16,
-    paddingBottom: 12,
-  },
-
-  previousButton: {
-    flex: 1,
-    height: 58,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 9,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-  },
-
-  previousButtonPressed: {
-    backgroundColor: colors.primaryLight,
-  },
-
-  previousButtonPlaceholder: {
-    flex: 1,
-  },
-
-  previousButtonText: {
-    fontSize: typography.size.md,
-    fontWeight: "600",
-    color: colors.text,
+    textAlign: "center",
   },
 
   nextButton: {
-    flex: 2,
-    height: 58,
-    flexDirection: "row",
+    height: 60,
+    borderRadius: 20,
+    overflow: "hidden",
     justifyContent: "center",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.primary,
-    borderRadius: 18,
-    paddingHorizontal: 18,
   },
 
   nextButtonPressed: {
-    backgroundColor: colors.primaryDark,
     transform: [{ scale: 0.98 }],
+  },
+
+  nextButtonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 15,
+    gap: 12,
+  },
+
+  nextButtonSpacer: {
+    width: 30,
+  },
+
+  // Takes all the space between the spacer and the arrow, so long labels
+  // ("Mulai sekarang") stay on one line.
+  nextLabelStack: {
+    flex: 1,
+    justifyContent: "center",
+  },
+
+  nextLabelOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
   },
 
   nextButtonText: {
     fontSize: typography.size.md,
-    fontWeight: "700",
+    fontFamily: fonts.body.bold,
     color: colors.surface,
+    textAlign: "center",
   },
 
   nextButtonIcon: {
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.surface,
-    justifyContent: "center",
     alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.22)",
   },
 });

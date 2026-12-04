@@ -181,6 +181,38 @@ function RootNavigator() {
             title: t("budget.manage.title"),
           }}
         />
+
+        <Stack.Screen
+          name="settings/profile"
+          options={{
+            ...modalHeaderOptions,
+            title: t("settings.profile.title"),
+          }}
+        />
+
+        <Stack.Screen
+          name="settings/change-password"
+          options={{
+            ...modalHeaderOptions,
+            title: t("settings.changePassword.title"),
+          }}
+        />
+
+        <Stack.Screen
+          name="settings/language"
+          options={{
+            ...modalHeaderOptions,
+            title: t("settings.language.title"),
+          }}
+        />
+
+        <Stack.Screen
+          name="settings/categories"
+          options={{
+            ...modalHeaderOptions,
+            title: t("settings.categories.title"),
+          }}
+        />
       </Stack.Protected>
     </Stack>
   );
