@@ -1,10 +1,10 @@
 import { supabase } from "@/lib/supabase/client";
 
 import type {
-    accountType,
-    createAccountInput,
-    financialAccount,
-    updateAccountInput,
+  accountType,
+  createAccountInput,
+  financialAccount,
+  updateAccountInput,
 } from "@/types/finances";
 
 type accountRow = {
@@ -81,13 +81,21 @@ export async function createAccount(
     throw new Error("Opening balance must be a non-negative integer.");
   }
 
+  const { data: workspace, error: workspaceError } = await supabase
+    .from("workspaces")
+    .select("currency_code")
+    .eq("id", input.workspaceId)
+    .single();
+
+  if (workspaceError) throw workspaceError;
+
   const { data, error } = await supabase
     .from("accounts")
     .insert({
       workspace_id: input.workspaceId,
       name,
       type: input.type,
-      currency_code: input.currency.toUpperCase(),
+      currency_code: workspace.currency_code,
       opening_balance: input.initialBalanceMinor,
       icon: input.icon ?? null,
       color: input.color ?? null,

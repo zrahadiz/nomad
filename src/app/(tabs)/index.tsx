@@ -12,7 +12,6 @@ import {
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
-  Animated,
   Image,
   Pressable,
   ScrollView,
@@ -28,9 +27,7 @@ import { SafeScreen } from "@/components/layout/safe-screen";
 import { TransactionList } from "@/components/transactions/transaction-list";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
-import { CountUpText } from "@/components/ui/count-up-text";
 import { FadeSlideIn } from "@/components/ui/fade-slide-in";
-import FlowStat from "@/components/ui/flow-stat";
 
 import {
   colors,
@@ -61,6 +58,7 @@ import { useFinanceStore } from "@/stores/use-finance-store";
 import { useProfileStore } from "@/stores/use-profile-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
+import { OverviewCard } from "@/components/home/overview-card";
 import { feedback } from "@/lib/helper/feedback";
 export default function HomeScreen() {
   const router = useRouter();
@@ -111,7 +109,7 @@ export default function HomeScreen() {
   const workspace = workspaces.find((item) => item.id === activeWorkspaceId);
   const currency = workspace?.currency_code ?? "MYR";
   const initials = getInitials(profile?.full_name || user?.email);
-  // Brand: every workspace has its own accent (hero card, chips, buttons).
+
   const accent = getWorkspaceAccent(workspace?.id, workspace?.country_code);
   const heroColor = useAnimatedColor(accent.accent);
 
@@ -413,168 +411,17 @@ export default function HomeScreen() {
           </View>
 
           {/* 3. Overview: balance + monthly cash flow ---------------------------------------------- */}
-          <View style={styles.overviewCard}>
-            <Animated.View
-              style={[styles.balanceCard, { backgroundColor: heroColor }]}
-            >
-              {/* Brand: the workspace's flag as a soft watermark */}
-              <View
-                style={styles.balanceWatermark}
-                pointerEvents="none"
-                accessible={false}
-                importantForAccessibility="no-hide-descendants"
-              >
-                <Text style={styles.balanceWatermarkText}>
-                  {getCountryFlag(workspace?.country_code ?? "")}
-                </Text>
-              </View>
-
-              <View style={styles.balanceHeader}>
-                <View style={styles.balanceLabelRow}>
-                  <Wallet size={18} color={ON_ACCENT_MUTED} />
-                  <Text style={styles.balanceLabel}>
-                    {t("home.totalBalance")}
-                  </Text>
-                </View>
-
-                <View style={styles.balanceBadge}>
-                  <Text style={styles.balanceBadgeText}>{currency}</Text>
-                </View>
-              </View>
-
-              <CountUpText
-                style={styles.balanceAmount}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                value={totalBalanceMinor}
-                format={formatCurrency}
-                resetKey={activeWorkspaceId}
-              />
-
-              {renderSecondaryAmount(
-                totalBalanceMinor,
-                styles.secondaryBalanceAmount,
-              )}
-
-              <Text style={styles.balanceCaption}>
-                {t("home.acrossAccounts")}
-              </Text>
-
-              {/* Brand: dotted "route" that ends in a pin */}
-              <View style={styles.balanceRoute} accessible={false}>
-                {Array.from({ length: 22 }).map((_, index) => (
-                  <View key={index} style={styles.routeDot} />
-                ))}
-                <View style={styles.routePin} />
-              </View>
-            </Animated.View>
-
-            <FadeSlideIn
-              style={styles.cashFlowSection}
-              triggerKey={activeWorkspaceId}
-            >
-              <View style={styles.cashFlowHeader}>
-                <Text style={styles.cashFlowTitle}>
-                  {t("home.cashFlow.title")}
-                </Text>
-                <Text style={styles.cardCaption}>
-                  {t("home.cashFlow.thisMonth")}
-                </Text>
-              </View>
-
-              <View style={styles.flowRow}>
-                <FlowStat
-                  label={t("home.cashFlow.income")}
-                  direction="in"
-                  tone="success"
-                  amountColor={colors.success}
-                  amount={formatCurrency(monthStats.income)}
-                  secondary={renderSecondaryAmount(monthStats.income)}
-                />
-
-                <FlowStat
-                  label={t("home.cashFlow.expenses")}
-                  direction="out"
-                  tone="danger"
-                  amountColor={colors.danger}
-                  amount={formatCurrency(monthStats.expenses)}
-                  secondary={renderSecondaryAmount(monthStats.expenses)}
-                />
-              </View>
-
-              <View style={styles.divider} />
-
-              <View style={styles.flowRow}>
-                <FlowStat
-                  label={t("home.cashFlow.transferIn")}
-                  direction="in"
-                  tone="neutral"
-                  amountColor={colors.text}
-                  amount={`+ ${formatCurrency(monthStats.transferIn)}`}
-                  secondary={renderSecondaryAmount(monthStats.transferIn)}
-                />
-
-                <FlowStat
-                  label={t("home.cashFlow.transferOut")}
-                  direction="out"
-                  tone="neutral"
-                  amountColor={colors.text}
-                  amount={`− ${formatCurrency(monthStats.transferOut)}`}
-                  secondary={renderSecondaryAmount(monthStats.transferOut)}
-                />
-              </View>
-
-              <View style={styles.divider} />
-
-              {/* Balance adjustments */}
-              <View style={styles.adjustmentSection}>
-                <Text style={styles.adjustmentTitle}>
-                  {t("home.cashFlow.balanceAdjustments")}
-                </Text>
-
-                <View style={styles.flowRow}>
-                  <FlowStat
-                    label={t("home.cashFlow.adjustmentIncrease")}
-                    direction="in"
-                    tone="neutral"
-                    amountColor={colors.text}
-                    amount={`+ ${formatCurrency(monthStats.adjustmentIncrease)}`}
-                    secondary={renderSecondaryAmount(
-                      monthStats.adjustmentIncrease,
-                    )}
-                  />
-
-                  <FlowStat
-                    label={t("home.cashFlow.adjustmentDecrease")}
-                    direction="out"
-                    tone="neutral"
-                    amountColor={colors.text}
-                    amount={`− ${formatCurrency(monthStats.adjustmentDecrease)}`}
-                    secondary={renderSecondaryAmount(
-                      monthStats.adjustmentDecrease,
-                    )}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.divider} />
-
-              <View style={styles.netRow}>
-                <Text style={styles.netLabel}>
-                  {t("home.cashFlow.netBalanceChange")}
-                </Text>
-
-                <View style={styles.netValueContainer}>
-                  <Text style={[styles.netAmount, { color: netColor }]}>
-                    {netSign}
-                    {formatCurrency(Math.abs(netBalanceChangeMinor))}
-                  </Text>
-
-                  {renderSecondaryAmount(Math.abs(netBalanceChangeMinor))}
-                </View>
-              </View>
-            </FadeSlideIn>
-          </View>
+          <OverviewCard
+            heroColor={heroColor}
+            workspaceId={activeWorkspaceId}
+            countryCode={workspace?.country_code}
+            currency={currency}
+            totalBalanceMinor={totalBalanceMinor}
+            monthStats={monthStats}
+            netBalanceChangeMinor={netBalanceChangeMinor}
+            formatCurrency={formatCurrency}
+            renderSecondaryAmount={renderSecondaryAmount}
+          />
 
           <FadeSlideIn style={styles.sections} triggerKey={activeWorkspaceId}>
             {/* 4. Accounts --------------------------------------------------------- */}
@@ -1138,135 +985,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: typography.size.xs,
     fontFamily: fonts.body.semibold,
-  },
-
-  /* Hero */
-  overviewCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden",
-  },
-
-  balanceCard: {
-    backgroundColor: colors.primary, // overridden by the workspace accent
-    padding: spacing.xl,
-    overflow: "hidden",
-  },
-
-  balanceWatermark: {
-    position: "absolute",
-    right: -14,
-    bottom: -34,
-    opacity: 0.16,
-    transform: [{ rotate: "-12deg" }],
-  },
-
-  balanceWatermarkText: {
-    fontSize: 150,
-    lineHeight: 170,
-  },
-
-  balanceRoute: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: spacing.lg,
-  },
-
-  routeDot: {
-    width: 3,
-    height: 3,
-    borderRadius: radius.full,
-    backgroundColor: "rgba(255,255,255,0.4)",
-  },
-
-  routePin: {
-    width: 10,
-    height: 10,
-    borderRadius: radius.full,
-    backgroundColor: colors.textOnPrimary,
-  },
-
-  cashFlowSection: {
-    padding: spacing.lg,
-    gap: spacing.lg,
-  },
-
-  cashFlowHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  cashFlowTitle: {
-    color: colors.text,
-    fontSize: typography.size.md,
-    fontFamily: fonts.body.semibold,
-  },
-
-  balanceHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  balanceLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-
-  balanceLabel: {
-    color: ON_ACCENT_MUTED,
-    fontSize: typography.size.xs,
-    fontFamily: fonts.body.semibold,
-    letterSpacing: 1,
-  },
-
-  balanceBadge: {
-    backgroundColor: colors.onPrimarySubtle,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.full,
-  },
-
-  balanceBadgeText: {
-    color: colors.textOnPrimary,
-    fontSize: typography.size.xs,
-    fontFamily: fonts.body.semibold,
-  },
-
-  balanceAmount: {
-    color: colors.textOnPrimary,
-    fontSize: typography.size.xxxl,
-    fontFamily: fonts.display.bold,
-    marginTop: spacing.lg,
-  },
-
-  secondaryBalanceAmount: {
-    color: ON_ACCENT_MUTED,
-    fontSize: typography.size.sm,
-    marginTop: spacing.xs,
-  },
-
-  balanceCaption: {
-    color: ON_ACCENT_MUTED,
-    fontSize: typography.size.caption,
-    marginTop: spacing.xs,
-    opacity: 0.8,
-  },
-
-  actionLabel: {
-    color: colors.text,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.semibold,
-    textAlign: "center",
-  },
-
-  actionLabelPrimary: {
-    color: colors.textOnPrimary,
   },
 
   /* Cards */

@@ -63,7 +63,8 @@ export default function TransactionsScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isFilterVisible, setIsFilterVisible] = useState(false);
 
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodFilter>("all");
+  const [selectedPeriod, setSelectedPeriod] =
+    useState<PeriodFilter>("this_month");
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
 
@@ -151,7 +152,7 @@ export default function TransactionsScreen() {
       Number(minimumAmount) > Number(maximumAmount));
 
   const activeAdvancedFilterCount =
-    (selectedPeriod !== "all" ? 1 : 0) +
+    (selectedPeriod !== "all" && selectedPeriod !== "this_month" ? 1 : 0) +
     (selectedCategoryIds.length > 0 ? 1 : 0) +
     (selectedAccountIds.length > 0 ? 1 : 0) +
     (minimumAmount.trim() !== "" || maximumAmount.trim() !== "" ? 1 : 0);
@@ -196,8 +197,8 @@ export default function TransactionsScreen() {
     totalAdjustmentDecrease,
     netBalanceChange,
   } = useMemo(
-    () => calculateTransactionTotals(workspaceTransactions),
-    [workspaceTransactions],
+    () => calculateTransactionTotals(filteredTransactions),
+    [filteredTransactions],
   );
 
   const count = filteredTransactions.length;
@@ -262,7 +263,7 @@ export default function TransactionsScreen() {
   const clearAllFilters = () => {
     setSearchQuery("");
     setActiveFilter("all");
-    setSelectedPeriod("all");
+    setSelectedPeriod("this_month");
     setSelectedCategoryIds([]);
     setSelectedAccountIds([]);
     setCustomStartDate("");
@@ -273,7 +274,7 @@ export default function TransactionsScreen() {
   };
 
   const clearAdvancedFilters = () => {
-    setSelectedPeriod("all");
+    setSelectedPeriod("this_month");
     setSelectedCategoryIds([]);
     setSelectedAccountIds([]);
     setCustomStartDate("");
@@ -360,6 +361,7 @@ export default function TransactionsScreen() {
               totalAdjustmentDecrease={totalAdjustmentDecrease}
               netBalanceChange={netBalanceChange}
               currency={currency}
+              periodLabel={selectedPeriodLabel}
               renderSecondaryAmount={renderSecondaryAmount}
             />
 
@@ -412,11 +414,6 @@ export default function TransactionsScreen() {
                 </Pressable>
               </View>
 
-              <AppliedFilterChips
-                filters={appliedFilters}
-                onClearAll={clearAdvancedFilters}
-              />
-
               <View style={styles.filterRow}>
                 {TRANSACTION_FILTERS.map((filter) => {
                   const selected = activeFilter === filter.value;
@@ -448,6 +445,11 @@ export default function TransactionsScreen() {
                   );
                 })}
               </View>
+
+              <AppliedFilterChips
+                filters={appliedFilters}
+                onClearAll={clearAdvancedFilters}
+              />
             </View>
 
             {/* List header */}
@@ -696,7 +698,7 @@ const styles = StyleSheet.create({
 
   searchRow: {
     flexDirection: "row",
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
     alignItems: "center",
     gap: spacing.sm,
   },
@@ -753,7 +755,7 @@ const styles = StyleSheet.create({
   },
 
   filterRow: {
-    marginTop: spacing.md,
+    marginBottom: spacing.sm,
     flexDirection: "row",
     gap: spacing.sm,
   },

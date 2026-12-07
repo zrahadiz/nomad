@@ -185,7 +185,6 @@ export default function NewAccountScreen() {
         workspaceId: workspace.id,
         name: trimmedName,
         type,
-        currency,
         initialBalanceMinor: parsedBalance,
         icon,
         color,

@@ -4,37 +4,54 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 type DetailRowProps = {
-  leading: ReactNode;
+  leading?: ReactNode;
   label: string;
   value: string;
+  valueColor?: string;
+  secondary?: ReactNode;
   muted?: boolean;
-};
-
-type IconTileProps = {
-  children: ReactNode;
-  background?: string;
+  compact?: boolean;
 };
 
 export function DetailRow({
   leading,
   label,
   value,
+  valueColor,
+  secondary,
   muted = false,
+  compact = false,
 }: DetailRowProps) {
   return (
-    <View style={styles.detailRow}>
+    <View style={[styles.detailRow, compact && styles.detailRowCompact]}>
       {leading}
 
       <View style={styles.flex}>
-        <Text style={styles.detailLabel}>{label}</Text>
+        <Text style={styles.detailLabel} numberOfLines={1}>
+          {label}
+        </Text>
 
-        <Text style={[styles.detailValue, muted && styles.detailValueMuted]}>
+        <Text
+          style={[
+            styles.detailValue,
+            muted && styles.detailValueMuted,
+            valueColor ? { color: valueColor } : undefined,
+          ]}
+          numberOfLines={1}
+        >
           {value}
         </Text>
+
+        {secondary}
       </View>
     </View>
   );
 }
+
+type IconTileProps = {
+  children: ReactNode;
+  background?: string;
+};
 
 export function IconTile({
   children,
@@ -50,6 +67,7 @@ export function IconTile({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+    minWidth: 0,
   },
 
   detailRow: {
@@ -58,6 +76,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
+  },
+
+  detailRowCompact: {
+    paddingVertical: spacing.xs,
+    paddingHorizontal: 0,
   },
 
   iconTile: {

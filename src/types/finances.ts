@@ -56,7 +56,6 @@ export type createAccountInput = {
   workspaceId: string;
   name: string;
   type: accountType;
-  currency: string;
   initialBalanceMinor: number;
   icon?: string | null;
   color?: string | null;

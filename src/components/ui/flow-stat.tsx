@@ -1,9 +1,24 @@
 import { type ReactNode } from "react";
 
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react-native";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+} from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+
+type FlowStatProps = {
+  label: string;
+  amount: string;
+  amountColor: string;
+  direction: "in" | "out" | "transfer";
+  tone: "success" | "danger" | "neutral";
+  secondary?: ReactNode;
+  trailing?: ReactNode;
+  alignment?: "stacked" | "split";
+};
 
 export default function FlowStat({
   label,
@@ -12,14 +27,9 @@ export default function FlowStat({
   direction,
   tone,
   secondary,
-}: {
-  label: string;
-  amount: string;
-  amountColor: string;
-  direction: "in" | "out";
-  tone: "success" | "danger" | "neutral";
-  secondary?: ReactNode;
-}) {
+  trailing,
+  alignment = "stacked",
+}: FlowStatProps) {
   const iconColor =
     tone === "success"
       ? colors.success
@@ -39,24 +49,55 @@ export default function FlowStat({
       <View style={[styles.flowIcon, { backgroundColor: bubbleColor }]}>
         {direction === "in" ? (
           <ArrowDownLeft size={16} color={iconColor} />
-        ) : (
+        ) : direction === "out" ? (
           <ArrowUpRight size={16} color={iconColor} />
+        ) : (
+          <ArrowLeftRight size={16} color={iconColor} />
         )}
       </View>
 
-      <View style={styles.flowStatText}>
-        <Text style={styles.flowLabel}>{label}</Text>
+      <View
+        style={[
+          styles.flowStatText,
+          alignment === "split" && styles.flowStatTextSplit,
+        ]}
+      >
+        <View style={styles.flowStatInfo}>
+          <Text style={styles.flowLabel} numberOfLines={1}>
+            {label}
+          </Text>
 
-        <Text
-          style={[styles.flowAmount, { color: amountColor }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {amount}
-        </Text>
+          {alignment === "stacked" && (
+            <>
+              <Text
+                style={[styles.flowAmount, { color: amountColor }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {amount}
+              </Text>
 
-        {secondary}
+              {secondary}
+            </>
+          )}
+        </View>
+
+        {alignment === "split" && (
+          <View style={styles.flowStatValue}>
+            <Text
+              style={[styles.flowAmount, { color: amountColor }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {amount}
+            </Text>
+
+            {secondary}
+          </View>
+        )}
       </View>
+
+      {trailing}
     </View>
   );
 }
@@ -79,6 +120,24 @@ const styles = StyleSheet.create({
 
   flowStatText: {
     flex: 1,
+    minWidth: 0,
+  },
+
+  flowStatTextSplit: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+
+  flowStatInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  flowStatValue: {
+    alignItems: "flex-end",
+    flexShrink: 0,
   },
 
   flowLabel: {

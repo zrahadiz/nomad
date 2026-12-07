@@ -147,13 +147,7 @@ export function TransactionItem({
       </View>
 
       <View style={styles.amounts}>
-        <Text
-          style={[
-            styles.amount,
-            isPositive && styles.incomeText,
-            isBalanceAdjustment && { color: amountColor },
-          ]}
-        >
+        <Text style={[styles.amount, { color: amountColor }]}>
           {isPositive ? "+" : "−"}
           {formatMoney(item.amountMinor, item.currency)}
         </Text>
@@ -218,8 +212,5 @@ const styles = StyleSheet.create({
   secondaryAmount: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
-  },
-  incomeText: {
-    color: colors.success,
   },
 });
