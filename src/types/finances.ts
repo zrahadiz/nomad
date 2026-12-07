@@ -147,4 +147,5 @@ export type updateTransactionInput = {
   amountMinor?: number;
   description?: string | null;
   date?: string;
+  adjustmentDirection?: balanceAdjustmentDirection;
 };

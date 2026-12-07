@@ -180,7 +180,11 @@
       "expenses": "Pengeluaran",
       "transferIn": "Transfer masuk",
       "transferOut": "Transfer keluar",
-      "net": "Arus Kas Bersih"
+      "net": "Arus Kas Bersih",
+      "balanceAdjustments": "Penyesuaian saldo",
+      "adjustmentIncrease": "Saldo bertambah",
+      "adjustmentDecrease": "Saldo berkurang",
+      "netBalanceChange": "Perubahan saldo bersih"
     },
     "accounts": {
       "title": "Akun Saya",
@@ -252,7 +256,12 @@
       "totalIncome": "Total pemasukan",
       "totalExpenses": "Total pengeluaran",
       "transferIn": "Transfer masuk",
-      "transferOut": "Transfer keluar"
+      "transferOut": "Transfer keluar",
+      "balanceAdjustments": "Penyesuaian saldo",
+      "adjustmentIncrease": "Saldo bertambah",
+      "adjustmentDecrease": "Saldo berkurang",
+      "netBalanceChange": "Perubahan saldo bersih",
+      "netBalanceChangeDescription": "Termasuk transfer dan penyesuaian"
     },
     "filters": {
       "all": "Semua",
@@ -472,6 +481,9 @@
       "emptyAccounts": "Tidak ada akun yang tersedia.",
       "loadingCategories": "Memuat kategori...",
       "emptyCategories": "Tidak ada kategori yang tersedia.",
+      "adjustmentDirection": "Arah penyesuaian",
+      "adjustmentAccountNote": "Penyesuaian ini akan tetap terhubung ke {{account}}.",
+      "originalAccount": "akun asalnya",
       "categoryStatus": {
         "archived": "Sedang digunakan · Diarsipkan",
         "default": "Kategori bawaan",
@@ -524,7 +536,8 @@
     "types": {
       "income": "Pemasukan",
       "expense": "Pengeluaran",
-      "transfer": "Transfer"
+      "transfer": "Transfer",
+      "balanceAdjustment": "Penyesuaian saldo"
     },
     "details": {
       "title": "Detail transaksi",
@@ -541,6 +554,11 @@
         "automatic": "Otomatis",
         "manual": "Manual",
         "actualReceivedAmount": "Jumlah aktual yang diterima"
+      },
+      "adjustmentDirection": "Penyesuaian",
+      "adjustmentDirections": {
+        "increase": "Saldo bertambah",
+        "decrease": "Saldo berkurang"
       },
       "transferDate": "Tanggal transfer",
       "transferLoadError": "Tidak dapat memuat informasi transfer. Silakan coba lagi.",

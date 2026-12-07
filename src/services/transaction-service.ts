@@ -195,7 +195,7 @@ export async function adjustAccountBalance(
   return mapTransaction(row, account.currency_code);
 }
 
-// Update an existing income or expense transaction.
+// Update an existing income, expense, or balance adjustment transaction.
 export async function updateTransaction(
   id: string,
   input: updateTransactionInput,
@@ -214,69 +214,91 @@ export async function updateTransaction(
 
   const existingTransaction = existing as editableTransactionRow;
 
-  if (
-    existingTransaction.type !== "income" &&
-    existingTransaction.type !== "expense"
-  ) {
-    throw new Error("Only income and expense transactions can be edited.");
+  const isAdjustment = existingTransaction.type === "balance_adjustment";
+
+  const isIncomeOrExpense =
+    existingTransaction.type === "income" ||
+    existingTransaction.type === "expense";
+
+  if (!isAdjustment && !isIncomeOrExpense) {
+    throw new Error("This transaction cannot be edited.");
   }
 
   const updates: Record<string, unknown> = {};
 
-  const accountId = input.accountId ?? undefined;
-  const categoryId = input.categoryId ?? undefined;
-
-  // Validate the account belongs to the original workspace.
-  if (accountId !== undefined) {
-    const { data: account, error: accountError } = await supabase
-      .from("accounts")
-      .select("id")
-      .eq("id", accountId)
-      .eq("workspace_id", existingTransaction.workspace_id)
-      .maybeSingle();
-
-    if (accountError) throw accountError;
-
-    if (!account) {
-      throw new Error(
-        "The selected account does not belong to this workspace.",
-      );
-    }
-
-    updates.account_id = accountId;
+  // Balance adjustments cannot change their account or category.
+  if (
+    isAdjustment &&
+    (input.accountId !== undefined || input.categoryId !== undefined)
+  ) {
+    throw new Error(
+      "The account and category of a balance adjustment cannot be changed.",
+    );
   }
 
-  // Validate category type and archive status.
-  if (categoryId !== undefined) {
-    const { data: category, error: categoryError } = await supabase
-      .from("categories")
-      .select("id, type, is_archived")
-      .eq("id", categoryId)
-      .maybeSingle();
+  // Adjustment direction is only applicable to balance adjustments.
+  if (!isAdjustment && input.adjustmentDirection !== undefined) {
+    throw new Error(
+      "Adjustment direction can only be changed for balance adjustments.",
+    );
+  }
 
-    if (categoryError) throw categoryError;
+  if (!isAdjustment) {
+    const accountId = input.accountId ?? undefined;
+    const categoryId = input.categoryId ?? undefined;
 
-    if (!category) {
-      throw new Error("The selected category could not be found.");
+    // Validate the account belongs to the original workspace.
+    if (accountId !== undefined) {
+      const { data: account, error: accountError } = await supabase
+        .from("accounts")
+        .select("id")
+        .eq("id", accountId)
+        .eq("workspace_id", existingTransaction.workspace_id)
+        .maybeSingle();
+
+      if (accountError) throw accountError;
+
+      if (!account) {
+        throw new Error(
+          "The selected account does not belong to this workspace.",
+        );
+      }
+
+      updates.account_id = accountId;
     }
 
-    const categoryData = category as categoryValidationRow;
+    // Validate category type and archive status.
+    if (categoryId !== undefined) {
+      const { data: category, error: categoryError } = await supabase
+        .from("categories")
+        .select("id, type, is_archived")
+        .eq("id", categoryId)
+        .maybeSingle();
 
-    if (categoryData.type !== existingTransaction.type) {
-      throw new Error(
-        "The selected category does not match the transaction type.",
-      );
+      if (categoryError) throw categoryError;
+
+      if (!category) {
+        throw new Error("The selected category could not be found.");
+      }
+
+      const categoryData = category as categoryValidationRow;
+
+      if (categoryData.type !== existingTransaction.type) {
+        throw new Error(
+          "The selected category does not match the transaction type.",
+        );
+      }
+
+      const isExistingCategory = categoryId === existingTransaction.category_id;
+
+      if (categoryData.is_archived && !isExistingCategory) {
+        throw new Error(
+          "Archived categories cannot be selected for a transaction.",
+        );
+      }
+
+      updates.category_id = categoryId;
     }
-
-    const isExistingCategory = categoryId === existingTransaction.category_id;
-
-    if (categoryData.is_archived && !isExistingCategory) {
-      throw new Error(
-        "Archived categories cannot be selected for a transaction.",
-      );
-    }
-
-    updates.category_id = categoryId;
   }
 
   if (input.amountMinor !== undefined) {
@@ -292,6 +314,10 @@ export async function updateTransaction(
     updates.transaction_date = input.date;
   }
 
+  if (input.adjustmentDirection !== undefined) {
+    updates.adjustment_direction = input.adjustmentDirection;
+  }
+
   if (Object.keys(updates).length === 0) {
     throw new Error("No transaction changes were provided.");
   }
@@ -301,7 +327,7 @@ export async function updateTransaction(
     .update(updates)
     .eq("id", id)
     .eq("workspace_id", existingTransaction.workspace_id)
-    .in("type", ["income", "expense"])
+    .in("type", ["income", "expense", "balance_adjustment"])
     .select()
     .single();
 
@@ -321,13 +347,13 @@ export async function updateTransaction(
   return mapTransaction(row, account.currency_code);
 }
 
-// Delete an income or expense transaction.
+// Delete an income, expense, or balance adjustment transaction.
 export async function deleteTransaction(id: string): Promise<void> {
   const { error } = await supabase
     .from("transactions")
     .delete()
     .eq("id", id)
-    .in("type", ["income", "expense"]);
+    .in("type", ["income", "expense", "balance_adjustment"]);
 
   if (error) throw error;
 }

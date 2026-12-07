@@ -9,7 +9,14 @@ import {
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { AlertTriangle, ArrowLeftRight, Info, Save } from "lucide-react-native";
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Info,
+  Save,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -22,6 +29,7 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import {
@@ -42,15 +50,15 @@ import { formatMoney } from "@/lib/finance/calculations";
 import { formatMinorToInput, parseAmountToMinor } from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { isValidDate } from "@/lib/helper/date";
+import { feedback } from "@/lib/helper/feedback";
 import { formatAccountType } from "@/lib/helper/format-account-type";
 
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 
-import { WorkspaceGate } from "@/components/feedback/workspace-gate";
+import type { balanceAdjustmentDirection } from "@/types/finances";
 import type { TransactionSheetOption } from "@/types/transaction";
 
-import { feedback } from "@/lib/helper/feedback";
 type FieldKey = "account" | "category" | "amount" | "date";
 
 type FormErrors = Partial<Record<FieldKey, string>>;
@@ -76,8 +84,9 @@ export default function EditTransactionScreen() {
   const [saving, setSaving] = useState(false);
   const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
+  const [adjustmentDirection, setAdjustmentDirection] =
+    useState<balanceAdjustmentDirection>("increase");
 
-  // Inline validation: one message per field, shown under that field.
   const [errors, setErrors] = useState<FormErrors>({});
   const scrollRef = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   const fieldY = useRef<Partial<Record<FieldAnchor, number>>>({});
@@ -132,8 +141,12 @@ export default function EditTransactionScreen() {
     [transactions, id],
   );
 
+  const isAdjustment = transaction?.type === "balance_adjustment";
+
   const isEditable =
-    transaction?.type === "income" || transaction?.type === "expense";
+    transaction?.type === "income" ||
+    transaction?.type === "expense" ||
+    isAdjustment;
   const currency = transaction?.currency ?? "MYR";
 
   const availableAccounts = useMemo(
@@ -153,14 +166,6 @@ export default function EditTransactionScreen() {
         (!category.isArchived || category.id === transaction.categoryId),
     );
   }, [categories, transaction]);
-
-  console.log(
-    availableCategories.map((category) => ({
-      name: category.name,
-      color: category.color,
-      icon: category.icon,
-    })),
-  );
 
   const selectedAccount = availableAccounts.find(
     (account) => account.id === accountId,
@@ -244,6 +249,7 @@ export default function EditTransactionScreen() {
     );
     setDate(transaction.date);
     setDescription(transaction.description ?? "");
+    setAdjustmentDirection(transaction.adjustmentDirection ?? "increase");
     setInitialized(true);
   }, [transaction, initialized]);
 
@@ -271,41 +277,45 @@ export default function EditTransactionScreen() {
 
     const nextErrors: FormErrors = {};
 
-    if (!selectedAccount) {
-      nextErrors.account = t(
-        "transactions.edit.validation.accountRequired.message",
-        { defaultValue: "Please select an account." },
-      );
-    } else if (selectedAccount.workspaceId !== transaction.workspaceId) {
-      nextErrors.account = t(
-        "transactions.edit.validation.invalidAccount.message",
-        {
-          defaultValue: "Please select an account from the original workspace.",
-        },
-      );
-    }
+    // Account and category are only editable for income and expenses.
+    if (!isAdjustment) {
+      if (!selectedAccount) {
+        nextErrors.account = t(
+          "transactions.edit.validation.accountRequired.message",
+          { defaultValue: "Please select an account." },
+        );
+      } else if (selectedAccount.workspaceId !== transaction.workspaceId) {
+        nextErrors.account = t(
+          "transactions.edit.validation.invalidAccount.message",
+          {
+            defaultValue:
+              "Please select an account from the original workspace.",
+          },
+        );
+      }
 
-    if (!selectedCategory) {
-      nextErrors.category = t(
-        "transactions.edit.validation.categoryRequired.message",
-        { defaultValue: "Please select a category." },
-      );
-    } else if (selectedCategory.type !== transaction.type) {
-      nextErrors.category = t(
-        "transactions.edit.validation.invalidCategory.message",
-        {
-          defaultValue:
-            "Please select a category matching this transaction type.",
-        },
-      );
-    } else if (
-      selectedCategory.isArchived &&
-      selectedCategory.id !== transaction.categoryId
-    ) {
-      nextErrors.category = t(
-        "transactions.edit.validation.archivedCategory.message",
-        { defaultValue: "Please select an active category." },
-      );
+      if (!selectedCategory) {
+        nextErrors.category = t(
+          "transactions.edit.validation.categoryRequired.message",
+          { defaultValue: "Please select a category." },
+        );
+      } else if (selectedCategory.type !== transaction.type) {
+        nextErrors.category = t(
+          "transactions.edit.validation.invalidCategory.message",
+          {
+            defaultValue:
+              "Please select a category matching this transaction type.",
+          },
+        );
+      } else if (
+        selectedCategory.isArchived &&
+        selectedCategory.id !== transaction.categoryId
+      ) {
+        nextErrors.category = t(
+          "transactions.edit.validation.archivedCategory.message",
+          { defaultValue: "Please select an active category." },
+        );
+      }
     }
 
     if (parsedAmount === null || parsedAmount <= 0) {
@@ -328,24 +338,32 @@ export default function EditTransactionScreen() {
       return;
     }
 
-    // Already validated above; this check only narrows the types.
-    if (!selectedAccount || !selectedCategory || parsedAmount === null) return;
+    if (parsedAmount === null) return;
 
     try {
       setSaving(true);
 
-      await editTransaction(transaction.id, {
-        accountId: selectedAccount.id,
-        categoryId: selectedCategory.id,
-        amountMinor: parsedAmount,
-        description: description.trim() || null,
-        date,
-      });
+      if (isAdjustment) {
+        await editTransaction(transaction.id, {
+          amountMinor: parsedAmount,
+          description: description.trim() || null,
+          date,
+          adjustmentDirection,
+        });
+      } else {
+        if (!selectedAccount || !selectedCategory) return;
+
+        await editTransaction(transaction.id, {
+          accountId: selectedAccount.id,
+          categoryId: selectedCategory.id,
+          amountMinor: parsedAmount,
+          description: description.trim() || null,
+          date,
+        });
+      }
 
       router.back();
     } catch (error) {
-      // console.error("Failed to update transaction:", error);
-
       feedback.alert(
         t("transactions.edit.errors.updateFailed.title", {
           defaultValue: "Unable to update transaction",
@@ -420,9 +438,13 @@ export default function EditTransactionScreen() {
     );
   }
 
-  const transactionTypeLabel = t(`transactions.types.${transaction.type}`, {
-    defaultValue: transaction.type,
-  });
+  const transactionTypeLabel = isAdjustment
+    ? t("transactions.types.balanceAdjustment", {
+        defaultValue: "Balance adjustment",
+      })
+    : t(`transactions.types.${transaction.type}`, {
+        defaultValue: transaction.type,
+      });
   const amountChanged =
     parsedAmount !== null && parsedAmount !== transaction.amountMinor;
 
@@ -485,98 +507,201 @@ export default function EditTransactionScreen() {
               </TransactionFormCard>
             </View>
 
-            <View style={styles.group} onLayout={trackAnchor("details")}>
-              <TransactionSectionHeader
-                title={t("transactions.add.details", {
-                  defaultValue: "Details",
-                })}
-              />
-              <View
-                style={[
-                  styles.card,
-                  (errors.account || errors.category) && styles.cardError,
-                ]}
-              >
-                <TransactionSelectRow
-                  label={t("transactions.add.account", {
-                    defaultValue: "Account",
+            {isAdjustment ? (
+              <View style={styles.group} onLayout={trackAnchor("details")}>
+                <TransactionSectionHeader
+                  title={t("transactions.add.details", {
+                    defaultValue: "Details",
                   })}
-                  value={selectedAccount?.name}
-                  placeholder={t("transactions.add.selectAccount", {
-                    defaultValue: "Select an account",
-                  })}
-                  hint={
-                    selectedAccount
-                      ? `${formatAccountType(selectedAccount.type, t)} · ${selectedAccount.currency}`
-                      : t("transactions.edit.accountHint", {
-                          defaultValue:
-                            "Choose an account for this transaction",
-                        })
-                  }
-                  leading={
-                    <AppIcon
-                      name={selectedAccount?.icon ?? "wallet"}
-                      color={selectedAccount?.color ?? colors.primary}
-                      size={40}
-                      iconSize={20}
-                      background
-                    />
-                  }
-                  onPress={() => setAccountModalVisible(true)}
                 />
-                <View style={styles.divider} />
-                <TransactionSelectRow
-                  label={t("transactions.add.category", {
-                    defaultValue: "Category",
+
+                <TransactionFormCard
+                  title={t("transactions.edit.adjustmentDirection", {
+                    defaultValue: "Adjustment direction",
                   })}
-                  value={selectedCategory?.name}
-                  placeholder={t("transactions.add.selectCategory", {
-                    defaultValue: "Select a category",
+                >
+                  <View style={styles.directionOptions}>
+                    <Pressable
+                      onPress={() => setAdjustmentDirection("increase")}
+                      accessibilityRole="radio"
+                      accessibilityState={{
+                        checked: adjustmentDirection === "increase",
+                      }}
+                      style={[
+                        styles.directionOption,
+                        adjustmentDirection === "increase" &&
+                          styles.directionOptionSelected,
+                      ]}
+                    >
+                      <ArrowUpRight
+                        size={20}
+                        color={
+                          adjustmentDirection === "increase"
+                            ? colors.success
+                            : colors.textSecondary
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.directionOptionText,
+                          adjustmentDirection === "increase" &&
+                            styles.directionOptionTextSelected,
+                        ]}
+                      >
+                        {t(
+                          "transactions.details.adjustmentDirections.increase",
+                          {
+                            defaultValue: "Balance increased",
+                          },
+                        )}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => setAdjustmentDirection("decrease")}
+                      accessibilityRole="radio"
+                      accessibilityState={{
+                        checked: adjustmentDirection === "decrease",
+                      }}
+                      style={[
+                        styles.directionOption,
+                        adjustmentDirection === "decrease" &&
+                          styles.directionOptionSelected,
+                      ]}
+                    >
+                      <ArrowDownRight
+                        size={20}
+                        color={
+                          adjustmentDirection === "decrease"
+                            ? colors.danger
+                            : colors.textSecondary
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.directionOptionText,
+                          adjustmentDirection === "decrease" &&
+                            styles.directionOptionTextSelected,
+                        ]}
+                      >
+                        {t(
+                          "transactions.details.adjustmentDirections.decrease",
+                          {
+                            defaultValue: "Balance decreased",
+                          },
+                        )}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </TransactionFormCard>
+
+                <TransactionInlineNotice
+                  text={t("transactions.edit.adjustmentAccountNote", {
+                    account:
+                      selectedAccount?.name ??
+                      t("transactions.edit.originalAccount", {
+                        defaultValue: "its original account",
+                      }),
+                    defaultValue:
+                      "This adjustment will remain assigned to {{account}}.",
                   })}
-                  hint={
-                    selectedCategory
-                      ? getCategoryDescription(selectedCategory)
-                      : t("transactions.edit.categoryHint", {
-                          type: transactionTypeLabel.toLowerCase(),
-                          defaultValue: `Choose an ${transaction.type} category`,
-                        })
-                  }
-                  leading={
-                    <AppIcon
-                      name={selectedCategory?.icon ?? "Tag"}
-                      size={40}
-                      iconSize={20}
-                      color={selectedCategory?.color ?? colors.primary}
-                      background
-                      backgroundColor={
-                        selectedCategory?.color
-                          ? `${selectedCategory?.color}20`
-                          : colors.primaryLight
-                      }
-                    />
-                  }
-                  onPress={() => setCategoryModalVisible(true)}
                 />
               </View>
-              <FieldError message={errors.account} />
-              <FieldError message={errors.category} />
-              {availableAccounts.length === 0 && !accountsLoading ? (
-                <TransactionInlineNotice
-                  text={t("transactions.edit.noAccounts", {
-                    defaultValue:
-                      "No accounts are available in this workspace.",
+            ) : (
+              <View style={styles.group} onLayout={trackAnchor("details")}>
+                <TransactionSectionHeader
+                  title={t("transactions.add.details", {
+                    defaultValue: "Details",
                   })}
                 />
-              ) : null}
-              {availableCategories.length === 0 && !categoriesLoading ? (
-                <TransactionInlineNotice
-                  text={t("transactions.edit.noCategories", {
-                    defaultValue:
-                      "No categories available for this transaction type.",
-                  })}
-                />
-              ) : null}
-            </View>
+
+                <View
+                  style={[
+                    styles.card,
+                    (errors.account || errors.category) && styles.cardError,
+                  ]}
+                >
+                  <TransactionSelectRow
+                    label={t("transactions.add.account", {
+                      defaultValue: "Account",
+                    })}
+                    value={selectedAccount?.name}
+                    placeholder={t("transactions.add.selectAccount", {
+                      defaultValue: "Select an account",
+                    })}
+                    hint={
+                      selectedAccount
+                        ? `${formatAccountType(selectedAccount.type, t)} · ${selectedAccount.currency}`
+                        : t("transactions.edit.accountHint", {
+                            defaultValue:
+                              "Choose an account for this transaction",
+                          })
+                    }
+                    leading={
+                      <AppIcon
+                        name={selectedAccount?.icon ?? "wallet"}
+                        color={selectedAccount?.color ?? colors.primary}
+                        size={40}
+                        iconSize={20}
+                        background
+                      />
+                    }
+                    onPress={() => setAccountModalVisible(true)}
+                  />
+                  <View style={styles.divider} />
+                  <TransactionSelectRow
+                    label={t("transactions.add.category", {
+                      defaultValue: "Category",
+                    })}
+                    value={selectedCategory?.name}
+                    placeholder={t("transactions.add.selectCategory", {
+                      defaultValue: "Select a category",
+                    })}
+                    hint={
+                      selectedCategory
+                        ? getCategoryDescription(selectedCategory)
+                        : t("transactions.edit.categoryHint", {
+                            type: transactionTypeLabel.toLowerCase(),
+                            defaultValue: `Choose an ${transaction.type} category`,
+                          })
+                    }
+                    leading={
+                      <AppIcon
+                        name={selectedCategory?.icon ?? "Tag"}
+                        size={40}
+                        iconSize={20}
+                        color={selectedCategory?.color ?? colors.primary}
+                        background
+                        backgroundColor={
+                          selectedCategory?.color
+                            ? `${selectedCategory?.color}20`
+                            : colors.primaryLight
+                        }
+                      />
+                    }
+                    onPress={() => setCategoryModalVisible(true)}
+                  />
+                </View>
+                <FieldError message={errors.account} />
+                <FieldError message={errors.category} />
+                {availableAccounts.length === 0 && !accountsLoading ? (
+                  <TransactionInlineNotice
+                    text={t("transactions.edit.noAccounts", {
+                      defaultValue:
+                        "No accounts are available in this workspace.",
+                    })}
+                  />
+                ) : null}
+                {availableCategories.length === 0 && !categoriesLoading ? (
+                  <TransactionInlineNotice
+                    text={t("transactions.edit.noCategories", {
+                      defaultValue:
+                        "No categories available for this transaction type.",
+                    })}
+                  />
+                ) : null}
+              </View>
+            )}
 
             <View style={styles.group} onLayout={trackAnchor("date")}>
               <DatePickerField
@@ -765,6 +890,40 @@ const styles = StyleSheet.create({
     gap: spacing.xl,
   },
   group: { gap: spacing.sm },
+  directionOptions: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+
+  directionOption: {
+    flex: 1,
+    minHeight: 76,
+    padding: spacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+
+  directionOptionSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+
+  directionOptionText: {
+    color: colors.textSecondary,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.medium,
+    textAlign: "center",
+  },
+
+  directionOptionTextSelected: {
+    color: colors.text,
+    fontFamily: fonts.body.semibold,
+  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,

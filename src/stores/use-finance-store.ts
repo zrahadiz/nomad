@@ -333,11 +333,15 @@ export const useFinanceStore = create<financeState>((set, get) => ({
       return;
     }
 
-    if (transaction.type !== "income" && transaction.type !== "expense") {
+    if (
+      transaction.type !== "income" &&
+      transaction.type !== "expense" &&
+      transaction.type !== "balance_adjustment"
+    ) {
       throw new Error("This transaction cannot be deleted.");
     }
 
-    // Delete a normal income or expense transaction.
+    // Delete an income, expense, or balance adjustment transaction.
     await deleteTransaction(id);
 
     set((state) => ({

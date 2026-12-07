@@ -148,29 +148,64 @@ export default function HomeScreen() {
   );
 
   const monthStats = useMemo(() => {
-    const stats = { income: 0, expenses: 0, transferIn: 0, transferOut: 0 };
+    const stats = {
+      income: 0,
+      expenses: 0,
+      transferIn: 0,
+      transferOut: 0,
+      adjustmentIncrease: 0,
+      adjustmentDecrease: 0,
+    };
 
     for (const item of transactions) {
       if (item.workspaceId !== activeWorkspaceId) continue;
       if (!item.date.startsWith(monthPrefix)) continue;
 
-      if (item.type === "income") stats.income += item.amountMinor;
-      else if (item.type === "expense") stats.expenses += item.amountMinor;
-      else if (item.type === "transfer_in")
-        stats.transferIn += item.amountMinor;
-      else if (item.type === "transfer_out")
-        stats.transferOut += item.amountMinor;
+      switch (item.type) {
+        case "income":
+          stats.income += item.amountMinor;
+          break;
+
+        case "expense":
+          stats.expenses += item.amountMinor;
+          break;
+
+        case "transfer_in":
+          stats.transferIn += item.amountMinor;
+          break;
+
+        case "transfer_out":
+          stats.transferOut += item.amountMinor;
+          break;
+
+        case "balance_adjustment":
+          if (item.adjustmentDirection === "increase") {
+            stats.adjustmentIncrease += item.amountMinor;
+          } else if (item.adjustmentDirection === "decrease") {
+            stats.adjustmentDecrease += item.amountMinor;
+          }
+          break;
+      }
     }
 
     return stats;
   }, [activeWorkspaceId, transactions, monthPrefix]);
 
-  const netCashFlowMinor = monthStats.income - monthStats.expenses;
-  const netSign = netCashFlowMinor > 0 ? "+" : netCashFlowMinor < 0 ? "−" : "";
+  const netBalanceChangeMinor =
+    monthStats.income -
+    monthStats.expenses +
+    monthStats.transferIn -
+    monthStats.transferOut +
+    monthStats.adjustmentIncrease -
+    monthStats.adjustmentDecrease;
+
+  const netSign =
+    netBalanceChangeMinor > 0 ? "+" : netBalanceChangeMinor < 0 ? "−" : "";
+
   const netColor =
-    netCashFlowMinor > 0
+    netBalanceChangeMinor > 0
       ? colors.success
-      : netCashFlowMinor < 0
+      : netBalanceChangeMinor < 0
         ? colors.danger
         : colors.text;
 
@@ -491,16 +526,51 @@ export default function HomeScreen() {
 
               <View style={styles.divider} />
 
+              {/* Balance adjustments */}
+              <View style={styles.adjustmentSection}>
+                <Text style={styles.adjustmentTitle}>
+                  {t("home.cashFlow.balanceAdjustments")}
+                </Text>
+
+                <View style={styles.flowRow}>
+                  <FlowStat
+                    label={t("home.cashFlow.adjustmentIncrease")}
+                    direction="in"
+                    tone="neutral"
+                    amountColor={colors.text}
+                    amount={`+ ${formatCurrency(monthStats.adjustmentIncrease)}`}
+                    secondary={renderSecondaryAmount(
+                      monthStats.adjustmentIncrease,
+                    )}
+                  />
+
+                  <FlowStat
+                    label={t("home.cashFlow.adjustmentDecrease")}
+                    direction="out"
+                    tone="neutral"
+                    amountColor={colors.text}
+                    amount={`− ${formatCurrency(monthStats.adjustmentDecrease)}`}
+                    secondary={renderSecondaryAmount(
+                      monthStats.adjustmentDecrease,
+                    )}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.divider} />
+
               <View style={styles.netRow}>
-                <Text style={styles.netLabel}> {t("home.cashFlow.net")}</Text>
+                <Text style={styles.netLabel}>
+                  {t("home.cashFlow.netBalanceChange")}
+                </Text>
 
                 <View style={styles.netValueContainer}>
                   <Text style={[styles.netAmount, { color: netColor }]}>
                     {netSign}
-                    {formatCurrency(Math.abs(netCashFlowMinor))}
+                    {formatCurrency(Math.abs(netBalanceChangeMinor))}
                   </Text>
 
-                  {renderSecondaryAmount(Math.abs(netCashFlowMinor))}
+                  {renderSecondaryAmount(Math.abs(netBalanceChangeMinor))}
                 </View>
               </View>
             </FadeSlideIn>
@@ -1298,6 +1368,16 @@ const styles = StyleSheet.create({
   flowRow: {
     flexDirection: "row",
     gap: spacing.lg,
+  },
+
+  adjustmentSection: {
+    gap: spacing.md,
+  },
+
+  adjustmentTitle: {
+    color: colors.textSecondary,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.semibold,
   },
 
   netRow: {

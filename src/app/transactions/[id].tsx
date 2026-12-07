@@ -15,6 +15,7 @@ import {
   AlignLeft,
   ArrowDown,
   ArrowDownLeft,
+  ArrowDownRight,
   ArrowLeftRight,
   ArrowUpRight,
   Calendar,
@@ -78,12 +79,16 @@ export default function TransactionDetailsScreen() {
 
   const isAdjustment = transaction?.type === "balance_adjustment";
 
+  const isAdjustmentIncrease =
+    isAdjustment && transaction?.adjustmentDirection === "increase";
+
   const isTransfer =
     transaction?.type === "transfer_in" || transaction?.type === "transfer_out";
 
   const isIncome = transaction?.type === "income";
   const isTransferIn = transaction?.type === "transfer_in";
-  const isPositive = isIncome || isTransferIn;
+
+  const isPositive = isIncome || isTransferIn || isAdjustmentIncrease;
 
   const transfer = useMemo(
     () =>
@@ -135,13 +140,19 @@ export default function TransactionDetailsScreen() {
     ? t("transactions.types.transfer")
     : isIncome
       ? t("transactions.types.income")
-      : t("transactions.types.expense");
+      : isAdjustment
+        ? t("transactions.types.balanceAdjustment")
+        : t("transactions.types.expense");
 
   const TransactionIcon = isTransfer
     ? ArrowLeftRight
     : isIncome
       ? ArrowDownLeft
-      : ArrowUpRight;
+      : isAdjustment
+        ? isAdjustmentIncrease
+          ? ArrowUpRight
+          : ArrowDownRight
+        : ArrowUpRight;
 
   const isInitialLoading = !transaction && transactionsLoading;
 
@@ -255,7 +266,7 @@ export default function TransactionDetailsScreen() {
 
   const tone = isTransfer
     ? typeTones.transfer
-    : isIncome
+    : isPositive
       ? typeTones.income
       : typeTones.expense;
 
@@ -494,34 +505,58 @@ export default function TransactionDetailsScreen() {
                   <>
                     <View style={styles.divider} />
 
-                    <DetailRow
-                      leading={
-                        category ? (
-                          <AppIcon
-                            name={category.icon ?? "Tag"}
-                            size={40}
-                            iconSize={18}
-                            color={category.color ?? colors.primary}
-                            background
-                            backgroundColor={
-                              category.color
-                                ? `${category.color}20`
-                                : colors.primaryLight
-                            }
-                          />
-                        ) : (
+                    {isAdjustment ? (
+                      <DetailRow
+                        leading={
                           <IconTile>
-                            <Tag size={18} color={colors.primary} />
+                            {isAdjustmentIncrease ? (
+                              <ArrowUpRight size={18} color={colors.success} />
+                            ) : (
+                              <ArrowDownRight size={18} color={colors.danger} />
+                            )}
                           </IconTile>
-                        )
-                      }
-                      label={t("transactions.details.category")}
-                      value={
-                        category?.name ??
-                        t("transactions.details.unknownCategory")
-                      }
-                      muted={!category}
-                    />
+                        }
+                        label={t("transactions.details.adjustmentDirection")}
+                        value={
+                          isAdjustmentIncrease
+                            ? t(
+                                "transactions.details.adjustmentDirections.increase",
+                              )
+                            : t(
+                                "transactions.details.adjustmentDirections.decrease",
+                              )
+                        }
+                      />
+                    ) : (
+                      <DetailRow
+                        leading={
+                          category ? (
+                            <AppIcon
+                              name={category.icon ?? "Tag"}
+                              size={40}
+                              iconSize={18}
+                              color={category.color ?? colors.primary}
+                              background
+                              backgroundColor={
+                                category.color
+                                  ? `${category.color}20`
+                                  : colors.primaryLight
+                              }
+                            />
+                          ) : (
+                            <IconTile>
+                              <Tag size={18} color={colors.primary} />
+                            </IconTile>
+                          )
+                        }
+                        label={t("transactions.details.category")}
+                        value={
+                          category?.name ??
+                          t("transactions.details.unknownCategory")
+                        }
+                        muted={!category}
+                      />
+                    )}
                   </>
                 )}
 
@@ -595,7 +630,7 @@ export default function TransactionDetailsScreen() {
               </Text>
             </Pressable>
 
-            {!isTransfer && !isAdjustment && (
+            {!isTransfer && (
               <Pressable
                 onPress={() =>
                   router.push({

@@ -5,42 +5,62 @@ export type TransactionTotals = {
   totalExpenses: number;
   totalTransferIn: number;
   totalTransferOut: number;
+  totalAdjustmentIncrease: number;
+  totalAdjustmentDecrease: number;
+  netBalanceChange: number;
 };
 
 export function calculateTransactionTotals(
   transactions: transaction[],
 ): TransactionTotals {
-  return transactions.reduce(
-    (totals, transaction) => {
+  const totals = transactions.reduce(
+    (result, transaction) => {
       switch (transaction.type) {
         case "income":
-          totals.totalIncome += transaction.amountMinor;
+          result.totalIncome += transaction.amountMinor;
           break;
 
         case "expense":
-          totals.totalExpenses += transaction.amountMinor;
+          result.totalExpenses += transaction.amountMinor;
           break;
 
         case "transfer_in":
-          totals.totalTransferIn += transaction.amountMinor;
+          result.totalTransferIn += transaction.amountMinor;
           break;
 
         case "transfer_out":
-          totals.totalTransferOut += transaction.amountMinor;
+          result.totalTransferOut += transaction.amountMinor;
           break;
 
-        // Balance adjustments are excluded from these totals.
         case "balance_adjustment":
+          if (transaction.adjustmentDirection === "increase") {
+            result.totalAdjustmentIncrease += transaction.amountMinor;
+          } else if (transaction.adjustmentDirection === "decrease") {
+            result.totalAdjustmentDecrease += transaction.amountMinor;
+          }
           break;
       }
 
-      return totals;
+      return result;
     },
     {
       totalIncome: 0,
       totalExpenses: 0,
       totalTransferIn: 0,
       totalTransferOut: 0,
+      totalAdjustmentIncrease: 0,
+      totalAdjustmentDecrease: 0,
+      netBalanceChange: 0,
     },
   );
+
+  totals.netBalanceChange =
+    totals.totalIncome -
+    totals.totalExpenses +
+    totals.totalTransferIn -
+    totals.totalTransferOut +
+    totals.totalAdjustmentIncrease -
+    totals.totalAdjustmentDecrease;
+
+  return totals;
 }

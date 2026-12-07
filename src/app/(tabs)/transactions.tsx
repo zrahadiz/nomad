@@ -187,11 +187,18 @@ export default function TransactionsScreen() {
     ],
   );
 
-  const { totalIncome, totalExpenses, totalTransferIn, totalTransferOut } =
-    useMemo(
-      () => calculateTransactionTotals(workspaceTransactions),
-      [workspaceTransactions],
-    );
+  const {
+    totalIncome,
+    totalExpenses,
+    totalTransferIn,
+    totalTransferOut,
+    totalAdjustmentIncrease,
+    totalAdjustmentDecrease,
+    netBalanceChange,
+  } = useMemo(
+    () => calculateTransactionTotals(workspaceTransactions),
+    [workspaceTransactions],
+  );
 
   const count = filteredTransactions.length;
 
@@ -349,6 +356,9 @@ export default function TransactionsScreen() {
               totalExpenses={totalExpenses}
               totalTransferIn={totalTransferIn}
               totalTransferOut={totalTransferOut}
+              totalAdjustmentIncrease={totalAdjustmentIncrease}
+              totalAdjustmentDecrease={totalAdjustmentDecrease}
+              netBalanceChange={netBalanceChange}
               currency={currency}
               renderSecondaryAmount={renderSecondaryAmount}
             />

@@ -180,7 +180,11 @@
       "expenses": "Expenses",
       "transferIn": "Transfer in",
       "transferOut": "Transfer out",
-      "net": "Net Cash Flow"
+      "net": "Net Cash Flow",
+      "balanceAdjustments": "Balance adjustments",
+      "adjustmentIncrease": "Balance increased",
+      "adjustmentDecrease": "Balance decreased",
+      "netBalanceChange": "Net balance change"
     },
     "accounts": {
       "title": "My Accounts",
@@ -252,7 +256,12 @@
       "totalIncome": "Total income",
       "totalExpenses": "Total expenses",
       "transferIn": "Transfer in",
-      "transferOut": "Transfer out"
+      "transferOut": "Transfer out",
+      "balanceAdjustments": "Balance adjustments",
+      "adjustmentIncrease": "Balance increased",
+      "adjustmentDecrease": "Balance decreased",
+      "netBalanceChange": "Net balance change",
+      "netBalanceChangeDescription": "Including transfers and adjustments"
     },
     "filters": {
       "all": "All",
@@ -454,7 +463,7 @@
       }
     },
     "edit": {
-      "title": "Edit {{type}}",
+      "title": "Edit transaction",
       "loading": "Loading transaction...",
       "amountPreview": "Preview: {{amount}}",
       "amountPlaceholder": "Enter the amount in {{currency}}.",
@@ -472,6 +481,9 @@
       "emptyAccounts": "No accounts available.",
       "loadingCategories": "Loading categories...",
       "emptyCategories": "No categories available.",
+      "adjustmentDirection": "Adjustment direction",
+      "adjustmentAccountNote": "This adjustment will remain assigned to {{account}}.",
+      "originalAccount": "its original account",
       "categoryStatus": {
         "archived": "Currently assigned · Archived",
         "default": "Default category",
@@ -524,7 +536,8 @@
     "types": {
       "income": "Income",
       "expense": "Expense",
-      "transfer": "Transfer"
+      "transfer": "Transfer",
+      "balanceAdjustment": "Balance adjustment"
     },
     "details": {
       "title": "Transaction details",
@@ -541,6 +554,11 @@
         "automatic": "Automatic",
         "manual": "Manual",
         "actualReceivedAmount": "Actual received amount"
+      },
+      "adjustmentDirection": "Adjustment",
+      "adjustmentDirections": {
+        "increase": "Balance increased",
+        "decrease": "Balance decreased"
       },
       "transferDate": "Transfer date",
       "transferLoadError": "Unable to load transfer information. Please try again.",

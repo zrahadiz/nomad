@@ -15,6 +15,9 @@ type TransactionSummaryCardProps = {
   totalExpenses: number;
   totalTransferIn: number;
   totalTransferOut: number;
+  totalAdjustmentIncrease: number;
+  totalAdjustmentDecrease: number;
+  netBalanceChange: number;
   currency: string;
   renderSecondaryAmount: (amountMinor: number) => React.ReactNode;
 };
@@ -24,16 +27,19 @@ export default function TransactionSummaryCard({
   totalExpenses,
   totalTransferIn,
   totalTransferOut,
+  totalAdjustmentIncrease,
+  totalAdjustmentDecrease,
+  netBalanceChange,
   currency,
   renderSecondaryAmount,
 }: TransactionSummaryCardProps) {
   const { t } = useTranslation();
-  // Brand: accent of the active workspace.
   const accent = useWorkspaceAccent();
+
+  const netSign = netBalanceChange > 0 ? "+" : netBalanceChange < 0 ? "−" : "";
 
   return (
     <View style={styles.summaryCard}>
-      {/* Brand: small accent tab on the top edge */}
       <View
         pointerEvents="none"
         style={[styles.accentTab, { backgroundColor: accent.accent }]}
@@ -48,6 +54,7 @@ export default function TransactionSummaryCard({
         </Text>
       </View>
 
+      {/* Income and expenses */}
       <View style={styles.flowRow}>
         <FlowStat
           label={t("transactions.summary.totalIncome")}
@@ -70,13 +77,14 @@ export default function TransactionSummaryCard({
 
       <View style={styles.divider} />
 
+      {/* Transfers */}
       <View style={styles.flowRow}>
         <FlowStat
           label={t("transactions.summary.transferIn")}
           direction="in"
           tone="neutral"
           amountColor={colors.text}
-          amount={formatMoney(totalTransferIn, currency)}
+          amount={`+ ${formatMoney(totalTransferIn, currency)}`}
           secondary={renderSecondaryAmount(totalTransferIn)}
         />
 
@@ -85,9 +93,73 @@ export default function TransactionSummaryCard({
           direction="out"
           tone="neutral"
           amountColor={colors.text}
-          amount={formatMoney(totalTransferOut, currency)}
+          amount={`- ${formatMoney(totalTransferOut, currency)}`}
           secondary={renderSecondaryAmount(totalTransferOut)}
         />
+      </View>
+
+      <View style={styles.divider} />
+
+      {/* Balance adjustments */}
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>
+          {t("transactions.summary.balanceAdjustments")}
+        </Text>
+
+        <View style={styles.flowRow}>
+          <FlowStat
+            label={t("transactions.summary.adjustmentIncrease")}
+            direction="in"
+            tone="neutral"
+            amountColor={colors.text}
+            amount={`+ ${formatMoney(totalAdjustmentIncrease, currency)}`}
+            secondary={renderSecondaryAmount(totalAdjustmentIncrease)}
+          />
+
+          <FlowStat
+            label={t("transactions.summary.adjustmentDecrease")}
+            direction="out"
+            tone="neutral"
+            amountColor={colors.text}
+            amount={`- ${formatMoney(totalAdjustmentDecrease, currency)}`}
+            secondary={renderSecondaryAmount(totalAdjustmentDecrease)}
+          />
+        </View>
+      </View>
+
+      <View style={styles.divider} />
+
+      {/* Net balance change */}
+      <View style={styles.netChange}>
+        <View style={styles.netChangeText}>
+          <Text style={styles.netChangeLabel}>
+            {t("transactions.summary.netBalanceChange")}
+          </Text>
+          <Text style={styles.netChangeCaption}>
+            {t("transactions.summary.netBalanceChangeDescription")}
+          </Text>
+        </View>
+
+        <View style={styles.netChangeAmount}>
+          <Text
+            style={[
+              styles.netChangeValue,
+              {
+                color:
+                  netBalanceChange > 0
+                    ? colors.success
+                    : netBalanceChange < 0
+                      ? colors.danger
+                      : colors.text,
+              },
+            ]}
+          >
+            {netSign}
+            {formatMoney(Math.abs(netBalanceChange), currency)}
+          </Text>
+
+          {renderSecondaryAmount(Math.abs(netBalanceChange))}
+        </View>
       </View>
     </View>
   );
@@ -135,8 +207,50 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
 
+  section: {
+    gap: spacing.md,
+  },
+
+  sectionLabel: {
+    color: colors.textSecondary,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.semibold,
+  },
+
   divider: {
     height: 1,
     backgroundColor: colors.border,
+  },
+
+  netChange: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+
+  netChangeText: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+
+  netChangeLabel: {
+    color: colors.text,
+    fontSize: typography.size.sm,
+    fontFamily: fonts.body.semibold,
+  },
+
+  netChangeCaption: {
+    color: colors.textSecondary,
+    fontSize: typography.size.xs,
+  },
+
+  netChangeAmount: {
+    alignItems: "flex-end",
+  },
+
+  netChangeValue: {
+    fontSize: typography.size.md,
+    fontFamily: fonts.body.bold,
   },
 });
