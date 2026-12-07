@@ -282,13 +282,7 @@ export default function AccountsScreen() {
                             {getAccountTypeLabel(account.type)}
                           </Text>
                         </View>
-                        <Text
-                          style={[
-                            styles.accountBalance,
-                            balance < 0 && styles.negativeBalance,
-                          ]}
-                          numberOfLines={1}
-                        >
+                        <Text style={styles.accountBalance} numberOfLines={1}>
                           {formatCurrency(balance)}
                         </Text>
                         <EllipsisVertical

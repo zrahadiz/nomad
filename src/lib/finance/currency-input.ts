@@ -7,10 +7,13 @@ import { getCurrencyDecimalDigits } from "@/lib/finance/currency";
 export function isValidCurrencyAmountInput(
   value: string,
   currency: string,
+  allowNegative = false,
 ): boolean {
   const normalizedValue = value.trim();
 
-  if (!/^\d*\.?\d*$/.test(normalizedValue)) {
+  const pattern = allowNegative ? /^-?\d*\.?\d*$/ : /^\d*\.?\d*$/;
+
+  if (!pattern.test(normalizedValue)) {
     return false;
   }
 

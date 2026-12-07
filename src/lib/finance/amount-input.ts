@@ -13,10 +13,10 @@ function getAmountSeparators(currency: string) {
     decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
   };
 }
-
 export function normalizeAmountInput(
   value: string,
   currency: string,
+  allowNegative = false,
 ): string | null {
   if (!value) return "";
 
@@ -29,7 +29,9 @@ export function normalizeAmountInput(
     normalized = normalized.split(decimal).join(".");
   }
 
-  if (!/^\d*\.?\d*$/.test(normalized)) {
+  const pattern = allowNegative ? /^-?\d*\.?\d*$/ : /^\d*\.?\d*$/;
+
+  if (!pattern.test(normalized)) {
     return null;
   }
 
@@ -46,15 +48,25 @@ export function normalizeAmountInput(
   return normalized;
 }
 
-export function formatAmountInput(value: string, currency: string): string {
+export function formatAmountInput(
+  value: string,
+  currency: string,
+  allowNegative = false,
+): string {
   if (!value) return "";
 
-  const normalized = normalizeAmountInput(value, currency);
+  const normalized = normalizeAmountInput(value, currency, allowNegative);
 
   if (normalized === null) return value;
 
   const { decimal } = getAmountSeparators(currency);
-  const [integerPart, decimalPart] = normalized.split(".");
+
+  const isNegative = normalized.startsWith("-");
+  const unsignedValue = isNegative ? normalized.slice(1) : normalized;
+
+  if (!unsignedValue) return isNegative ? "-" : "";
+
+  const [integerPart, decimalPart] = unsignedValue.split(".");
 
   const formattedInteger = integerPart
     ? new Intl.NumberFormat(getCurrencyLocale(currency), {
@@ -63,11 +75,13 @@ export function formatAmountInput(value: string, currency: string): string {
       }).format(Number(integerPart))
     : "";
 
-  if (normalized.includes(".")) {
-    return `${formattedInteger}${decimal}${decimalPart ?? ""}`;
+  const sign = isNegative ? "-" : "";
+
+  if (unsignedValue.includes(".")) {
+    return `${sign}${formattedInteger}${decimal}${decimalPart ?? ""}`;
   }
 
-  return formattedInteger;
+  return `${sign}${formattedInteger}`;
 }
 
 export function normalizeExchangeRateInput(

@@ -21,7 +21,9 @@ import {
   View,
 } from "react-native";
 
+// Components
 import { WorkspaceGate } from "@/components/feedback/workspace-gate";
+import { OverviewCard } from "@/components/home/overview-card";
 import SectionHeading from "@/components/home/section-heading";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { TransactionList } from "@/components/transactions/transaction-list";
@@ -29,6 +31,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
 import { FadeSlideIn } from "@/components/ui/fade-slide-in";
 
+// Constants
 import {
   colors,
   fonts,
@@ -38,18 +41,22 @@ import {
   typography,
 } from "@/constants/theme";
 
+// Hooks
 import { useAnimatedColor } from "@/hooks/use-animated-color";
 
+// Libraries
 import {
   formatMoney,
   getAccountBalance,
   getWorkspaceBalance,
 } from "@/lib/finance/calculations";
 import { formatConvertedMoney } from "@/lib/finance/currency-converter";
+import { feedback } from "@/lib/helper/feedback";
 import { formatAccountType } from "@/lib/helper/format-account-type";
 import { getCountryFlag } from "@/lib/helper/get-country-flag";
 import { getInitials } from "@/lib/helper/get-initials";
 
+// Stores
 import { useAuthStore } from "@/stores/use-auth-store";
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCategoryStore } from "@/stores/use-category-store";
@@ -58,14 +65,25 @@ import { useFinanceStore } from "@/stores/use-finance-store";
 import { useProfileStore } from "@/stores/use-profile-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { OverviewCard } from "@/components/home/overview-card";
-import { feedback } from "@/lib/helper/feedback";
 export default function HomeScreen() {
+  // ---------------------------------------------------------------------------
+  // Navigation and translation
+  // ---------------------------------------------------------------------------
+
   const router = useRouter();
   const { t } = useTranslation();
 
+  // ---------------------------------------------------------------------------
+  // Local state
+  // ---------------------------------------------------------------------------
+
   const [workspaceSheetVisible, setWorkspaceSheetVisible] = useState(false);
 
+  // ---------------------------------------------------------------------------
+  // Store selectors
+  // ---------------------------------------------------------------------------
+
+  // Workspace
   const workspaces = useWorkspaceStore((state) => state.workspaces);
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
@@ -75,12 +93,15 @@ export default function HomeScreen() {
   );
   const removeWorkspace = useWorkspaceStore((state) => state.removeWorkspace);
 
+  // Finance
   const accounts = useFinanceStore((state) => state.accounts);
   const transactions = useFinanceStore((state) => state.transactions);
 
+  // Profile
   const profile = useProfileStore((state) => state.profile);
   const user = useAuthStore((state) => state.user);
 
+  // Currency converter
   const converter = useCurrencyConverterStore((state) => state.converter);
   const loadedConverterWorkspaceId = useCurrencyConverterStore(
     (state) => state.loadedWorkspaceId,
@@ -89,6 +110,7 @@ export default function HomeScreen() {
     (state) => state.fetchConverter,
   );
 
+  // Budget
   const budgetOverview = useBudgetStore((state) => state.overview);
   const budgetLoading = useBudgetStore((state) => state.loading);
   const budgetError = useBudgetStore((state) => state.error);
@@ -100,34 +122,52 @@ export default function HomeScreen() {
     (state) => state.fetchBudgetOverview,
   );
 
+  // Categories
   const categories = useCategoryStore((state) => state.categories);
   const categoriesLoading = useCategoryStore(
     (state) => state.categoriesLoading,
   );
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
+  // ---------------------------------------------------------------------------
+  // Workspace information
+  // ---------------------------------------------------------------------------
+
   const workspace = workspaces.find((item) => item.id === activeWorkspaceId);
+
   const currency = workspace?.currency_code ?? "MYR";
   const initials = getInitials(profile?.full_name || user?.email);
 
   const accent = getWorkspaceAccent(workspace?.id, workspace?.country_code);
+
   const heroColor = useAnimatedColor(accent.accent);
 
   const activeConverter =
     loadedConverterWorkspaceId === activeWorkspaceId ? converter : null;
 
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
-  const monthPrefix = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
-  const budgetMonth = `${monthPrefix}-01`;
+  // ---------------------------------------------------------------------------
+  // Date information
+  // ---------------------------------------------------------------------------
+
+  const currentDate = new Date();
+
+  const currentMonthPrefix = [
+    currentDate.getFullYear(),
+    String(currentDate.getMonth() + 1).padStart(2, "0"),
+  ].join("-");
+
+  const currentBudgetMonth = `${currentMonthPrefix}-01`;
 
   const greeting =
-    now.getHours() < 12
+    currentDate.getHours() < 12
       ? t("home.greeting.morning")
-      : now.getHours() < 18
+      : currentDate.getHours() < 18
         ? t("home.greeting.afternoon")
         : t("home.greeting.evening");
+
+  // ---------------------------------------------------------------------------
+  // Derived account data
+  // ---------------------------------------------------------------------------
 
   const workspaceAccounts = useMemo(
     () =>
@@ -135,7 +175,7 @@ export default function HomeScreen() {
     [accounts, activeWorkspaceId],
   );
 
-  const displayedAccounts = workspaceAccounts.slice(0, 3);
+  const visibleAccounts = workspaceAccounts.slice(0, 3);
 
   const totalBalanceMinor = useMemo(
     () =>
@@ -145,7 +185,11 @@ export default function HomeScreen() {
     [activeWorkspaceId, accounts, transactions],
   );
 
-  const monthStats = useMemo(() => {
+  // ---------------------------------------------------------------------------
+  // Monthly cash flow
+  // ---------------------------------------------------------------------------
+
+  const monthlyCashFlow = useMemo(() => {
     const stats = {
       income: 0,
       expenses: 0,
@@ -157,7 +201,7 @@ export default function HomeScreen() {
 
     for (const item of transactions) {
       if (item.workspaceId !== activeWorkspaceId) continue;
-      if (!item.date.startsWith(monthPrefix)) continue;
+      if (!item.date.startsWith(currentMonthPrefix)) continue;
 
       switch (item.type) {
         case "income":
@@ -187,46 +231,44 @@ export default function HomeScreen() {
     }
 
     return stats;
-  }, [activeWorkspaceId, transactions, monthPrefix]);
+  }, [activeWorkspaceId, transactions, currentMonthPrefix]);
 
-  const netBalanceChangeMinor =
-    monthStats.income -
-    monthStats.expenses +
-    monthStats.transferIn -
-    monthStats.transferOut +
-    monthStats.adjustmentIncrease -
-    monthStats.adjustmentDecrease;
+  const monthlyNetBalanceChange =
+    monthlyCashFlow.income -
+    monthlyCashFlow.expenses +
+    monthlyCashFlow.transferIn -
+    monthlyCashFlow.transferOut +
+    monthlyCashFlow.adjustmentIncrease -
+    monthlyCashFlow.adjustmentDecrease;
 
-  const netSign =
-    netBalanceChangeMinor > 0 ? "+" : netBalanceChangeMinor < 0 ? "−" : "";
-
-  const netColor =
-    netBalanceChangeMinor > 0
-      ? colors.success
-      : netBalanceChangeMinor < 0
-        ? colors.danger
-        : colors.text;
+  // ---------------------------------------------------------------------------
+  // Budget data
+  // ---------------------------------------------------------------------------
 
   const hasCurrentBudget =
     budgetOverview !== null &&
     loadedBudgetWorkspaceId === activeWorkspaceId &&
-    loadedBudgetMonth === budgetMonth;
+    loadedBudgetMonth === currentBudgetMonth;
 
-  const budgetAmountLimit = hasCurrentBudget
+  const monthlyBudgetLimit = hasCurrentBudget
     ? budgetOverview.budget.amountLimit
     : 0;
-  const budgetAmountSpent = hasCurrentBudget ? budgetOverview.amountSpent : 0;
-  const budgetRemaining = hasCurrentBudget ? budgetOverview.remainingAmount : 0;
 
-  const progressPercentage =
-    budgetAmountLimit > 0
-      ? Math.round((budgetAmountSpent / budgetAmountLimit) * 100)
+  const monthlyBudgetSpent = hasCurrentBudget ? budgetOverview.amountSpent : 0;
+
+  const monthlyBudgetRemaining = hasCurrentBudget
+    ? budgetOverview.remainingAmount
+    : 0;
+
+  const budgetUsagePercentage =
+    monthlyBudgetLimit > 0
+      ? Math.round((monthlyBudgetSpent / monthlyBudgetLimit) * 100)
       : 0;
 
   const budgetStatus =
-    progressPercentage >= 100
+    budgetUsagePercentage >= 100
       ? "over"
-      : progressPercentage >= 80
+      : budgetUsagePercentage >= 80
         ? "warning"
         : "normal";
 
@@ -244,6 +286,10 @@ export default function HomeScreen() {
         ? colors.warningLight
         : accent.accentLight;
 
+  // ---------------------------------------------------------------------------
+  // Recent transactions
+  // ---------------------------------------------------------------------------
+
   const recentTransactions = useMemo(
     () =>
       transactions
@@ -256,6 +302,10 @@ export default function HomeScreen() {
         .slice(0, 3),
     [activeWorkspaceId, transactions],
   );
+
+  // ---------------------------------------------------------------------------
+  // Formatting helpers
+  // ---------------------------------------------------------------------------
 
   const formatCurrency = (amountMinor: number) =>
     formatMoney(amountMinor, currency);
@@ -274,6 +324,10 @@ export default function HomeScreen() {
 
     return <Text style={textStyle}>≈ {formatted}</Text>;
   };
+
+  // ---------------------------------------------------------------------------
+  // Event handlers
+  // ---------------------------------------------------------------------------
 
   function handleDeleteWorkspace(id: string, name: string) {
     feedback.alert(
@@ -305,6 +359,10 @@ export default function HomeScreen() {
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Effects
+  // ---------------------------------------------------------------------------
+
   useEffect(() => {
     if (!activeWorkspaceId) return;
 
@@ -314,14 +372,18 @@ export default function HomeScreen() {
   useEffect(() => {
     if (!activeWorkspaceId) return;
 
-    void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
-  }, [activeWorkspaceId, budgetMonth, fetchBudgetOverview]);
+    void fetchBudgetOverview(activeWorkspaceId, currentBudgetMonth);
+  }, [activeWorkspaceId, currentBudgetMonth, fetchBudgetOverview]);
 
   useEffect(() => {
     if (categories.length === 0 && !categoriesLoading) {
       void fetchCategories();
     }
   }, [categories.length, categoriesLoading, fetchCategories]);
+
+  // ---------------------------------------------------------------------------
+  // Render
+  // ---------------------------------------------------------------------------
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["top"]}>
@@ -330,7 +392,8 @@ export default function HomeScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          {/* 1. Header ----------------------------------------------------------- */}
+          {/* Header ------------------------------------------------------------- */}
+
           <View style={styles.header}>
             <View style={styles.headerText}>
               <Text style={styles.greeting}>{greeting} 👋</Text>
@@ -356,7 +419,8 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          {/* 2. Workspace selector ---------------------------------------------- */}
+          {/* Workspace selector ------------------------------------------------- */}
+
           <View style={styles.workspaceContainer}>
             <Pressable
               style={styles.workspaceSelector}
@@ -396,6 +460,7 @@ export default function HomeScreen() {
 
               <ChevronDown size={20} color={colors.textSecondary} />
             </Pressable>
+
             <Pressable
               style={({ pressed }) => [
                 styles.currencyButton,
@@ -410,21 +475,23 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          {/* 3. Overview: balance + monthly cash flow ---------------------------------------------- */}
+          {/* Overview ----------------------------------------------------------- */}
+
           <OverviewCard
             heroColor={heroColor}
             workspaceId={activeWorkspaceId}
             countryCode={workspace?.country_code}
             currency={currency}
             totalBalanceMinor={totalBalanceMinor}
-            monthStats={monthStats}
-            netBalanceChangeMinor={netBalanceChangeMinor}
+            monthStats={monthlyCashFlow}
+            netBalanceChangeMinor={monthlyNetBalanceChange}
             formatCurrency={formatCurrency}
             renderSecondaryAmount={renderSecondaryAmount}
           />
 
           <FadeSlideIn style={styles.sections} triggerKey={activeWorkspaceId}>
-            {/* 4. Accounts --------------------------------------------------------- */}
+            {/* Accounts ---------------------------------------------------------- */}
+
             <SectionHeading
               title={t("home.accounts.title")}
               action={
@@ -448,7 +515,7 @@ export default function HomeScreen() {
                   </Text>
                 </View>
               ) : (
-                displayedAccounts.map((account, index) => {
+                visibleAccounts.map((account, index) => {
                   const accountBalance = getAccountBalance(
                     account,
                     transactions,
@@ -458,7 +525,20 @@ export default function HomeScreen() {
                     <View key={account.id}>
                       {index > 0 && <View style={styles.divider} />}
 
-                      <View style={styles.accountRow}>
+                      <Pressable
+                        onPress={() =>
+                          router.push({
+                            pathname: "/accounts/[id]/edit",
+                            params: { id: account.id },
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${account.name}, ${formatAccountType(account.type, t)}, ${formatCurrency(accountBalance)}`}
+                        style={({ pressed }) => [
+                          styles.accountRow,
+                          pressed && styles.accountRowPressed,
+                        ]}
+                      >
                         <AppIcon
                           name={account.icon ?? "wallet"}
                           color={account.color ?? colors.primary}
@@ -485,7 +565,7 @@ export default function HomeScreen() {
                             styles.secondaryAmount,
                           )}
                         </View>
-                      </View>
+                      </Pressable>
                     </View>
                   );
                 })
@@ -508,7 +588,8 @@ export default function HomeScreen() {
               </Pressable>
             </View>
 
-            {/* 7. Monthly budget --------------------------------------------------- */}
+            {/* Monthly budget ---------------------------------------------------- */}
+
             <SectionHeading
               title={t("home.budget.title")}
               action={hasCurrentBudget ? t("home.budget.view") : undefined}
@@ -539,13 +620,12 @@ export default function HomeScreen() {
                       if (activeWorkspaceId) {
                         void fetchBudgetOverview(
                           activeWorkspaceId,
-                          budgetMonth,
+                          currentBudgetMonth,
                         );
                       }
                     }}
                   >
                     <Text style={styles.smallButtonText}>
-                      {" "}
                       {t("home.budget.retry")}
                     </Text>
                   </Pressable>
@@ -569,7 +649,7 @@ export default function HomeScreen() {
                     onPress={() =>
                       router.push({
                         pathname: "/budget/new",
-                        params: { month: budgetMonth },
+                        params: { month: currentBudgetMonth },
                       })
                     }
                   >
@@ -588,10 +668,10 @@ export default function HomeScreen() {
                       </Text>
 
                       <Text style={styles.spentAmount}>
-                        {formatCurrency(budgetAmountSpent)}
+                        {formatCurrency(monthlyBudgetSpent)}
                       </Text>
 
-                      {renderSecondaryAmount(budgetAmountSpent)}
+                      {renderSecondaryAmount(monthlyBudgetSpent)}
                     </View>
 
                     <View
@@ -607,7 +687,7 @@ export default function HomeScreen() {
                         ]}
                       >
                         {t("home.budget.used", {
-                          percentage: progressPercentage,
+                          percentage: budgetUsagePercentage,
                         })}
                       </Text>
                     </View>
@@ -620,27 +700,26 @@ export default function HomeScreen() {
                       accessibilityValue={{
                         min: 0,
                         max: 100,
-                        now: Math.min(progressPercentage, 100),
+                        now: Math.min(budgetUsagePercentage, 100),
                       }}
                     >
                       <View
                         style={[
                           styles.progressFill,
                           {
-                            width: `${Math.min(progressPercentage, 100)}%`,
+                            width: `${Math.min(budgetUsagePercentage, 100)}%`,
                             backgroundColor: budgetStatusColor,
                           },
                         ]}
                       />
                     </View>
 
-                    {/* Brand: a pin marks where you are on the trail */}
                     <View
                       pointerEvents="none"
                       style={[
                         styles.progressPin,
                         {
-                          left: `${Math.min(progressPercentage, 100)}%`,
+                          left: `${Math.min(budgetUsagePercentage, 100)}%`,
                           borderColor: budgetStatusColor,
                         },
                       ]}
@@ -653,14 +732,14 @@ export default function HomeScreen() {
                         {t("home.budget.monthlyLimit")}
                       </Text>
                       <Text style={styles.budgetValue}>
-                        {formatCurrency(budgetAmountLimit)}
+                        {formatCurrency(monthlyBudgetLimit)}
                       </Text>
-                      {renderSecondaryAmount(budgetAmountLimit)}
+                      {renderSecondaryAmount(monthlyBudgetLimit)}
                     </View>
 
                     <View style={styles.alignEnd}>
                       <Text style={styles.cardCaption}>
-                        {budgetRemaining < 0
+                        {monthlyBudgetRemaining < 0
                           ? t("home.budget.overBudget")
                           : t("home.budget.remaining")}
                       </Text>
@@ -669,15 +748,15 @@ export default function HomeScreen() {
                           styles.budgetValue,
                           {
                             color:
-                              budgetRemaining < 0
+                              monthlyBudgetRemaining < 0
                                 ? colors.danger
                                 : accent.accentDark,
                           },
                         ]}
                       >
-                        {formatCurrency(Math.abs(budgetRemaining))}
+                        {formatCurrency(Math.abs(monthlyBudgetRemaining))}
                       </Text>
-                      {renderSecondaryAmount(Math.abs(budgetRemaining))}
+                      {renderSecondaryAmount(Math.abs(monthlyBudgetRemaining))}
                     </View>
                   </View>
 
@@ -704,7 +783,8 @@ export default function HomeScreen() {
               )}
             </View>
 
-            {/* 8. Recent transactions --------------------------------------------- */}
+            {/* Recent transactions ---------------------------------------------- */}
+
             <SectionHeading
               title={t("home.recentTransactions.title")}
               action={t("home.recentTransactions.seeAll")}
@@ -735,10 +815,13 @@ export default function HomeScreen() {
               )}
             </View>
 
+            {/* Footer ------------------------------------------------------------ */}
+
             <Text style={styles.footerNote}>{t("home.footerNote")}</Text>
           </FadeSlideIn>
 
-          {/* Workspace sheet ------------------------------------------------------ */}
+          {/* Workspace sheet ---------------------------------------------------- */}
+
           <BottomSheetModal
             visible={workspaceSheetVisible}
             onClose={() => setWorkspaceSheetVisible(false)}
@@ -747,6 +830,7 @@ export default function HomeScreen() {
           >
             {workspaces.map((item) => {
               const isActive = item.id === activeWorkspaceId;
+
               const itemAccent = getWorkspaceAccent(item.id, item.country_code);
 
               return (
@@ -863,10 +947,11 @@ export default function HomeScreen() {
 /* Styles                                                                      */
 /* -------------------------------------------------------------------------- */
 
-// Text on the (colored) hero card: soft white works on every workspace accent.
-const ON_ACCENT_MUTED = "rgba(255,255,255,0.8)";
-
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+
   content: {
     padding: spacing.lg,
     paddingTop: spacing.lg,
@@ -923,14 +1008,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body.bold,
   },
 
+  /* Workspace selector */
   workspaceContainer: {
     flexDirection: "row",
     gap: spacing.md,
   },
 
-  /* Workspace selector */
   workspaceSelector: {
-    flex: 1, // fine here: the parent is a row with a defined width
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
@@ -1032,12 +1117,16 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
 
-  /* Accounts / generic rows */
+  /* Accounts */
   accountRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     paddingVertical: spacing.md,
+  },
+
+  accountRowPressed: {
+    backgroundColor: colors.background,
   },
 
   rowDetails: {
@@ -1080,43 +1169,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: typography.size.sm,
     fontFamily: fonts.body.semibold,
-  },
-
-  /* Cash flow */
-  flowRow: {
-    flexDirection: "row",
-    gap: spacing.lg,
-  },
-
-  adjustmentSection: {
-    gap: spacing.md,
-  },
-
-  adjustmentTitle: {
-    color: colors.textSecondary,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.semibold,
-  },
-
-  netRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  netLabel: {
-    color: colors.textSecondary,
-    fontSize: typography.size.sm,
-    fontFamily: fonts.body.medium,
-  },
-
-  netValueContainer: {
-    alignItems: "flex-end",
-  },
-
-  netAmount: {
-    fontSize: typography.size.lg,
-    fontFamily: fonts.body.bold,
   },
 
   /* Budget */
@@ -1201,7 +1253,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body.medium,
   },
 
-  /* Empty states + small button */
+  /* Empty states and small buttons */
   emptyState: {
     alignItems: "center",
     paddingVertical: spacing.lg,

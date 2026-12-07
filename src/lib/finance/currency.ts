@@ -82,15 +82,18 @@ export function toMinorUnits(amount: number, currency: string): number {
 
   return amountMinor;
 }
-
-export function parseAmountToMinor(value: string, currency: string) {
-  if (!isValidCurrencyAmountInput(value, currency)) {
+export function parseAmountToMinor(
+  value: string,
+  currency: string,
+  allowNegative = false,
+) {
+  if (!isValidCurrencyAmountInput(value, currency, allowNegative)) {
     return null;
   }
 
   const amount = Number(value || 0);
 
-  if (!Number.isFinite(amount) || amount < 0) {
+  if (!Number.isFinite(amount) || (!allowNegative && amount < 0)) {
     return null;
   }
 

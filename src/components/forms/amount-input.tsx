@@ -13,15 +13,17 @@ type AmountInputProps = Omit<
   value: string;
   currency: string;
   onChangeText: (value: string) => void;
+  allowNegative?: boolean;
 };
 
 export function AmountInput({
   value,
   currency,
   onChangeText,
+  allowNegative = false,
   ...textInputProps
 }: AmountInputProps) {
-  const displayValue = formatAmountInput(value, currency);
+  const displayValue = formatAmountInput(value, currency, allowNegative);
 
   const [selection, setSelection] = useState({
     start: displayValue.length,
@@ -29,7 +31,7 @@ export function AmountInput({
   });
 
   function handleChangeText(text: string) {
-    const normalized = normalizeAmountInput(text, currency);
+    const normalized = normalizeAmountInput(text, currency, allowNegative);
 
     if (normalized === null) return;
 

@@ -157,12 +157,12 @@ export default function EditAccountScreen() {
     [icon, t],
   );
 
-  const parsedBalance = parseAmountToMinor(currentBalanceInput, currency);
+  const parsedBalance = parseAmountToMinor(currentBalanceInput, currency, true);
   const previewBalance = formatMoney(parsedBalance ?? 0, currency);
   const actualCurrentBalance = formatMoney(currentBalanceMinor, currency);
 
   const handleCurrentBalanceChange = (value: string) => {
-    if (isValidCurrencyAmountInput(value, currency)) {
+    if (isValidCurrencyAmountInput(value, currency, true)) {
       setCurrentBalanceInput(value);
       clearError("balance");
     }
@@ -405,6 +405,7 @@ export default function EditAccountScreen() {
                   value={currentBalanceInput}
                   onChangeText={handleCurrentBalanceChange}
                   currency={currency}
+                  allowNegative
                   placeholder={
                     getCurrencyDecimalDigits(currency) === 0 ? "0" : "0.00"
                   }

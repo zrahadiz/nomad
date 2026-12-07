@@ -149,12 +149,13 @@ export async function createTransaction(
 }
 
 // Adjust an account balance to a desired amount.
+// Adjust an account balance to a desired amount.
 export async function adjustAccountBalance(
   accountId: string,
   targetBalanceMinor: number,
 ): Promise<transaction | null> {
-  if (!Number.isSafeInteger(targetBalanceMinor) || targetBalanceMinor < 0) {
-    throw new Error("Target balance must be a non-negative integer.");
+  if (!Number.isSafeInteger(targetBalanceMinor)) {
+    throw new Error("Target balance must be a valid integer.");
   }
 
   const { data, error } = await supabase.rpc("adjust_account_balance", {
@@ -166,12 +167,10 @@ export async function adjustAccountBalance(
 
   const result = data as balanceAdjustmentRpcResult | null;
 
-  // No adjustment transaction is created when the balance is unchanged.
   if (!result?.transaction_id) {
     return null;
   }
 
-  // Fetch the newly created adjustment transaction.
   const { data: transactionData, error: transactionError } = await supabase
     .from("transactions")
     .select("*")
@@ -182,7 +181,6 @@ export async function adjustAccountBalance(
 
   const row = transactionData as transactionRow;
 
-  // Fetch the account currency for transaction mapping.
   const { data: account, error: accountError } = await supabase
     .from("accounts")
     .select("currency_code")
