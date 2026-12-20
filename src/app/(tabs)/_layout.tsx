@@ -11,6 +11,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius, typography } from "../../constants/theme";
 
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 type CustomTabBarProps = Parameters<
@@ -41,7 +42,6 @@ function CustomTabBar({
 }: CustomTabBarProps) {
   const router = useRouter();
   const { t } = useTranslation();
-  // Brand: the active tab and the + button follow the workspace accent.
   const accent = useWorkspaceAccent();
 
   const renderTab = (route: (typeof state.routes)[number]) => {
@@ -61,7 +61,6 @@ function CustomTabBar({
         accessibilityState={{ selected: focused }}
         accessibilityLabel={label}
       >
-        {/* The active tab is highlighted by color and weight only */}
         <View style={styles.iconWrapper}>
           {Icon && (
             <Icon color={color} size={22} strokeWidth={focused ? 2.4 : 2} />
@@ -92,7 +91,6 @@ function CustomTabBar({
     >
       {state.routes.slice(0, 2).map(renderTab)}
 
-      {/* Center slot: part of the row, so it is always exactly centered */}
       <View style={styles.centerSlot}>
         <Pressable
           style={({ pressed }) => [
@@ -118,17 +116,19 @@ function CustomTabBar({
 
 export default function AppTabs() {
   return (
-    <Tabs
-      tabBar={(props) => <CustomTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: "Home" }} />
-      <Tabs.Screen name="transactions" options={{ title: "Transactions" }} />
-      <Tabs.Screen name="budget" options={{ title: "Budget" }} />
-      <Tabs.Screen name="settings" options={{ title: "Settings" }} />
-    </Tabs>
+    <WorkspaceGate>
+      <Tabs
+        tabBar={(props) => <CustomTabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
+        <Tabs.Screen name="index" options={{ title: "Home" }} />
+        <Tabs.Screen name="transactions" options={{ title: "Transactions" }} />
+        <Tabs.Screen name="budget" options={{ title: "Budget" }} />
+        <Tabs.Screen name="settings" options={{ title: "Settings" }} />
+      </Tabs>
+    </WorkspaceGate>
   );
 }
 
@@ -140,7 +140,6 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingHorizontal: 8,
     backgroundColor: colors.surface,
-    // Rounded top corners and a soft shadow instead of a hard divider line.
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     borderTopWidth: 1,
@@ -153,42 +152,33 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 12,
   },
-
   tabItem: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
   },
-
   pressed: {
     opacity: 0.7,
   },
-
   iconWrapper: {
     width: 56,
     height: 28,
     alignItems: "center",
     justifyContent: "center",
   },
-
   tabLabel: {
     fontSize: typography.size.xs,
     fontFamily: fonts.body.medium,
   },
-
   tabLabelActive: {
     fontFamily: fonts.body.semibold,
   },
-
   centerSlot: {
     width: ADD_BUTTON_SIZE + 24,
     alignItems: "center",
     justifyContent: "center",
   },
-
-  // Raised button with a surface-colored ring, so it looks cut into the bar.
-  // "top" only shifts it visually upwards; it does not change the layout.
   addButton: {
     top: -22,
     width: ADD_BUTTON_SIZE,
@@ -205,7 +195,6 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 8,
   },
-
   addButtonPressed: {
     transform: [{ scale: 0.94 }],
   },

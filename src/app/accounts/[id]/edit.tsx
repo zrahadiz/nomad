@@ -52,7 +52,6 @@ import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 
 import { useFinanceStore } from "@/stores/use-finance-store";
 
-import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type { accountType, updateAccountInput } from "@/types/finances";
 
 import { feedback } from "@/lib/helper/feedback";
@@ -84,7 +83,9 @@ export default function EditAccountScreen() {
   const [color, setColor] = useState<string>(accountColors[0]);
   const [currentBalanceInput, setCurrentBalanceInput] = useState("");
   const [saving, setSaving] = useState(false);
-  const [initialized, setInitialized] = useState(false);
+  const [initializedAccountId, setInitializedAccountId] = useState<
+    string | null
+  >(null);
 
   // Inline validation: one message per field, shown under that field.
   const [errors, setErrors] = useState<Partial<Record<FieldAnchor, string>>>(
@@ -121,6 +122,7 @@ export default function EditAccountScreen() {
   };
 
   const accounts = useFinanceStore((state) => state.accounts);
+  const accountsLoading = useFinanceStore((state) => state.accountsLoading);
   const transactions = useFinanceStore((state) => state.transactions);
   const transactionsWorkspaceId = useFinanceStore(
     (state) => state.transactionsWorkspaceId,
@@ -137,11 +139,11 @@ export default function EditAccountScreen() {
 
   const account = accounts.find((item) => item.id === id);
   const currency = account?.currency ?? "MYR";
+  const initialized = initializedAccountId === account?.id;
 
   const transactionsReady =
     !!account &&
     transactionsWorkspaceId === account.workspaceId &&
-    !transactionsLoading &&
     !transactionsError;
 
   const currentBalanceMinor = useMemo(() => {
@@ -267,8 +269,21 @@ export default function EditAccountScreen() {
     setCurrentBalanceInput(
       (currentBalanceMinor / 10 ** decimals).toFixed(decimals),
     );
-    setInitialized(true);
+    setInitializedAccountId(account.id);
   }, [account, currency, currentBalanceMinor, transactionsReady, initialized]);
+
+  if (!account && accountsLoading) {
+    return (
+      <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color={accent.accent} />
+          <Text style={styles.stateDescription}>
+            {t("accounts.edit.states.loading")}
+          </Text>
+        </View>
+      </SafeScreen>
+    );
+  }
 
   if (!account) {
     return (
@@ -294,7 +309,7 @@ export default function EditAccountScreen() {
     );
   }
 
-  if (!initialized || transactionsLoading) {
+  if (!initialized || !transactionsReady) {
     return (
       <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
         <View style={styles.centerState}>
@@ -311,210 +326,206 @@ export default function EditAccountScreen() {
     accountTypeTranslationKeys[type] ?? "accounts.list.typeOther",
   );
   const trimmedName = name.trim();
-  const saveDisabled = saving || !account || !initialized || !transactionsReady;
+  const saveDisabled = saving || !initialized || !transactionsReady;
   const adjustment =
     parsedBalance !== null ? parsedBalance - currentBalanceMinor : 0;
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <WorkspaceGate>
-        <View style={styles.screen}>
-          <KeyboardAwareScrollView
-            ref={scrollRef}
-            style={styles.flex}
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={styles.group} onLayout={trackAnchor("name")}>
-              <Text style={styles.sectionTitle}>
-                {t("accounts.create.accountName")}
-              </Text>
-              <TextInput
-                value={name}
-                onChangeText={(value) => {
-                  setName(value);
-                  clearError("name");
-                }}
-                placeholder={t("accounts.create.namePlaceholder")}
-                placeholderTextColor={colors.textSecondary}
-                style={[styles.input, errors.name && styles.inputError]}
-                maxLength={40}
-                autoCapitalize="words"
-                returnKeyType="next"
-              />
-              <FieldError message={errors.name} />
-            </View>
+      <View style={styles.screen}>
+        <KeyboardAwareScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.group} onLayout={trackAnchor("name")}>
+            <Text style={styles.sectionTitle}>
+              {t("accounts.create.accountName")}
+            </Text>
+            <TextInput
+              value={name}
+              onChangeText={(value) => {
+                setName(value);
+                clearError("name");
+              }}
+              placeholder={t("accounts.create.namePlaceholder")}
+              placeholderTextColor={colors.textSecondary}
+              style={[styles.input, errors.name && styles.inputError]}
+              maxLength={40}
+              autoCapitalize="words"
+              returnKeyType="next"
+            />
+            <FieldError message={errors.name} />
+          </View>
 
-            <View style={styles.group}>
-              <Text style={styles.sectionTitle}>
-                {t("accounts.create.accountType")}
-              </Text>
-              <SegmentedControl
-                options={accountTypeOptions.map((option) => ({
-                  ...option,
-                  label: t(
-                    accountTypeTranslationKeys[option.value] ??
-                      "accounts.list.typeOther",
-                  ),
-                }))}
-                value={type}
-                onChange={setType}
-                accent={accent}
-              />
-            </View>
+          <View style={styles.group}>
+            <Text style={styles.sectionTitle}>
+              {t("accounts.create.accountType")}
+            </Text>
+            <SegmentedControl
+              options={accountTypeOptions.map((option) => ({
+                ...option,
+                label: t(
+                  accountTypeTranslationKeys[option.value] ??
+                    "accounts.list.typeOther",
+                ),
+              }))}
+              value={type}
+              onChange={setType}
+              accent={accent}
+            />
+          </View>
 
-            <View style={styles.group}>
-              <Text style={styles.sectionTitle}>
-                {t("accounts.create.appearance")}
+          <View style={styles.group}>
+            <Text style={styles.sectionTitle}>
+              {t("accounts.create.appearance")}
+            </Text>
+            <View style={[styles.card, styles.cardPadded]}>
+              <Text style={styles.cardLabel}>
+                {t("accounts.create.chooseIcon")}
               </Text>
-              <View style={[styles.card, styles.cardPadded]}>
-                <Text style={styles.cardLabel}>
-                  {t("accounts.create.chooseIcon")}
+              <AccountIconPicker
+                value={icon}
+                color={color}
+                onChange={setIcon}
+              />
+              <View style={styles.divider} />
+              <Text style={styles.cardLabel}>
+                {t("accounts.create.chooseColor")}
+              </Text>
+              <AccountColorPicker value={color} onChange={setColor} />
+            </View>
+          </View>
+
+          <View onLayout={trackAnchor("balance")}>
+            <FormCard
+              title={t("accounts.edit.currentBalance")}
+              currency={currency}
+              accent={accent}
+              error={!!errors.balance}
+            >
+              <View style={styles.recordedRow}>
+                <Text style={styles.helperText}>
+                  {t("accounts.edit.recordedBalance")}
                 </Text>
-                <AccountIconPicker
-                  value={icon}
-                  color={color}
-                  onChange={setIcon}
-                />
-                <View style={styles.divider} />
-                <Text style={styles.cardLabel}>
-                  {t("accounts.create.chooseColor")}
-                </Text>
-                <AccountColorPicker value={color} onChange={setColor} />
+                <Text style={styles.recordedValue}>{actualCurrentBalance}</Text>
               </View>
-            </View>
-
-            <View onLayout={trackAnchor("balance")}>
-              <FormCard
-                title={t("accounts.edit.currentBalance")}
+              <View style={styles.divider} />
+              <AmountInput
+                value={currentBalanceInput}
+                onChangeText={handleCurrentBalanceChange}
                 currency={currency}
-                accent={accent}
-                error={!!errors.balance}
-              >
-                <View style={styles.recordedRow}>
-                  <Text style={styles.helperText}>
-                    {t("accounts.edit.recordedBalance")}
-                  </Text>
-                  <Text style={styles.recordedValue}>
-                    {actualCurrentBalance}
-                  </Text>
-                </View>
-                <View style={styles.divider} />
-                <AmountInput
-                  value={currentBalanceInput}
-                  onChangeText={handleCurrentBalanceChange}
-                  currency={currency}
-                  allowNegative
-                  placeholder={
-                    getCurrencyDecimalDigits(currency) === 0 ? "0" : "0.00"
-                  }
-                  placeholderTextColor={colors.textSecondary}
-                  style={styles.amountInput}
-                  returnKeyType="done"
-                />
-                <FieldError message={errors.balance} />
-                <Text style={styles.helperText}>
-                  {t("accounts.edit.newBalance", { amount: previewBalance })}
-                </Text>
-                {adjustment !== 0 && (
-                  <View
-                    style={[
-                      styles.adjustBanner,
-                      { backgroundColor: accent.accentLight },
-                    ]}
-                  >
-                    <Info size={16} color={accent.accent} />
-                    <Text style={styles.adjustText}>
-                      {t("accounts.edit.adjustmentNotice", {
-                        sign: adjustment > 0 ? "+" : "−",
-                        amount: formatMoney(Math.abs(adjustment), currency),
-                      })}
-                    </Text>
-                  </View>
-                )}
-                <Text style={styles.helperText}>
-                  {t("accounts.edit.balanceHelper")}
-                </Text>
-                <View style={styles.divider} />
-                <View style={styles.noteRow}>
-                  <Info size={14} color={colors.textSecondary} />
-                  <Text style={styles.helperText}>
-                    {t("accounts.create.currencyNote", { currency })}
-                  </Text>
-                </View>
-              </FormCard>
-            </View>
-
-            <View style={styles.group}>
-              <Text style={styles.sectionTitle}>
-                {t("accounts.create.accountPreview")}
+                allowNegative
+                placeholder={
+                  getCurrencyDecimalDigits(currency) === 0 ? "0" : "0.00"
+                }
+                placeholderTextColor={colors.textSecondary}
+                style={styles.amountInput}
+                returnKeyType="done"
+              />
+              <FieldError message={errors.balance} />
+              <Text style={styles.helperText}>
+                {t("accounts.edit.newBalance", { amount: previewBalance })}
               </Text>
-              <View style={styles.previewCard}>
-                <AppIcon
-                  name={icon}
-                  color={color}
-                  size={56}
-                  iconSize={26}
-                  background
-                />
-                <View style={styles.flex}>
-                  <Text
-                    style={[
-                      styles.previewName,
-                      !trimmedName && styles.previewNamePlaceholder,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {trimmedName || t("accounts.create.accountNameFallback")}
-                  </Text>
-                  <Text style={styles.previewType} numberOfLines={1}>
-                    {t("accounts.create.selectedIconAndType", {
-                      icon: selectedIconLabel,
-                      type: typeLabel,
+              {adjustment !== 0 && (
+                <View
+                  style={[
+                    styles.adjustBanner,
+                    { backgroundColor: accent.accentLight },
+                  ]}
+                >
+                  <Info size={16} color={accent.accent} />
+                  <Text style={styles.adjustText}>
+                    {t("accounts.edit.adjustmentNotice", {
+                      sign: adjustment > 0 ? "+" : "−",
+                      amount: formatMoney(Math.abs(adjustment), currency),
                     })}
                   </Text>
                 </View>
-                <View style={styles.previewBalanceContainer}>
-                  <Text style={styles.previewBalanceLabel}>
-                    {t("accounts.edit.currentBalance")}
-                  </Text>
-                  <Text style={styles.previewBalance} numberOfLines={1}>
-                    {previewBalance}
-                  </Text>
-                </View>
+              )}
+              <Text style={styles.helperText}>
+                {t("accounts.edit.balanceHelper")}
+              </Text>
+              <View style={styles.divider} />
+              <View style={styles.noteRow}>
+                <Info size={14} color={colors.textSecondary} />
+                <Text style={styles.helperText}>
+                  {t("accounts.create.currencyNote", { currency })}
+                </Text>
+              </View>
+            </FormCard>
+          </View>
+
+          <View style={styles.group}>
+            <Text style={styles.sectionTitle}>
+              {t("accounts.create.accountPreview")}
+            </Text>
+            <View style={styles.previewCard}>
+              <AppIcon
+                name={icon}
+                color={color}
+                size={56}
+                iconSize={26}
+                background
+              />
+              <View style={styles.flex}>
+                <Text
+                  style={[
+                    styles.previewName,
+                    !trimmedName && styles.previewNamePlaceholder,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {trimmedName || t("accounts.create.accountNameFallback")}
+                </Text>
+                <Text style={styles.previewType} numberOfLines={1}>
+                  {t("accounts.create.selectedIconAndType", {
+                    icon: selectedIconLabel,
+                    type: typeLabel,
+                  })}
+                </Text>
+              </View>
+              <View style={styles.previewBalanceContainer}>
+                <Text style={styles.previewBalanceLabel}>
+                  {t("accounts.edit.currentBalance")}
+                </Text>
+                <Text style={styles.previewBalance} numberOfLines={1}>
+                  {previewBalance}
+                </Text>
               </View>
             </View>
-          </KeyboardAwareScrollView>
-
-          <View style={styles.footer}>
-            <Pressable
-              onPress={handleSave}
-              disabled={saveDisabled}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: saveDisabled, busy: saving }}
-              style={({ pressed }) => [
-                styles.saveButton,
-                {
-                  backgroundColor: pressed ? accent.accentDark : accent.accent,
-                },
-                saveDisabled && styles.disabledButton,
-              ]}
-            >
-              {saving ? (
-                <ActivityIndicator size="small" color={accent.onAccent} />
-              ) : (
-                <Check size={20} color={accent.onAccent} />
-              )}
-              <Text style={[styles.saveButtonText, { color: accent.onAccent }]}>
-                {saving
-                  ? t("accounts.edit.savingChanges")
-                  : t("accounts.edit.saveChanges")}
-              </Text>
-            </Pressable>
           </View>
+        </KeyboardAwareScrollView>
+
+        <View style={styles.footer}>
+          <Pressable
+            onPress={handleSave}
+            disabled={saveDisabled}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: saveDisabled, busy: saving }}
+            style={({ pressed }) => [
+              styles.saveButton,
+              {
+                backgroundColor: pressed ? accent.accentDark : accent.accent,
+              },
+              saveDisabled && styles.disabledButton,
+            ]}
+          >
+            {saving ? (
+              <ActivityIndicator size="small" color={accent.onAccent} />
+            ) : (
+              <Check size={20} color={accent.onAccent} />
+            )}
+            <Text style={[styles.saveButtonText, { color: accent.onAccent }]}>
+              {saving
+                ? t("accounts.edit.savingChanges")
+                : t("accounts.edit.saveChanges")}
+            </Text>
+          </Pressable>
         </View>
-      </WorkspaceGate>
+      </View>
     </SafeScreen>
   );
 }

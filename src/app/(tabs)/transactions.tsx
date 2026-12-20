@@ -48,7 +48,6 @@ import { useCurrencyConverterStore } from "@/stores/use-currency-converter-store
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type {
   PeriodFilter,
   SortFilter,
@@ -58,6 +57,10 @@ import type {
 export default function TransactionsScreen() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
+
+  // ---------------------------------------------------------------------------
+  // Local state
+  // ---------------------------------------------------------------------------
 
   const [activeFilter, setActiveFilter] = useState<transactionFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -76,6 +79,10 @@ export default function TransactionsScreen() {
 
   const [sortBy, setSortBy] = useState<SortFilter>("newest");
 
+  // ---------------------------------------------------------------------------
+  // Store selectors
+  // ---------------------------------------------------------------------------
+
   const activeWorkspaceId = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
   );
@@ -83,10 +90,12 @@ export default function TransactionsScreen() {
 
   const accounts = useFinanceStore((state) => state.accounts);
   const transactions = useFinanceStore((state) => state.transactions);
+
   const transactionsLoading = useFinanceStore(
     (state) => state.transactionsLoading,
   );
   const transactionsError = useFinanceStore((state) => state.transactionsError);
+
   const fetchTransactions = useFinanceStore((state) => state.fetchTransactions);
   const fetchTransfers = useFinanceStore((state) => state.fetchTransfers);
 
@@ -100,19 +109,35 @@ export default function TransactionsScreen() {
     (state) => state.fetchConverter,
   );
 
+  // ---------------------------------------------------------------------------
+  // Workspace information
+  // ---------------------------------------------------------------------------
+
   const workspace = workspaces.find((item) => item.id === activeWorkspaceId);
   const currency = workspace?.currency_code ?? "MYR";
   const flag = getCountryFlag(workspace?.country_code);
-  // Brand: accent of the active workspace.
+
   const accent = useWorkspaceAccent();
 
   const activeConverter =
     loadedWorkspaceId === activeWorkspaceId ? converter : null;
 
+  // ---------------------------------------------------------------------------
+  // Workspace-scoped data
+  // ---------------------------------------------------------------------------
+
   const workspaceAccounts = useMemo(
     () =>
       accounts.filter((account) => account.workspaceId === activeWorkspaceId),
     [accounts, activeWorkspaceId],
+  );
+
+  const workspaceTransactions = useMemo(
+    () =>
+      transactions.filter(
+        (transaction) => transaction.workspaceId === activeWorkspaceId,
+      ),
+    [transactions, activeWorkspaceId],
   );
 
   const activeCategories = useMemo(
@@ -126,14 +151,13 @@ export default function TransactionsScreen() {
   );
 
   const accountMap = useMemo(
-    () => new Map(accounts.map((account) => [account.id, account])),
-    [accounts],
+    () => new Map(workspaceAccounts.map((account) => [account.id, account])),
+    [workspaceAccounts],
   );
 
-  const workspaceTransactions = useMemo(
-    () => transactions.filter((item) => item.workspaceId === activeWorkspaceId),
-    [transactions, activeWorkspaceId],
-  );
+  // ---------------------------------------------------------------------------
+  // Date and amount filters
+  // ---------------------------------------------------------------------------
 
   const dateRange = useMemo(
     () => getPeriodRange(selectedPeriod, customStartDate, customEndDate),
@@ -156,6 +180,10 @@ export default function TransactionsScreen() {
     (selectedCategoryIds.length > 0 ? 1 : 0) +
     (selectedAccountIds.length > 0 ? 1 : 0) +
     (minimumAmount.trim() !== "" || maximumAmount.trim() !== "" ? 1 : 0);
+
+  // ---------------------------------------------------------------------------
+  // Filtered transactions
+  // ---------------------------------------------------------------------------
 
   const filteredTransactions = useMemo(
     () =>
@@ -188,6 +216,10 @@ export default function TransactionsScreen() {
     ],
   );
 
+  // ---------------------------------------------------------------------------
+  // Summary
+  // ---------------------------------------------------------------------------
+
   const {
     totalIncome,
     totalExpenses,
@@ -208,6 +240,10 @@ export default function TransactionsScreen() {
       "transactions.filterModal.periods.all",
   );
 
+  // ---------------------------------------------------------------------------
+  // Applied filter chips
+  // ---------------------------------------------------------------------------
+
   const appliedFilters = buildAppliedFilters({
     selectedPeriod,
     periodLabel: selectedPeriodLabel,
@@ -220,7 +256,7 @@ export default function TransactionsScreen() {
     currency,
     locale: i18n.resolvedLanguage === "id" ? "id-ID" : "en-GB",
     categories,
-    accounts,
+    accounts: workspaceAccounts,
     t,
     onClearPeriod: () => {
       setSelectedPeriod("all");
@@ -238,6 +274,10 @@ export default function TransactionsScreen() {
     onClearSort: () => setSortBy("newest"),
   });
 
+  // ---------------------------------------------------------------------------
+  // Formatting
+  // ---------------------------------------------------------------------------
+
   const renderSecondaryAmount = (amountMinor: number) => {
     if (!activeConverter) return null;
 
@@ -252,13 +292,22 @@ export default function TransactionsScreen() {
     return <Text style={styles.secondaryAmount}>≈ {formatted}</Text>;
   };
 
+  // ---------------------------------------------------------------------------
+  // Effects
+  // ---------------------------------------------------------------------------
+
   useEffect(() => {
     if (!activeWorkspaceId) return;
 
-    void fetchTransactions(activeWorkspaceId);
+    // Transaction fetching is handled centrally by WorkspaceGate.
+    // These remain screen-specific supporting data.
     void fetchTransfers(activeWorkspaceId);
     void fetchConverter(activeWorkspaceId);
-  }, [activeWorkspaceId, fetchTransactions, fetchTransfers, fetchConverter]);
+  }, [activeWorkspaceId, fetchTransfers, fetchConverter]);
+
+  // ---------------------------------------------------------------------------
+  // Filter actions
+  // ---------------------------------------------------------------------------
 
   const clearAllFilters = () => {
     setSearchQuery("");
@@ -287,7 +336,8 @@ export default function TransactionsScreen() {
   const handleRetry = () => {
     if (!activeWorkspaceId) return;
 
-    void fetchTransactions(activeWorkspaceId);
+    // Force bypasses the finance store's cache freshness check.
+    void fetchTransactions(activeWorkspaceId, true);
     void fetchTransfers(activeWorkspaceId);
   };
 
@@ -309,285 +359,278 @@ export default function TransactionsScreen() {
     };
   };
 
+  // ---------------------------------------------------------------------------
+  // Render
+  // ---------------------------------------------------------------------------
+
   return (
     <SafeScreen backgroundColor={colors.background} edges={["top"]}>
-      <WorkspaceGate>
-        <View style={styles.screen}>
-          <ScrollView
-            contentContainerStyle={styles.content}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            stickyHeaderIndices={[2]}
-          >
-            {/* Header */}
-            <View style={styles.header}>
-              <View style={styles.headerText}>
-                <Text style={styles.title}>{t("transactions.title")}</Text>
-                <Text style={styles.subtitle}>
-                  {t("transactions.subtitle", {
-                    workspace: workspace?.name ?? "your workspace",
-                  })}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.workspaceChip,
-                  {
-                    backgroundColor: accent.accentLight,
-                    borderColor: accent.accentLight,
-                  },
-                ]}
-              >
-                <Text style={styles.workspaceChipFlag}>{flag}</Text>
-                <Text
-                  style={[
-                    styles.workspaceChipText,
-                    { color: accent.accentDark },
-                  ]}
-                >
-                  {currency}
-                </Text>
-              </View>
-            </View>
-
-            {/* Summary */}
-            <TransactionSummaryCard
-              totalIncome={totalIncome}
-              totalExpenses={totalExpenses}
-              totalTransferIn={totalTransferIn}
-              totalTransferOut={totalTransferOut}
-              totalAdjustmentIncrease={totalAdjustmentIncrease}
-              totalAdjustmentDecrease={totalAdjustmentDecrease}
-              netBalanceChange={netBalanceChange}
-              currency={currency}
-              periodLabel={selectedPeriodLabel}
-              renderSecondaryAmount={renderSecondaryAmount}
-            />
-
-            {/* Search and filters */}
-            <View style={styles.filterArea}>
-              <View style={styles.searchRow}>
-                <View style={styles.searchInputContainer}>
-                  <Search size={18} color={colors.textSecondary} />
-
-                  <TextInput
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                    placeholder={t("transactions.filters.searchPlaceholder")}
-                    placeholderTextColor={colors.textSecondary}
-                    style={styles.searchInput}
-                    returnKeyType="search"
-                  />
-
-                  {searchQuery.length > 0 && (
-                    <Pressable
-                      onPress={() => setSearchQuery("")}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("common.clear")}
-                    >
-                      <X size={17} color={colors.textSecondary} />
-                    </Pressable>
-                  )}
-                </View>
-
-                <Pressable
-                  onPress={() => setIsFilterVisible(true)}
-                  style={styles.filterIconButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("transactions.filters.open")}
-                >
-                  <Filter size={19} color={accent.accent} />
-
-                  {activeAdvancedFilterCount > 0 && (
-                    <View
-                      style={[
-                        styles.filterBadge,
-                        { backgroundColor: accent.accent },
-                      ]}
-                    >
-                      <Text style={styles.filterBadgeText}>
-                        {activeAdvancedFilterCount}
-                      </Text>
-                    </View>
-                  )}
-                </Pressable>
-              </View>
-
-              <View style={styles.filterRow}>
-                {TRANSACTION_FILTERS.map((filter) => {
-                  const selected = activeFilter === filter.value;
-
-                  return (
-                    <Pressable
-                      key={filter.value}
-                      onPress={() => setActiveFilter(filter.value)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      style={[
-                        styles.filterButton,
-                        selected && {
-                          backgroundColor: accent.accent,
-                          borderColor: accent.accent,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.filterText,
-                          selected && styles.filterTextActive,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {t(filter.labelKey)}
-                      </Text>
-                    </Pressable>
-                  );
+      <View style={styles.screen}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          stickyHeaderIndices={[2]}
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.headerText}>
+              <Text style={styles.title}>{t("transactions.title")}</Text>
+              <Text style={styles.subtitle}>
+                {t("transactions.subtitle", {
+                  workspace: workspace?.name ?? "your workspace",
                 })}
-              </View>
-
-              <AppliedFilterChips
-                filters={appliedFilters}
-                onClearAll={clearAdvancedFilters}
-              />
-            </View>
-
-            {/* List header */}
-            <View style={styles.listHeader}>
-              <Text style={styles.sectionTitle}>
-                {t("transactions.activity.title")}
-              </Text>
-              <Text style={styles.count}>
-                {count}{" "}
-                {count === 1
-                  ? t("transactions.activity.transaction")
-                  : t("transactions.activity.transactions")}
               </Text>
             </View>
 
-            {/* Transaction list */}
-            {transactionsLoading ? (
-              <View style={styles.emptyState}>
-                <ActivityIndicator size="large" color={accent.accent} />
-                <Text style={styles.emptyDescription}>
-                  {t("transactions.loading")}
-                </Text>
-              </View>
-            ) : transactionsError ? (
-              <View style={styles.emptyState}>
-                <Wallet size={32} color={colors.danger} />
-                <Text style={styles.emptyTitle}>
-                  {t("transactions.error.title")}
-                </Text>
-                <Text style={styles.emptyDescription}>{transactionsError}</Text>
+            <View
+              style={[
+                styles.workspaceChip,
+                {
+                  backgroundColor: accent.accentLight,
+                  borderColor: accent.accentLight,
+                },
+              ]}
+            >
+              <Text style={styles.workspaceChipFlag}>{flag}</Text>
+              <Text
+                style={[styles.workspaceChipText, { color: accent.accentDark }]}
+              >
+                {currency}
+              </Text>
+            </View>
+          </View>
 
-                <Pressable
-                  onPress={handleRetry}
-                  style={[
-                    styles.retryButton,
-                    { backgroundColor: accent.accent },
-                  ]}
-                  accessibilityRole="button"
-                >
-                  <RefreshCw size={16} color={colors.textOnPrimary} />
-                  <Text style={styles.retryButtonText}>
-                    {t("transactions.error.retry")}
-                  </Text>
-                </Pressable>
-              </View>
-            ) : filteredTransactions.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Wallet size={32} color={colors.textSecondary} />
+          {/* Summary */}
+          <TransactionSummaryCard
+            totalIncome={totalIncome}
+            totalExpenses={totalExpenses}
+            totalTransferIn={totalTransferIn}
+            totalTransferOut={totalTransferOut}
+            totalAdjustmentIncrease={totalAdjustmentIncrease}
+            totalAdjustmentDecrease={totalAdjustmentDecrease}
+            netBalanceChange={netBalanceChange}
+            currency={currency}
+            periodLabel={selectedPeriodLabel}
+            renderSecondaryAmount={renderSecondaryAmount}
+          />
 
-                <Text style={styles.emptyTitle}>
-                  {getEmptyStateMessage().title}
-                </Text>
+          {/* Search and filters */}
+          <View style={styles.filterArea}>
+            <View style={styles.searchRow}>
+              <View style={styles.searchInputContainer}>
+                <Search size={18} color={colors.textSecondary} />
 
-                <Text style={styles.emptyDescription}>
-                  {getEmptyStateMessage().description}
-                </Text>
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholder={t("transactions.filters.searchPlaceholder")}
+                  placeholderTextColor={colors.textSecondary}
+                  style={styles.searchInput}
+                  returnKeyType="search"
+                />
 
-                {(searchQuery.trim() ||
-                  activeAdvancedFilterCount > 0 ||
-                  activeFilter !== "all") && (
+                {searchQuery.length > 0 && (
                   <Pressable
-                    onPress={clearAllFilters}
-                    style={styles.clearButton}
+                    onPress={() => setSearchQuery("")}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("common.clear")}
                   >
-                    <Text
-                      style={[styles.clearButtonText, { color: accent.accent }]}
-                    >
-                      {t("transactions.filters.clear")}
-                    </Text>
+                    <X size={17} color={colors.textSecondary} />
                   </Pressable>
                 )}
               </View>
-            ) : (
-              <View style={styles.transactionCard}>
-                <TransactionList
-                  transactions={filteredTransactions}
-                  accounts={accounts}
-                  primaryCurrency={currency}
-                  converter={activeConverter}
-                  onTransactionPress={(item) =>
-                    router.push({
-                      pathname: "/transactions/[id]",
-                      params: { id: item.id },
-                    })
-                  }
-                />
-              </View>
-            )}
-          </ScrollView>
 
-          {/* Floating add button */}
-          <Pressable
-            onPress={() => router.push("/transactions/new")}
-            style={({ pressed }) => [
-              styles.fab,
-              {
-                backgroundColor: pressed ? accent.accentDark : accent.accent,
-                shadowColor: accent.accent,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={t("transactions.accessibility.add")}
-          >
-            <Plus size={26} color={colors.textOnPrimary} />
-          </Pressable>
-        </View>
+              <Pressable
+                onPress={() => setIsFilterVisible(true)}
+                style={styles.filterIconButton}
+                accessibilityRole="button"
+                accessibilityLabel={t("transactions.filters.open")}
+              >
+                <Filter size={19} color={accent.accent} />
 
-        {/* Filter modal */}
-        <TransactionFilterModal
-          visible={isFilterVisible}
-          onClose={() => setIsFilterVisible(false)}
-          onApply={() => setIsFilterVisible(false)}
-          onClear={clearAllFilters}
-          activeFilter={activeFilter}
-          categories={activeCategories}
-          accounts={workspaceAccounts}
-          currency={currency}
-          transactionCount={count}
-          selectedPeriod={selectedPeriod}
-          onPeriodChange={setSelectedPeriod}
-          selectedCategoryIds={selectedCategoryIds}
-          onCategoryChange={setSelectedCategoryIds}
-          selectedAccountIds={selectedAccountIds}
-          onAccountChange={setSelectedAccountIds}
-          customStartDate={customStartDate}
-          onStartDateChange={setCustomStartDate}
-          customEndDate={customEndDate}
-          onEndDateChange={setCustomEndDate}
-          minimumAmount={minimumAmount}
-          onMinimumAmountChange={setMinimumAmount}
-          maximumAmount={maximumAmount}
-          onMaximumAmountChange={setMaximumAmount}
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          customDateIsInvalid={customDateIsInvalid}
-          amountIsInvalid={amountIsInvalid}
-        />
-      </WorkspaceGate>
+                {activeAdvancedFilterCount > 0 && (
+                  <View
+                    style={[
+                      styles.filterBadge,
+                      { backgroundColor: accent.accent },
+                    ]}
+                  >
+                    <Text style={styles.filterBadgeText}>
+                      {activeAdvancedFilterCount}
+                    </Text>
+                  </View>
+                )}
+              </Pressable>
+            </View>
+
+            <View style={styles.filterRow}>
+              {TRANSACTION_FILTERS.map((filter) => {
+                const selected = activeFilter === filter.value;
+
+                return (
+                  <Pressable
+                    key={filter.value}
+                    onPress={() => setActiveFilter(filter.value)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    style={[
+                      styles.filterButton,
+                      selected && {
+                        backgroundColor: accent.accent,
+                        borderColor: accent.accent,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterText,
+                        selected && styles.filterTextActive,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {t(filter.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <AppliedFilterChips
+              filters={appliedFilters}
+              onClearAll={clearAdvancedFilters}
+            />
+          </View>
+
+          {/* List header */}
+          <View style={styles.listHeader}>
+            <Text style={styles.sectionTitle}>
+              {t("transactions.activity.title")}
+            </Text>
+            <Text style={styles.count}>
+              {count}{" "}
+              {count === 1
+                ? t("transactions.activity.transaction")
+                : t("transactions.activity.transactions")}
+            </Text>
+          </View>
+
+          {/* Transaction list */}
+          {transactionsLoading ? (
+            <View style={styles.emptyState}>
+              <ActivityIndicator size="large" color={accent.accent} />
+              <Text style={styles.emptyDescription}>
+                {t("transactions.loading")}
+              </Text>
+            </View>
+          ) : transactionsError ? (
+            <View style={styles.emptyState}>
+              <Wallet size={32} color={colors.danger} />
+              <Text style={styles.emptyTitle}>
+                {t("transactions.error.title")}
+              </Text>
+              <Text style={styles.emptyDescription}>{transactionsError}</Text>
+
+              <Pressable
+                onPress={handleRetry}
+                style={[styles.retryButton, { backgroundColor: accent.accent }]}
+                accessibilityRole="button"
+              >
+                <RefreshCw size={16} color={colors.textOnPrimary} />
+                <Text style={styles.retryButtonText}>
+                  {t("transactions.error.retry")}
+                </Text>
+              </Pressable>
+            </View>
+          ) : filteredTransactions.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Wallet size={32} color={colors.textSecondary} />
+
+              <Text style={styles.emptyTitle}>
+                {getEmptyStateMessage().title}
+              </Text>
+
+              <Text style={styles.emptyDescription}>
+                {getEmptyStateMessage().description}
+              </Text>
+
+              {(searchQuery.trim() ||
+                activeAdvancedFilterCount > 0 ||
+                activeFilter !== "all") && (
+                <Pressable onPress={clearAllFilters} style={styles.clearButton}>
+                  <Text
+                    style={[styles.clearButtonText, { color: accent.accent }]}
+                  >
+                    {t("transactions.filters.clear")}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          ) : (
+            <View style={styles.transactionCard}>
+              <TransactionList
+                transactions={filteredTransactions}
+                accounts={workspaceAccounts}
+                primaryCurrency={currency}
+                converter={activeConverter}
+                onTransactionPress={(item) =>
+                  router.push({
+                    pathname: "/transactions/[id]",
+                    params: { id: item.id },
+                  })
+                }
+              />
+            </View>
+          )}
+        </ScrollView>
+
+        {/* Floating add button */}
+        <Pressable
+          onPress={() => router.push("/transactions/new")}
+          style={({ pressed }) => [
+            styles.fab,
+            {
+              backgroundColor: pressed ? accent.accentDark : accent.accent,
+              shadowColor: accent.accent,
+            },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={t("transactions.accessibility.add")}
+        >
+          <Plus size={26} color={colors.textOnPrimary} />
+        </Pressable>
+      </View>
+
+      {/* Filter modal */}
+      <TransactionFilterModal
+        visible={isFilterVisible}
+        onClose={() => setIsFilterVisible(false)}
+        onApply={() => setIsFilterVisible(false)}
+        onClear={clearAllFilters}
+        activeFilter={activeFilter}
+        categories={activeCategories}
+        accounts={workspaceAccounts}
+        currency={currency}
+        transactionCount={count}
+        selectedPeriod={selectedPeriod}
+        onPeriodChange={setSelectedPeriod}
+        selectedCategoryIds={selectedCategoryIds}
+        onCategoryChange={setSelectedCategoryIds}
+        selectedAccountIds={selectedAccountIds}
+        onAccountChange={setSelectedAccountIds}
+        customStartDate={customStartDate}
+        onStartDateChange={setCustomStartDate}
+        customEndDate={customEndDate}
+        onEndDateChange={setCustomEndDate}
+        minimumAmount={minimumAmount}
+        onMinimumAmountChange={setMinimumAmount}
+        maximumAmount={maximumAmount}
+        onMaximumAmountChange={setMaximumAmount}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        customDateIsInvalid={customDateIsInvalid}
+        amountIsInvalid={amountIsInvalid}
+      />
     </SafeScreen>
   );
 }
@@ -595,6 +638,7 @@ export default function TransactionsScreen() {
 /* -------------------------------------------------------------------------- */
 /* Styles                                                                      */
 /* -------------------------------------------------------------------------- */
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -650,38 +694,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: typography.size.caption,
     fontFamily: fonts.body.semibold,
-  },
-
-  flowStat: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.sm,
-  },
-
-  flowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  flowStatText: {
-    flex: 1,
-    minWidth: 0,
-  },
-
-  flowLabel: {
-    color: colors.textSecondary,
-    fontSize: typography.size.caption,
-  },
-
-  flowAmount: {
-    fontSize: typography.size.md,
-    fontFamily: fonts.body.semibold,
-    marginTop: 2,
   },
 
   secondaryAmount: {

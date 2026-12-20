@@ -53,7 +53,6 @@ import { useCategoryStore } from "@/stores/use-category-store";
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import type {
   NewTransactionType,
   TransactionSegmentOption,
@@ -692,559 +691,553 @@ export default function NewTransactionScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <WorkspaceGate>
-        <View style={styles.screen}>
-          <KeyboardAwareScrollView
-            ref={scrollRef}
-            style={styles.flex}
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <TransactionSegmentedControl
-              options={typeSegments}
-              value={type}
-              onChange={handleTypeChange}
-            />
+      <View style={styles.screen}>
+        <KeyboardAwareScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <TransactionSegmentedControl
+            options={typeSegments}
+            value={type}
+            onChange={handleTypeChange}
+          />
 
-            {isTransfer ? (
-              <>
-                <View style={styles.group} onLayout={trackAnchor("from")}>
-                  <TransactionSectionHeader
-                    title={t("transactions.add.from")}
-                    icon={<ArrowUpRight size={14} color={colors.danger} />}
-                    iconBackground={colors.dangerLight}
+          {isTransfer ? (
+            <>
+              <View style={styles.group} onLayout={trackAnchor("from")}>
+                <TransactionSectionHeader
+                  title={t("transactions.add.from")}
+                  icon={<ArrowUpRight size={14} color={colors.danger} />}
+                  iconBackground={colors.dangerLight}
+                />
+                <View
+                  style={[
+                    styles.card,
+                    (errors.fromWorkspace || errors.account) &&
+                      styles.cardError,
+                  ]}
+                >
+                  <TransactionSelectRow
+                    context={t("transactions.add.from")}
+                    label={t("transactions.add.workspace")}
+                    value={fromWorkspace?.name}
+                    placeholder={t("transactions.add.sourceWorkspace")}
+                    hint={
+                      fromWorkspace?.currency_code ??
+                      t("transactions.add.chooseWorkspace")
+                    }
+                    leading={
+                      <TransactionWorkspaceAvatar
+                        countryCode={fromWorkspace?.country_code}
+                      />
+                    }
+                    onPress={() => setFromWorkspaceModalVisible(true)}
                   />
-                  <View
-                    style={[
-                      styles.card,
-                      (errors.fromWorkspace || errors.account) &&
-                        styles.cardError,
-                    ]}
-                  >
-                    <TransactionSelectRow
-                      context={t("transactions.add.from")}
-                      label={t("transactions.add.workspace")}
-                      value={fromWorkspace?.name}
-                      placeholder={t("transactions.add.sourceWorkspace")}
-                      hint={
-                        fromWorkspace?.currency_code ??
-                        t("transactions.add.chooseWorkspace")
-                      }
-                      leading={
-                        <TransactionWorkspaceAvatar
-                          countryCode={fromWorkspace?.country_code}
-                        />
-                      }
-                      onPress={() => setFromWorkspaceModalVisible(true)}
-                    />
-                    <View style={styles.divider} />
-                    <TransactionSelectRow
-                      context={t("transactions.add.from")}
-                      label={t("transactions.add.account")}
-                      value={selectedAccount?.name}
-                      placeholder={t("transactions.add.selectAccount")}
-                      hint={
-                        selectedAccount
-                          ? `${formatAccountType(selectedAccount.type, t)} · ${selectedAccount.currency}`
-                          : t("transactions.add.chooseSource")
-                      }
-                      leading={
-                        <AppIcon
-                          name={selectedAccount?.icon ?? "wallet"}
-                          color={selectedAccount?.color ?? colors.primary}
-                          size={40}
-                          iconSize={20}
-                        />
-                      }
-                      onPress={() => setAccountModalVisible(true)}
-                    />
-                  </View>
-                  <FieldError message={errors.fromWorkspace} />
-                  <FieldError message={errors.account} />
-                  {showNoSourceAccounts ? (
-                    <TransactionInlineNotice
-                      text={t("transactions.add.noSourceAccounts")}
-                    />
-                  ) : null}
-                </View>
-
-                <View style={styles.group} onLayout={trackAnchor("to")}>
-                  <TransactionSectionHeader
-                    title={t("transactions.add.to")}
-                    icon={<ArrowDownLeft size={14} color={colors.success} />}
-                    iconBackground={colors.successLight}
+                  <View style={styles.divider} />
+                  <TransactionSelectRow
+                    context={t("transactions.add.from")}
+                    label={t("transactions.add.account")}
+                    value={selectedAccount?.name}
+                    placeholder={t("transactions.add.selectAccount")}
+                    hint={
+                      selectedAccount
+                        ? `${formatAccountType(selectedAccount.type, t)} · ${selectedAccount.currency}`
+                        : t("transactions.add.chooseSource")
+                    }
+                    leading={
+                      <AppIcon
+                        name={selectedAccount?.icon ?? "wallet"}
+                        color={selectedAccount?.color ?? colors.primary}
+                        size={40}
+                        iconSize={20}
+                      />
+                    }
+                    onPress={() => setAccountModalVisible(true)}
                   />
-                  <View
-                    style={[
-                      styles.card,
-                      (errors.toWorkspace || errors.destinationAccount) &&
-                        styles.cardError,
-                    ]}
-                  >
-                    <TransactionSelectRow
-                      context={t("transactions.add.to")}
-                      label={t("transactions.add.workspace")}
-                      value={toWorkspace?.name}
-                      placeholder={t("transactions.add.destinationWorkspace")}
-                      hint={
-                        toWorkspace?.currency_code ??
-                        t("transactions.add.chooseWorkspace")
-                      }
-                      leading={
-                        <TransactionWorkspaceAvatar
-                          countryCode={toWorkspace?.country_code}
-                        />
-                      }
-                      onPress={() => setToWorkspaceModalVisible(true)}
-                    />
-                    <View style={styles.divider} />
-                    <TransactionSelectRow
-                      context={t("transactions.add.to")}
-                      label={t("transactions.add.account")}
-                      value={selectedDestinationAccount?.name}
-                      placeholder={t(
-                        "transactions.add.selectDestinationAccount",
-                      )}
-                      hint={
-                        selectedDestinationAccount
-                          ? `${formatAccountType(selectedDestinationAccount.type, t)} · ${selectedDestinationAccount.currency}`
-                          : t("transactions.add.chooseDestination")
-                      }
-                      leading={
-                        <AppIcon
-                          name={selectedDestinationAccount?.icon ?? "wallet"}
-                          color={
-                            selectedDestinationAccount?.color ?? colors.primary
-                          }
-                          size={40}
-                          iconSize={20}
-                        />
-                      }
-                      onPress={() => setDestinationModalVisible(true)}
-                    />
-                  </View>
-                  <FieldError message={errors.toWorkspace} />
-                  <FieldError message={errors.destinationAccount} />
-                  {showNoDestinationAccounts ? (
-                    <TransactionInlineNotice
-                      text={t("transactions.add.noDestinationAccounts")}
-                    />
-                  ) : null}
                 </View>
-
-                <View onLayout={trackAnchor("amountSent")}>
-                  <TransactionFormCard
-                    title={t("transactions.add.amountSent")}
-                    currency={fromCurrency}
-                  >
-                    <AmountInput
-                      value={amountSent}
-                      currency={fromCurrency}
-                      onChangeText={(value) => {
-                        setAmountSent(value);
-                        clearErrors("amountSent", "effectiveRate");
-                      }}
-                      placeholder="0"
-                      placeholderTextColor={colors.textSecondary}
-                      style={styles.amountInput}
-                    />
-                    <Text style={styles.helperText}>
-                      {parsedAmountSent !== null
-                        ? t("transactions.add.amountPreview", {
-                            amount: formatMoney(parsedAmountSent, fromCurrency),
-                          })
-                        : t("transactions.add.enterAmountToSend", {
-                            currency: fromCurrency,
-                          })}
-                    </Text>
-                    <FieldError message={errors.amountSent} />
-                  </TransactionFormCard>
-                </View>
-
-                <View onLayout={trackAnchor("exchangeRate")}>
-                  <TransactionFormCard
-                    title={t("transactions.add.exchangeRate")}
-                  >
-                    <TransactionSegmentedControl
-                      options={rateModeSegments}
-                      value={rateMode}
-                      onChange={handleRateModeChange}
-                    />
-                    {rateMode === "manual" ? (
-                      <>
-                        <Text style={styles.helperText}>
-                          {t("transactions.add.enterExchangeRate", {
-                            toCurrency,
-                            fromCurrency,
-                          })}
-                        </Text>
-                        <TextInput
-                          value={exchangeRate}
-                          onChangeText={(value) => {
-                            if (/^\d*\.?\d{0,10}$/.test(value)) {
-                              setExchangeRate(value);
-                              clearErrors("exchangeRate", "effectiveRate");
-                            }
-                          }}
-                          placeholder={t(
-                            "transactions.add.exchangeRatePlaceholder",
-                          )}
-                          placeholderTextColor={colors.textSecondary}
-                          style={[
-                            styles.input,
-                            styles.inputOnCard,
-                            errors.exchangeRate && styles.inputError,
-                          ]}
-                          keyboardType="decimal-pad"
-                        />
-                        <FieldError message={errors.exchangeRate} />
-                        {isValidExchangeRate ? (
-                          <Text style={styles.helperText}>
-                            {`1 ${fromCurrency} = ${parsedExchangeRate.toLocaleString(
-                              "en",
-                              { maximumFractionDigits: 10 },
-                            )} ${toCurrency}`}
-                          </Text>
-                        ) : null}
-                      </>
-                    ) : (
-                      <Text style={styles.helperText}>
-                        {t("transactions.add.actualReceivedDescription")}
-                      </Text>
-                    )}
-                  </TransactionFormCard>
-                </View>
-
-                <View onLayout={trackAnchor("amountReceived")}>
-                  <TransactionFormCard
-                    title={t("transactions.add.amountReceived")}
-                    currency={toCurrency}
-                  >
-                    {rateMode === "manual" ? (
-                      <>
-                        {calculatedReceivedMinor !== null ? (
-                          <Text style={styles.calculatedAmount}>
-                            {formatMoney(calculatedReceivedMinor, toCurrency)}
-                          </Text>
-                        ) : (
-                          <Text style={styles.calculatedPlaceholder}>
-                            {t("transactions.add.enterAmountAndRate")}
-                          </Text>
-                        )}
-                        <Text style={styles.helperText}>
-                          {t("transactions.add.calculatedFromRate")}
-                        </Text>
-                      </>
-                    ) : (
-                      <>
-                        <AmountInput
-                          value={amountReceived}
-                          currency={toCurrency}
-                          onChangeText={(value) => {
-                            setAmountReceived(value);
-                            clearErrors("amountReceived", "effectiveRate");
-                          }}
-                          placeholder="0"
-                          placeholderTextColor={colors.textSecondary}
-                          style={styles.amountInput}
-                        />
-                        <Text style={styles.helperText}>
-                          {parsedActualReceived !== null
-                            ? t("transactions.add.amountPreview", {
-                                amount: formatMoney(
-                                  parsedActualReceived,
-                                  toCurrency,
-                                ),
-                              })
-                            : t("transactions.add.enterReceivedAmount", {
-                                currency: toCurrency,
-                              })}
-                        </Text>
-                      </>
-                    )}
-                    <FieldError
-                      message={errors.amountReceived ?? errors.effectiveRate}
-                    />
-                  </TransactionFormCard>
-                </View>
-
-                {effectiveExchangeRate !== null ? (
-                  <View style={styles.rateBanner}>
-                    <Text style={styles.rateBannerTitle}>
-                      {t("transactions.add.effectiveRate")}
-                    </Text>
-                    <Text style={styles.rateBannerValue}>
-                      {`1 ${fromCurrency} = ${effectiveExchangeRate.toLocaleString(
-                        "en",
-                        { maximumFractionDigits: 10 },
-                      )} ${toCurrency}`}
-                    </Text>
-                    <Text style={styles.rateBannerHelper}>
-                      {t("transactions.add.effectiveRateDescription")}
-                    </Text>
-                  </View>
+                <FieldError message={errors.fromWorkspace} />
+                <FieldError message={errors.account} />
+                {showNoSourceAccounts ? (
+                  <TransactionInlineNotice
+                    text={t("transactions.add.noSourceAccounts")}
+                  />
                 ) : null}
-              </>
-            ) : (
-              <>
-                <View onLayout={trackAnchor("amount")}>
-                  <TransactionFormCard
-                    title={t("transactions.add.amount")}
-                    currency={currency}
-                  >
-                    <AmountInput
-                      value={amount}
-                      currency={currency}
-                      onChangeText={(value) => {
-                        setAmount(value);
-                        clearErrors("amount");
-                      }}
-                      placeholder="0"
-                      placeholderTextColor={colors.textSecondary}
-                      style={styles.amountInput}
-                    />
-                    <Text style={styles.helperText}>
-                      {parsedAmount !== null
-                        ? t("transactions.add.amountPreview", {
-                            amount: formatMoney(parsedAmount, currency),
-                          })
-                        : t("transactions.add.enterAmount", { currency })}
-                    </Text>
-                    <FieldError message={errors.amount} />
-                    <View style={styles.divider} />
-                    <View style={styles.noteRow}>
-                      <Info size={14} color={colors.textSecondary} />
-                      <Text style={styles.helperText}>
-                        {t("transactions.add.workspaceCurrencyNote")}
-                      </Text>
-                    </View>
-                  </TransactionFormCard>
-                </View>
+              </View>
 
-                <View style={styles.group} onLayout={trackAnchor("details")}>
-                  <TransactionSectionHeader
-                    title={t("transactions.add.details")}
+              <View style={styles.group} onLayout={trackAnchor("to")}>
+                <TransactionSectionHeader
+                  title={t("transactions.add.to")}
+                  icon={<ArrowDownLeft size={14} color={colors.success} />}
+                  iconBackground={colors.successLight}
+                />
+                <View
+                  style={[
+                    styles.card,
+                    (errors.toWorkspace || errors.destinationAccount) &&
+                      styles.cardError,
+                  ]}
+                >
+                  <TransactionSelectRow
+                    context={t("transactions.add.to")}
+                    label={t("transactions.add.workspace")}
+                    value={toWorkspace?.name}
+                    placeholder={t("transactions.add.destinationWorkspace")}
+                    hint={
+                      toWorkspace?.currency_code ??
+                      t("transactions.add.chooseWorkspace")
+                    }
+                    leading={
+                      <TransactionWorkspaceAvatar
+                        countryCode={toWorkspace?.country_code}
+                      />
+                    }
+                    onPress={() => setToWorkspaceModalVisible(true)}
                   />
-                  <View
-                    style={[
-                      styles.card,
-                      (errors.account || errors.category) && styles.cardError,
-                    ]}
-                  >
-                    <TransactionSelectRow
-                      label={t("transactions.add.account")}
-                      value={selectedAccount?.name}
-                      placeholder={t("transactions.add.selectAccount")}
-                      hint={
-                        selectedAccount
-                          ? `${formatAccountType(selectedAccount.type, t)} · ${selectedAccount.currency}`
-                          : t("transactions.add.chooseSource")
-                      }
-                      leading={
-                        <AppIcon
-                          name={selectedAccount?.icon ?? "wallet"}
-                          color={selectedAccount?.color ?? colors.primary}
-                          size={40}
-                          iconSize={20}
-                        />
-                      }
-                      onPress={() => setAccountModalVisible(true)}
-                    />
-                    <View style={styles.divider} />
-                    <TransactionSelectRow
-                      label={t("transactions.add.category")}
-                      value={selectedCategory?.name}
-                      placeholder={t("transactions.add.selectCategory")}
-                      hint={
-                        selectedCategory
-                          ? selectedCategory.isDefault
-                            ? t("transactions.add.defaultCategory")
-                            : t("transactions.add.customCategory")
-                          : t("transactions.add.chooseCategory", {
-                              type: t(
-                                `transactions.add.type.${type}`,
-                              ).toLowerCase(),
-                            })
-                      }
-                      leading={
-                        <AppIcon
-                          name={selectedCategory?.icon ?? "Tag"}
-                          size={40}
-                          iconSize={20}
-                          color={selectedCategory?.color ?? colors.primary}
-                          background
-                          backgroundColor={
-                            selectedCategory?.color
-                              ? `${selectedCategory?.color}20`
-                              : colors.primaryLight
-                          }
-                        />
-                      }
-                      onPress={() => setCategoryModalVisible(true)}
-                    />
-                  </View>
-                  <FieldError message={errors.account} />
-                  <FieldError message={errors.category} />
-                  {showNoSourceAccounts ? (
-                    <TransactionInlineNotice
-                      text={t("transactions.add.noSourceAccounts")}
-                    />
-                  ) : null}
-                  {showNoCategories ? (
-                    <TransactionInlineNotice
-                      text={t("transactions.add.noCategories")}
-                    />
-                  ) : null}
+                  <View style={styles.divider} />
+                  <TransactionSelectRow
+                    context={t("transactions.add.to")}
+                    label={t("transactions.add.account")}
+                    value={selectedDestinationAccount?.name}
+                    placeholder={t("transactions.add.selectDestinationAccount")}
+                    hint={
+                      selectedDestinationAccount
+                        ? `${formatAccountType(selectedDestinationAccount.type, t)} · ${selectedDestinationAccount.currency}`
+                        : t("transactions.add.chooseDestination")
+                    }
+                    leading={
+                      <AppIcon
+                        name={selectedDestinationAccount?.icon ?? "wallet"}
+                        color={
+                          selectedDestinationAccount?.color ?? colors.primary
+                        }
+                        size={40}
+                        iconSize={20}
+                      />
+                    }
+                    onPress={() => setDestinationModalVisible(true)}
+                  />
                 </View>
-              </>
-            )}
+                <FieldError message={errors.toWorkspace} />
+                <FieldError message={errors.destinationAccount} />
+                {showNoDestinationAccounts ? (
+                  <TransactionInlineNotice
+                    text={t("transactions.add.noDestinationAccounts")}
+                  />
+                ) : null}
+              </View>
 
-            <View style={styles.group} onLayout={trackAnchor("date")}>
-              <DatePickerField
-                label={t("transactions.add.date")}
-                value={date}
-                onChange={(value) => {
-                  setDate(value);
-                  clearErrors("date");
-                }}
-              />
-              <FieldError message={errors.date} />
-            </View>
+              <View onLayout={trackAnchor("amountSent")}>
+                <TransactionFormCard
+                  title={t("transactions.add.amountSent")}
+                  currency={fromCurrency}
+                >
+                  <AmountInput
+                    value={amountSent}
+                    currency={fromCurrency}
+                    onChangeText={(value) => {
+                      setAmountSent(value);
+                      clearErrors("amountSent", "effectiveRate");
+                    }}
+                    placeholder="0"
+                    placeholderTextColor={colors.textSecondary}
+                    style={styles.amountInput}
+                  />
+                  <Text style={styles.helperText}>
+                    {parsedAmountSent !== null
+                      ? t("transactions.add.amountPreview", {
+                          amount: formatMoney(parsedAmountSent, fromCurrency),
+                        })
+                      : t("transactions.add.enterAmountToSend", {
+                          currency: fromCurrency,
+                        })}
+                  </Text>
+                  <FieldError message={errors.amountSent} />
+                </TransactionFormCard>
+              </View>
 
-            <View style={styles.group}>
-              <TransactionSectionHeader
-                title={t("transactions.add.description")}
-              />
-              <TextInput
-                value={description}
-                onChangeText={setDescription}
-                placeholder={
-                  isTransfer
-                    ? t("transactions.add.descriptionTransferPlaceholder")
-                    : t("transactions.add.descriptionPlaceholder")
-                }
-                placeholderTextColor={colors.textSecondary}
-                style={[styles.input, styles.descriptionInput]}
-                maxLength={150}
-                multiline
-                textAlignVertical="top"
-              />
-              <Text style={styles.helperText}>
-                {t("transactions.add.descriptionHint")}
-              </Text>
-            </View>
-          </KeyboardAwareScrollView>
+              <View onLayout={trackAnchor("exchangeRate")}>
+                <TransactionFormCard title={t("transactions.add.exchangeRate")}>
+                  <TransactionSegmentedControl
+                    options={rateModeSegments}
+                    value={rateMode}
+                    onChange={handleRateModeChange}
+                  />
+                  {rateMode === "manual" ? (
+                    <>
+                      <Text style={styles.helperText}>
+                        {t("transactions.add.enterExchangeRate", {
+                          toCurrency,
+                          fromCurrency,
+                        })}
+                      </Text>
+                      <TextInput
+                        value={exchangeRate}
+                        onChangeText={(value) => {
+                          if (/^\d*\.?\d{0,10}$/.test(value)) {
+                            setExchangeRate(value);
+                            clearErrors("exchangeRate", "effectiveRate");
+                          }
+                        }}
+                        placeholder={t(
+                          "transactions.add.exchangeRatePlaceholder",
+                        )}
+                        placeholderTextColor={colors.textSecondary}
+                        style={[
+                          styles.input,
+                          styles.inputOnCard,
+                          errors.exchangeRate && styles.inputError,
+                        ]}
+                        keyboardType="decimal-pad"
+                      />
+                      <FieldError message={errors.exchangeRate} />
+                      {isValidExchangeRate ? (
+                        <Text style={styles.helperText}>
+                          {`1 ${fromCurrency} = ${parsedExchangeRate.toLocaleString(
+                            "en",
+                            { maximumFractionDigits: 10 },
+                          )} ${toCurrency}`}
+                        </Text>
+                      ) : null}
+                    </>
+                  ) : (
+                    <Text style={styles.helperText}>
+                      {t("transactions.add.actualReceivedDescription")}
+                    </Text>
+                  )}
+                </TransactionFormCard>
+              </View>
 
-          <View style={styles.footer}>
-            <Pressable
-              onPress={handleSave}
-              disabled={saveDisabled}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: saveDisabled, busy: saving }}
-              style={({ pressed }) => [
-                styles.saveButton,
-                {
-                  backgroundColor: pressed ? accent.accentDark : accent.accent,
-                },
-                saveDisabled && styles.disabledButton,
-              ]}
-            >
-              {saving ? (
-                <ActivityIndicator size="small" color={colors.textOnPrimary} />
-              ) : (
-                <Plus size={20} color={colors.textOnPrimary} />
-              )}
-              <Text style={styles.saveButtonText}>{saveLabel}</Text>
-            </Pressable>
+              <View onLayout={trackAnchor("amountReceived")}>
+                <TransactionFormCard
+                  title={t("transactions.add.amountReceived")}
+                  currency={toCurrency}
+                >
+                  {rateMode === "manual" ? (
+                    <>
+                      {calculatedReceivedMinor !== null ? (
+                        <Text style={styles.calculatedAmount}>
+                          {formatMoney(calculatedReceivedMinor, toCurrency)}
+                        </Text>
+                      ) : (
+                        <Text style={styles.calculatedPlaceholder}>
+                          {t("transactions.add.enterAmountAndRate")}
+                        </Text>
+                      )}
+                      <Text style={styles.helperText}>
+                        {t("transactions.add.calculatedFromRate")}
+                      </Text>
+                    </>
+                  ) : (
+                    <>
+                      <AmountInput
+                        value={amountReceived}
+                        currency={toCurrency}
+                        onChangeText={(value) => {
+                          setAmountReceived(value);
+                          clearErrors("amountReceived", "effectiveRate");
+                        }}
+                        placeholder="0"
+                        placeholderTextColor={colors.textSecondary}
+                        style={styles.amountInput}
+                      />
+                      <Text style={styles.helperText}>
+                        {parsedActualReceived !== null
+                          ? t("transactions.add.amountPreview", {
+                              amount: formatMoney(
+                                parsedActualReceived,
+                                toCurrency,
+                              ),
+                            })
+                          : t("transactions.add.enterReceivedAmount", {
+                              currency: toCurrency,
+                            })}
+                      </Text>
+                    </>
+                  )}
+                  <FieldError
+                    message={errors.amountReceived ?? errors.effectiveRate}
+                  />
+                </TransactionFormCard>
+              </View>
+
+              {effectiveExchangeRate !== null ? (
+                <View style={styles.rateBanner}>
+                  <Text style={styles.rateBannerTitle}>
+                    {t("transactions.add.effectiveRate")}
+                  </Text>
+                  <Text style={styles.rateBannerValue}>
+                    {`1 ${fromCurrency} = ${effectiveExchangeRate.toLocaleString(
+                      "en",
+                      { maximumFractionDigits: 10 },
+                    )} ${toCurrency}`}
+                  </Text>
+                  <Text style={styles.rateBannerHelper}>
+                    {t("transactions.add.effectiveRateDescription")}
+                  </Text>
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <View onLayout={trackAnchor("amount")}>
+                <TransactionFormCard
+                  title={t("transactions.add.amount")}
+                  currency={currency}
+                >
+                  <AmountInput
+                    value={amount}
+                    currency={currency}
+                    onChangeText={(value) => {
+                      setAmount(value);
+                      clearErrors("amount");
+                    }}
+                    placeholder="0"
+                    placeholderTextColor={colors.textSecondary}
+                    style={styles.amountInput}
+                  />
+                  <Text style={styles.helperText}>
+                    {parsedAmount !== null
+                      ? t("transactions.add.amountPreview", {
+                          amount: formatMoney(parsedAmount, currency),
+                        })
+                      : t("transactions.add.enterAmount", { currency })}
+                  </Text>
+                  <FieldError message={errors.amount} />
+                  <View style={styles.divider} />
+                  <View style={styles.noteRow}>
+                    <Info size={14} color={colors.textSecondary} />
+                    <Text style={styles.helperText}>
+                      {t("transactions.add.workspaceCurrencyNote")}
+                    </Text>
+                  </View>
+                </TransactionFormCard>
+              </View>
+
+              <View style={styles.group} onLayout={trackAnchor("details")}>
+                <TransactionSectionHeader
+                  title={t("transactions.add.details")}
+                />
+                <View
+                  style={[
+                    styles.card,
+                    (errors.account || errors.category) && styles.cardError,
+                  ]}
+                >
+                  <TransactionSelectRow
+                    label={t("transactions.add.account")}
+                    value={selectedAccount?.name}
+                    placeholder={t("transactions.add.selectAccount")}
+                    hint={
+                      selectedAccount
+                        ? `${formatAccountType(selectedAccount.type, t)} · ${selectedAccount.currency}`
+                        : t("transactions.add.chooseSource")
+                    }
+                    leading={
+                      <AppIcon
+                        name={selectedAccount?.icon ?? "wallet"}
+                        color={selectedAccount?.color ?? colors.primary}
+                        size={40}
+                        iconSize={20}
+                      />
+                    }
+                    onPress={() => setAccountModalVisible(true)}
+                  />
+                  <View style={styles.divider} />
+                  <TransactionSelectRow
+                    label={t("transactions.add.category")}
+                    value={selectedCategory?.name}
+                    placeholder={t("transactions.add.selectCategory")}
+                    hint={
+                      selectedCategory
+                        ? selectedCategory.isDefault
+                          ? t("transactions.add.defaultCategory")
+                          : t("transactions.add.customCategory")
+                        : t("transactions.add.chooseCategory", {
+                            type: t(
+                              `transactions.add.type.${type}`,
+                            ).toLowerCase(),
+                          })
+                    }
+                    leading={
+                      <AppIcon
+                        name={selectedCategory?.icon ?? "Tag"}
+                        size={40}
+                        iconSize={20}
+                        color={selectedCategory?.color ?? colors.primary}
+                        background
+                        backgroundColor={
+                          selectedCategory?.color
+                            ? `${selectedCategory?.color}20`
+                            : colors.primaryLight
+                        }
+                      />
+                    }
+                    onPress={() => setCategoryModalVisible(true)}
+                  />
+                </View>
+                <FieldError message={errors.account} />
+                <FieldError message={errors.category} />
+                {showNoSourceAccounts ? (
+                  <TransactionInlineNotice
+                    text={t("transactions.add.noSourceAccounts")}
+                  />
+                ) : null}
+                {showNoCategories ? (
+                  <TransactionInlineNotice
+                    text={t("transactions.add.noCategories")}
+                  />
+                ) : null}
+              </View>
+            </>
+          )}
+
+          <View style={styles.group} onLayout={trackAnchor("date")}>
+            <DatePickerField
+              label={t("transactions.add.date")}
+              value={date}
+              onChange={(value) => {
+                setDate(value);
+                clearErrors("date");
+              }}
+            />
+            <FieldError message={errors.date} />
           </View>
-        </View>
 
-        <TransactionOptionSheet
-          visible={fromWorkspaceModalVisible}
-          onClose={() => setFromWorkspaceModalVisible(false)}
-          title={t("transactions.add.sheets.fromWorkspaceTitle")}
-          subtitle={t("transactions.add.sheets.fromWorkspaceSubtitle")}
-          options={workspaceOptions}
-          selectedId={fromWorkspaceId}
-          emptyText={t("transactions.add.noWorkspaces")}
-          onSelect={(id) => {
-            setFromWorkspaceId(id);
-            setAccountId("");
-            clearErrors("fromWorkspace", "account");
-            setFromWorkspaceModalVisible(false);
-          }}
-        />
-        <TransactionOptionSheet
-          visible={accountModalVisible}
-          onClose={() => setAccountModalVisible(false)}
-          title={
-            isTransfer
-              ? t("transactions.add.sheets.fromAccountTitle")
-              : t("transactions.add.sheets.selectAccountTitle")
-          }
-          subtitle={t("transactions.add.sheets.accountSubtitle")}
-          options={accountOptions}
-          selectedId={accountId}
-          emptyText={
-            accountsLoading
-              ? t("transactions.add.loadingAccounts")
-              : t("transactions.add.noAccounts")
-          }
-          onSelect={(id) => {
-            setAccountId(id);
-            clearErrors("account", "destinationAccount");
-            setAccountModalVisible(false);
-          }}
-        />
-        <TransactionOptionSheet
-          visible={toWorkspaceModalVisible}
-          onClose={() => setToWorkspaceModalVisible(false)}
-          title={t("transactions.add.sheets.toWorkspaceTitle")}
-          subtitle={t("transactions.add.sheets.toWorkspaceSubtitle")}
-          options={workspaceOptions}
-          selectedId={toWorkspaceId}
-          emptyText={t("transactions.add.noWorkspaces")}
-          onSelect={(id) => {
-            setToWorkspaceId(id);
-            setDestinationAccountId("");
-            clearErrors("toWorkspace", "destinationAccount");
-            setToWorkspaceModalVisible(false);
-          }}
-        />
-        <TransactionOptionSheet
-          visible={destinationModalVisible}
-          onClose={() => setDestinationModalVisible(false)}
-          title={t("transactions.add.sheets.toAccountTitle")}
-          subtitle={t("transactions.add.sheets.destinationAccountSubtitle")}
-          options={destinationOptions}
-          selectedId={destinationAccountId}
-          emptyText={
-            accountsLoading
-              ? t("transactions.add.loadingAccounts")
-              : t("transactions.add.noDestinationAccounts")
-          }
-          onSelect={(id) => {
-            setDestinationAccountId(id);
-            clearErrors("destinationAccount");
-            setDestinationModalVisible(false);
-          }}
-        />
-        <TransactionOptionSheet
-          visible={categoryModalVisible}
-          onClose={() => setCategoryModalVisible(false)}
-          title={t("transactions.add.sheets.categoryTitle")}
-          subtitle={t("transactions.add.sheets.categorySubtitle")}
-          options={categoryOptions}
-          selectedId={categoryId}
-          emptyText={t("transactions.add.noCategories")}
-          onSelect={(id) => {
-            setCategoryId(id);
-            clearErrors("category");
-            setCategoryModalVisible(false);
-          }}
-        />
-      </WorkspaceGate>
+          <View style={styles.group}>
+            <TransactionSectionHeader
+              title={t("transactions.add.description")}
+            />
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder={
+                isTransfer
+                  ? t("transactions.add.descriptionTransferPlaceholder")
+                  : t("transactions.add.descriptionPlaceholder")
+              }
+              placeholderTextColor={colors.textSecondary}
+              style={[styles.input, styles.descriptionInput]}
+              maxLength={150}
+              multiline
+              textAlignVertical="top"
+            />
+            <Text style={styles.helperText}>
+              {t("transactions.add.descriptionHint")}
+            </Text>
+          </View>
+        </KeyboardAwareScrollView>
+
+        <View style={styles.footer}>
+          <Pressable
+            onPress={handleSave}
+            disabled={saveDisabled}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: saveDisabled, busy: saving }}
+            style={({ pressed }) => [
+              styles.saveButton,
+              {
+                backgroundColor: pressed ? accent.accentDark : accent.accent,
+              },
+              saveDisabled && styles.disabledButton,
+            ]}
+          >
+            {saving ? (
+              <ActivityIndicator size="small" color={colors.textOnPrimary} />
+            ) : (
+              <Plus size={20} color={colors.textOnPrimary} />
+            )}
+            <Text style={styles.saveButtonText}>{saveLabel}</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <TransactionOptionSheet
+        visible={fromWorkspaceModalVisible}
+        onClose={() => setFromWorkspaceModalVisible(false)}
+        title={t("transactions.add.sheets.fromWorkspaceTitle")}
+        subtitle={t("transactions.add.sheets.fromWorkspaceSubtitle")}
+        options={workspaceOptions}
+        selectedId={fromWorkspaceId}
+        emptyText={t("transactions.add.noWorkspaces")}
+        onSelect={(id) => {
+          setFromWorkspaceId(id);
+          setAccountId("");
+          clearErrors("fromWorkspace", "account");
+          setFromWorkspaceModalVisible(false);
+        }}
+      />
+      <TransactionOptionSheet
+        visible={accountModalVisible}
+        onClose={() => setAccountModalVisible(false)}
+        title={
+          isTransfer
+            ? t("transactions.add.sheets.fromAccountTitle")
+            : t("transactions.add.sheets.selectAccountTitle")
+        }
+        subtitle={t("transactions.add.sheets.accountSubtitle")}
+        options={accountOptions}
+        selectedId={accountId}
+        emptyText={
+          accountsLoading
+            ? t("transactions.add.loadingAccounts")
+            : t("transactions.add.noAccounts")
+        }
+        onSelect={(id) => {
+          setAccountId(id);
+          clearErrors("account", "destinationAccount");
+          setAccountModalVisible(false);
+        }}
+      />
+      <TransactionOptionSheet
+        visible={toWorkspaceModalVisible}
+        onClose={() => setToWorkspaceModalVisible(false)}
+        title={t("transactions.add.sheets.toWorkspaceTitle")}
+        subtitle={t("transactions.add.sheets.toWorkspaceSubtitle")}
+        options={workspaceOptions}
+        selectedId={toWorkspaceId}
+        emptyText={t("transactions.add.noWorkspaces")}
+        onSelect={(id) => {
+          setToWorkspaceId(id);
+          setDestinationAccountId("");
+          clearErrors("toWorkspace", "destinationAccount");
+          setToWorkspaceModalVisible(false);
+        }}
+      />
+      <TransactionOptionSheet
+        visible={destinationModalVisible}
+        onClose={() => setDestinationModalVisible(false)}
+        title={t("transactions.add.sheets.toAccountTitle")}
+        subtitle={t("transactions.add.sheets.destinationAccountSubtitle")}
+        options={destinationOptions}
+        selectedId={destinationAccountId}
+        emptyText={
+          accountsLoading
+            ? t("transactions.add.loadingAccounts")
+            : t("transactions.add.noDestinationAccounts")
+        }
+        onSelect={(id) => {
+          setDestinationAccountId(id);
+          clearErrors("destinationAccount");
+          setDestinationModalVisible(false);
+        }}
+      />
+      <TransactionOptionSheet
+        visible={categoryModalVisible}
+        onClose={() => setCategoryModalVisible(false)}
+        title={t("transactions.add.sheets.categoryTitle")}
+        subtitle={t("transactions.add.sheets.categorySubtitle")}
+        options={categoryOptions}
+        selectedId={categoryId}
+        emptyText={t("transactions.add.noCategories")}
+        onSelect={(id) => {
+          setCategoryId(id);
+          clearErrors("category");
+          setCategoryModalVisible(false);
+        }}
+      />
     </SafeScreen>
   );
 }

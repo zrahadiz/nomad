@@ -21,6 +21,7 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { CategorySelectionModal } from "@/components/budgets/category-selection-modal";
+import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { AmountInput } from "@/components/forms/amount-input";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -38,15 +39,15 @@ import {
 } from "@/lib/finance/currency";
 import { isValidCurrencyAmountInput } from "@/lib/finance/currency-input";
 import { formatMonthLabel, getCurrentMonth } from "@/lib/helper/date";
+import { feedback } from "@/lib/helper/feedback";
 
 import { useBudgetStore } from "@/stores/use-budget-store";
 import { useCategoryStore } from "@/stores/use-category-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
 
-import { WorkspaceGate } from "@/components/feedback/workspace-gate";
+import type { monthlyBudget } from "@/types/budget";
 import type { financialCategory } from "@/types/finances";
 
-import { feedback } from "@/lib/helper/feedback";
 type FormErrors = {
   amount?: string;
   month?: string;
@@ -60,6 +61,14 @@ type categoryBudgetDraft = {
 };
 
 export default function CreateBudgetScreen() {
+  return (
+    <WorkspaceGate>
+      <CreateBudgetContent />
+    </WorkspaceGate>
+  );
+}
+
+function CreateBudgetContent() {
   const router = useRouter();
   const { t, i18n } = useTranslation();
 
@@ -75,15 +84,14 @@ export default function CreateBudgetScreen() {
   const [saving, setSaving] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 
-  // Inline validation: one message per field, shown under that field.
   const [errors, setErrors] = useState<FormErrors>({});
   const [categoryErrors, setCategoryErrors] = useState<Record<string, string>>(
     {},
   );
+
   const scrollRef = useRef<ComponentRef<typeof KeyboardAwareScrollView>>(null);
   const fieldY = useRef<Partial<Record<FieldAnchor, number>>>({});
 
-  // Brand: accent of the active workspace.
   const accent = useWorkspaceAccent();
 
   const clearError = (key: keyof FormErrors) => {
@@ -132,6 +140,10 @@ export default function CreateBudgetScreen() {
   const createBudgetCategory = useBudgetStore(
     (state) => state.createBudgetCategory,
   );
+  const deleteBudgetCategory = useBudgetStore(
+    (state) => state.deleteBudgetCategory,
+  );
+  const deleteBudget = useBudgetStore((state) => state.deleteBudget);
 
   const categories = useCategoryStore((state) => state.categories);
   const categoriesLoading = useCategoryStore(
@@ -171,10 +183,6 @@ export default function CreateBudgetScreen() {
   const categoryTotalMinor = categoryAmounts.reduce<number>(
     (total, amount) => total + (amount ?? 0),
     0,
-  );
-
-  const hasInvalidCategoryAmount = categoryAmounts.some(
-    (amount) => amount === null,
   );
 
   const exceedsOverallLimit =
@@ -234,7 +242,6 @@ export default function CreateBudgetScreen() {
     expenseCategories.find((category) => category.id === categoryId);
 
   const handleSave = async () => {
-    // Not something the user can fix in the form, so this stays a dialog.
     if (!activeWorkspaceId) {
       feedback.alert(
         t("budget.create.alerts.noWorkspaceTitle"),
@@ -274,7 +281,6 @@ export default function CreateBudgetScreen() {
     const hasCategoryErrors = Object.keys(nextCategoryErrors).length > 0;
 
     if (Object.keys(nextErrors).length > 0 || hasCategoryErrors) {
-      // The category list is collapsed by default: open it so the errors are visible.
       if (hasCategoryErrors) setCategoriesOpen(true);
 
       scrollToAnchor(
@@ -287,51 +293,105 @@ export default function CreateBudgetScreen() {
       return;
     }
 
-    // Already validated above; this check only narrows the types.
     if (!normalizedMonth || overallAmountMinor === null) return;
 
     const categoryInputs = categoryDrafts.map((item) => {
       const amountLimit = parseAmountToMinor(item.amount, currencyCode);
 
-      if (amountLimit === null) {
+      if (amountLimit === null || amountLimit <= 0) {
         throw new Error(t("budget.create.alerts.invalidCategoryMessage"));
       }
 
-      return { categoryId: item.categoryId, amountLimit };
+      return {
+        categoryId: item.categoryId,
+        amountLimit,
+      };
     });
 
     setSaving(true);
 
+    let createdBudget: monthlyBudget | null = null;
+    const createdCategoryBudgetIds: string[] = [];
+
     try {
-      await createBudget({
-        workspaceId: activeWorkspaceId,
-        budgetMonth: normalizedMonth,
-        amountLimit: overallAmountMinor,
-      });
+      // Create the overall budget without refreshing the overview.
+      createdBudget = await createBudget(
+        {
+          workspaceId: activeWorkspaceId,
+          budgetMonth: normalizedMonth,
+          amountLimit: overallAmountMinor,
+        },
+        false,
+      );
 
-      await fetchBudgetOverview(activeWorkspaceId, normalizedMonth);
-
-      const createdBudget = useBudgetStore.getState().overview?.budget;
-
-      if (!createdBudget) {
-        throw new Error(t("budget.create.alerts.createdButNotLoaded"));
-      }
-
+      // Create category allocations without intermediate refreshes.
       for (const item of categoryInputs) {
-        await createBudgetCategory({
-          budgetId: createdBudget.id,
-          categoryId: item.categoryId,
-          amountLimit: item.amountLimit,
-        });
+        const createdCategory = await createBudgetCategory(
+          {
+            budgetId: createdBudget.id,
+            categoryId: item.categoryId,
+            amountLimit: item.amountLimit,
+          },
+          false,
+        );
+
+        createdCategoryBudgetIds.push(createdCategory.id);
       }
 
-      await fetchBudgetOverview(activeWorkspaceId, normalizedMonth);
+      // Refresh the completed budget once.
+      await fetchBudgetOverview(activeWorkspaceId, normalizedMonth, true);
+
       router.back();
     } catch (error) {
-      const message =
+      const originalMessage =
         error instanceof Error
           ? error.message
           : t("budget.create.alerts.genericError");
+
+      const rollbackErrors: string[] = [];
+
+      // Remove successfully created category allocations in reverse order.
+      for (const categoryBudgetId of [...createdCategoryBudgetIds].reverse()) {
+        try {
+          await deleteBudgetCategory(categoryBudgetId, false);
+        } catch (rollbackError) {
+          rollbackErrors.push(
+            rollbackError instanceof Error
+              ? rollbackError.message
+              : "Failed to remove a category allocation.",
+          );
+        }
+      }
+
+      // Remove the overall budget after attempting to remove its allocations.
+      if (createdBudget) {
+        try {
+          await deleteBudget(createdBudget.id, false);
+        } catch (rollbackError) {
+          rollbackErrors.push(
+            rollbackError instanceof Error
+              ? rollbackError.message
+              : "Failed to remove the newly created budget.",
+          );
+        }
+
+        // Refresh once after the rollback attempt so the UI reflects
+        // the database state, even if part of the rollback failed.
+        try {
+          await fetchBudgetOverview(activeWorkspaceId, normalizedMonth, true);
+        } catch (refreshError) {
+          rollbackErrors.push(
+            refreshError instanceof Error
+              ? refreshError.message
+              : "Failed to refresh the budget overview.",
+          );
+        }
+      }
+
+      const message =
+        rollbackErrors.length > 0
+          ? `${originalMessage}\n\n${t("budget.create.alerts.genericError")}\n${rollbackErrors.join("\n")}`
+          : originalMessage;
 
       feedback.alert(
         t("budget.create.alerts.createFailedTitle"),
@@ -359,378 +419,362 @@ export default function CreateBudgetScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <WorkspaceGate>
-        <View style={styles.screen}>
-          <KeyboardAwareScrollView
-            ref={scrollRef}
-            style={styles.flex}
-            contentContainerStyle={styles.content}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
+      <View style={styles.screen}>
+        <KeyboardAwareScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.workspaceRow}>
+            <View
+              style={[styles.workspaceDot, { backgroundColor: accent.accent }]}
+            />
+            <Text style={styles.workspaceName} numberOfLines={1}>
+              {activeWorkspace?.name ?? t("budget.create.noWorkspace")}
+            </Text>
+            <Text style={styles.workspaceSeparator}>·</Text>
+            <Text
+              style={[styles.workspaceCurrency, { color: accent.accentDark }]}
+            >
+              {currencyCode}
+            </Text>
+          </View>
+
+          <View
+            style={[styles.amountCard, errors.amount && styles.cardError]}
+            onLayout={trackAnchor("amount")}
           >
-            <View style={styles.workspaceRow}>
-              <View
-                style={[
-                  styles.workspaceDot,
-                  { backgroundColor: accent.accent },
-                ]}
+            <Text style={styles.amountLabel}>
+              {t("budget.create.overallTitle")}
+            </Text>
+
+            <View style={styles.amountInputContainer}>
+              <Text style={styles.currencyPrefix}>{currencyCode}</Text>
+              <AmountInput
+                value={overallAmount}
+                onChangeText={handleOverallAmountChange}
+                currency={currencyCode}
+                placeholder={amountPlaceholder}
+                placeholderTextColor={colors.textSecondary}
+                style={styles.amountInput}
               />
-              <Text style={styles.workspaceName} numberOfLines={1}>
-                {activeWorkspace?.name ?? t("budget.create.noWorkspace")}
-              </Text>
-              <Text style={styles.workspaceSeparator}>·</Text>
-              <Text
-                style={[styles.workspaceCurrency, { color: accent.accentDark }]}
-              >
-                {currencyCode}
-              </Text>
             </View>
 
-            {/* 1. The one thing most people need: the overall limit */}
-            <View
-              style={[styles.amountCard, errors.amount && styles.cardError]}
-              onLayout={trackAnchor("amount")}
-            >
-              <Text style={styles.amountLabel}>
-                {t("budget.create.overallTitle")}
-              </Text>
+            <Text style={styles.hint}>
+              {t("budget.create.overallHint", {
+                defaultValue:
+                  "Covers all your expenses, with or without a category limit.",
+              })}
+            </Text>
+            <FieldError message={errors.amount} />
+          </View>
 
-              <View style={styles.amountInputContainer}>
-                <Text style={styles.currencyPrefix}>{currencyCode}</Text>
-                <AmountInput
-                  value={overallAmount}
-                  onChangeText={handleOverallAmountChange}
-                  currency={currencyCode}
-                  placeholder={amountPlaceholder}
-                  placeholderTextColor={colors.textSecondary}
-                  style={styles.amountInput}
-                />
-              </View>
+          <View style={styles.monthFieldGroup} onLayout={trackAnchor("month")}>
+            <Text style={styles.monthFieldLabel}>
+              {t("budget.create.budgetMonth")}
+            </Text>
 
-              <Text style={styles.hint}>
-                {t("budget.create.overallHint", {
-                  defaultValue:
-                    "Covers all your expenses, with or without a category limit.",
-                })}
-              </Text>
-              <FieldError message={errors.amount} />
-            </View>
-
-            {/* 2. Month */}
-            <View
-              style={styles.monthFieldGroup}
-              onLayout={trackAnchor("month")}
-            >
-              <Text style={styles.monthFieldLabel}>
-                {t("budget.create.budgetMonth")}
-              </Text>
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.monthField,
-                  pressed && styles.monthFieldPressed,
-                  errors.month && styles.cardError,
-                ]}
-                onPress={() => setMonthPickerVisible(true)}
-                accessibilityRole="button"
-                accessibilityLabel={t("budget.create.budgetMonth")}
-              >
-                <View style={styles.monthFieldContent}>
-                  <CalendarDays size={20} color={accent.accent} />
-
-                  <Text style={styles.monthFieldValue}>
-                    {formatMonthLabel(budgetMonth, locale)}
-                  </Text>
-                </View>
-
-                <ChevronDown size={20} color={colors.textSecondary} />
-              </Pressable>
-              <FieldError message={errors.month} />
-            </View>
-
-            {/* 3. Optional category limits: collapsed until needed */}
-            <View style={styles.group} onLayout={trackAnchor("categories")}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.collapseHeader,
-                  pressed && styles.collapseHeaderPressed,
-                ]}
-                onPress={() => setCategoriesOpen((open) => !open)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: categoriesOpen }}
-              >
-                <View style={styles.collapseTitleRow}>
-                  <Text style={styles.sectionTitle} numberOfLines={1}>
-                    {t("budget.create.categoryTitle")}
-                  </Text>
-                  <Text style={styles.optionalText}>
-                    {t("budget.create.optional", { defaultValue: "Optional" })}
-                  </Text>
-                </View>
-
-                {categoryDrafts.length > 0 && (
-                  <View
-                    style={[
-                      styles.countBadge,
-                      { backgroundColor: accent.accentLight },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.countBadgeText,
-                        { color: accent.accentDark },
-                      ]}
-                    >
-                      {categoryDrafts.length}
-                    </Text>
-                  </View>
-                )}
-
-                <ChevronDown
-                  size={20}
-                  color={colors.textSecondary}
-                  style={categoriesOpen ? styles.chevronOpen : undefined}
-                />
-              </Pressable>
-
-              {categoriesOpen && (
-                <View style={styles.collapseBody}>
-                  <Text style={styles.hint}>
-                    {t("budget.create.categoryHint", {
-                      defaultValue:
-                        "Category limits are part of your overall budget, not extra.",
-                    })}
-                  </Text>
-
-                  {categoriesLoading ? (
-                    <View style={styles.loadingContainer}>
-                      <ActivityIndicator color={accent.accent} />
-                      <Text style={styles.loadingText}>
-                        {t("budget.create.loadingCategories")}
-                      </Text>
-                    </View>
-                  ) : categoriesError ? (
-                    <View style={styles.messageCard}>
-                      <Text style={styles.errorText}>{categoriesError}</Text>
-                      <Pressable
-                        onPress={() => void fetchCategories()}
-                        accessibilityRole="button"
-                      >
-                        <Text
-                          style={[styles.retryText, { color: accent.accent }]}
-                        >
-                          {t("budget.create.tryAgain")}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    categoryDrafts.length > 0 && (
-                      <View style={styles.categoryList}>
-                        {categoryDrafts.map((item) => {
-                          const category = getCategory(item.categoryId);
-                          return (
-                            <View
-                              key={item.categoryId}
-                              style={[
-                                styles.categoryCard,
-                                categoryErrors[item.categoryId] &&
-                                  styles.cardError,
-                              ]}
-                            >
-                              <View style={styles.categoryHeader}>
-                                <View style={styles.categoryInfo}>
-                                  <AppIcon
-                                    name={category?.icon ?? "Tag"}
-                                    size={36}
-                                    iconSize={18}
-                                    color={category?.color ?? colors.primary}
-                                    background
-                                    backgroundColor={
-                                      category?.color
-                                        ? `${category.color}20`
-                                        : colors.primaryLight
-                                    }
-                                  />
-                                  <Text
-                                    style={styles.categoryName}
-                                    numberOfLines={1}
-                                  >
-                                    {category?.name ??
-                                      t("budget.create.unknownCategory")}
-                                  </Text>
-                                </View>
-                                <Pressable
-                                  onPress={() =>
-                                    handleRemoveCategory(item.categoryId)
-                                  }
-                                  hitSlop={8}
-                                  style={styles.removeButton}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={t(
-                                    "budget.create.removeCategory",
-                                  )}
-                                >
-                                  <Trash2 size={17} color={colors.danger} />
-                                </Pressable>
-                              </View>
-                              <View style={styles.categoryAmountContainer}>
-                                <Text style={styles.categoryCurrency}>
-                                  {currencyCode}
-                                </Text>
-                                <AmountInput
-                                  value={item.amount}
-                                  onChangeText={(value) =>
-                                    handleCategoryAmountChange(
-                                      item.categoryId,
-                                      value,
-                                    )
-                                  }
-                                  currency={currencyCode}
-                                  placeholder={amountPlaceholder}
-                                  placeholderTextColor={colors.textSecondary}
-                                  style={styles.categoryAmountInput}
-                                />
-                              </View>
-                              <FieldError
-                                message={categoryErrors[item.categoryId]}
-                              />
-                            </View>
-                          );
-                        })}
-                      </View>
-                    )
-                  )}
-
-                  {/* The add row doubles as the empty state */}
-                  {showAddRow && (
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.addRow,
-                        {
-                          borderColor: accent.accent,
-                          backgroundColor: accent.accentLight,
-                        },
-                        pressed && styles.addRowPressed,
-                      ]}
-                      onPress={() => setCategoryModalVisible(true)}
-                      accessibilityRole="button"
-                    >
-                      <Plus size={18} color={accent.accentDark} />
-                      <Text
-                        style={[
-                          styles.addRowText,
-                          { color: accent.accentDark },
-                        ]}
-                      >
-                        {t("budget.create.addCategoryTitle")}
-                      </Text>
-                    </Pressable>
-                  )}
-
-                  {!categoriesLoading &&
-                    !categoriesError &&
-                    categoryDrafts.length === 0 &&
-                    availableCategories.length === 0 && (
-                      <View style={styles.emptyCategories}>
-                        <Text style={styles.emptyTitle}>
-                          {t("budget.create.noCategoryLimits")}
-                        </Text>
-                      </View>
-                    )}
-
-                  {/* Allocation: one slim line, only once there is something to show */}
-                  {overallAmountMinor !== null && categoryDrafts.length > 0 && (
-                    <View style={styles.allocation}>
-                      <View style={styles.allocationRow}>
-                        <Text style={styles.allocationLabel}>
-                          {t("budget.create.categoryLimits")}
-                        </Text>
-                        <Text style={styles.allocationValue}>
-                          {currencyCode}{" "}
-                          {formatMinorToInput(categoryTotalMinor, currencyCode)}
-                          {" / "}
-                          {formatMinorToInput(overallAmountMinor, currencyCode)}
-                        </Text>
-                      </View>
-
-                      <View style={styles.allocationTrack}>
-                        <View
-                          style={[
-                            styles.allocationFill,
-                            {
-                              width: `${allocationRatio * 100}%`,
-                              backgroundColor: exceedsOverallLimit
-                                ? colors.warning
-                                : accent.accent,
-                            },
-                          ]}
-                        />
-                      </View>
-                    </View>
-                  )}
-                </View>
-              )}
-
-              {/* Shown even when collapsed, since it affects saving */}
-              {exceedsOverallLimit && (
-                <View style={styles.warningCard}>
-                  <Text style={styles.warningTitle}>
-                    {t("budget.create.warningTitle")}
-                  </Text>
-                  <Text style={styles.warningDescription}>
-                    {t("budget.create.warningDescription")}
-                  </Text>
-                </View>
-              )}
-            </View>
-          </KeyboardAwareScrollView>
-
-          <View style={styles.footer}>
             <Pressable
               style={({ pressed }) => [
-                styles.saveButton,
-                {
-                  backgroundColor: pressed ? accent.accentDark : accent.accent,
-                },
-                saveDisabled && styles.disabledButton,
+                styles.monthField,
+                pressed && styles.monthFieldPressed,
+                errors.month && styles.cardError,
               ]}
-              onPress={handleSave}
-              disabled={saveDisabled}
+              onPress={() => setMonthPickerVisible(true)}
               accessibilityRole="button"
-              accessibilityState={{ disabled: saveDisabled, busy: saving }}
+              accessibilityLabel={t("budget.create.budgetMonth")}
             >
-              {saving ? (
-                <>
-                  <ActivityIndicator
-                    size="small"
-                    color={colors.textOnPrimary}
-                  />
-                  <Text style={styles.saveButtonText}>
-                    {t("budget.create.creating")}
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Check size={19} color={colors.textOnPrimary} />
-                  <Text style={styles.saveButtonText}>
-                    {t("budget.create.create")}
-                  </Text>
-                </>
-              )}
-            </Pressable>
-          </View>
-        </View>
+              <View style={styles.monthFieldContent}>
+                <CalendarDays size={20} color={accent.accent} />
 
-        <CategorySelectionModal
-          visible={categoryModalVisible}
-          onClose={() => setCategoryModalVisible(false)}
-          onSelect={handleAddCategory}
-          categories={availableCategories}
-          title={t("budget.create.addCategoryTitle")}
-          subtitle={t("budget.create.addCategorySubtitle")}
-          emptyMessage={t("budget.create.allCategoriesAdded")}
-        />
-      </WorkspaceGate>
+                <Text style={styles.monthFieldValue}>
+                  {formatMonthLabel(budgetMonth, locale)}
+                </Text>
+              </View>
+
+              <ChevronDown size={20} color={colors.textSecondary} />
+            </Pressable>
+            <FieldError message={errors.month} />
+          </View>
+
+          <View style={styles.group} onLayout={trackAnchor("categories")}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.collapseHeader,
+                pressed && styles.collapseHeaderPressed,
+              ]}
+              onPress={() => setCategoriesOpen((open) => !open)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: categoriesOpen }}
+            >
+              <View style={styles.collapseTitleRow}>
+                <Text style={styles.sectionTitle} numberOfLines={1}>
+                  {t("budget.create.categoryTitle")}
+                </Text>
+                <Text style={styles.optionalText}>
+                  {t("budget.create.optional", { defaultValue: "Optional" })}
+                </Text>
+              </View>
+
+              {categoryDrafts.length > 0 && (
+                <View
+                  style={[
+                    styles.countBadge,
+                    { backgroundColor: accent.accentLight },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.countBadgeText,
+                      { color: accent.accentDark },
+                    ]}
+                  >
+                    {categoryDrafts.length}
+                  </Text>
+                </View>
+              )}
+
+              <ChevronDown
+                size={20}
+                color={colors.textSecondary}
+                style={categoriesOpen ? styles.chevronOpen : undefined}
+              />
+            </Pressable>
+
+            {categoriesOpen && (
+              <View style={styles.collapseBody}>
+                <Text style={styles.hint}>
+                  {t("budget.create.categoryHint", {
+                    defaultValue:
+                      "Category limits are part of your overall budget, not extra.",
+                  })}
+                </Text>
+
+                {categoriesLoading ? (
+                  <View style={styles.loadingContainer}>
+                    <ActivityIndicator color={accent.accent} />
+                    <Text style={styles.loadingText}>
+                      {t("budget.create.loadingCategories")}
+                    </Text>
+                  </View>
+                ) : categoriesError ? (
+                  <View style={styles.messageCard}>
+                    <Text style={styles.errorText}>{categoriesError}</Text>
+                    <Pressable
+                      onPress={() => void fetchCategories()}
+                      accessibilityRole="button"
+                    >
+                      <Text
+                        style={[styles.retryText, { color: accent.accent }]}
+                      >
+                        {t("budget.create.tryAgain")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  categoryDrafts.length > 0 && (
+                    <View style={styles.categoryList}>
+                      {categoryDrafts.map((item) => {
+                        const category = getCategory(item.categoryId);
+
+                        return (
+                          <View
+                            key={item.categoryId}
+                            style={[
+                              styles.categoryCard,
+                              categoryErrors[item.categoryId] &&
+                                styles.cardError,
+                            ]}
+                          >
+                            <View style={styles.categoryHeader}>
+                              <View style={styles.categoryInfo}>
+                                <AppIcon
+                                  name={category?.icon ?? "Tag"}
+                                  size={36}
+                                  iconSize={18}
+                                  color={category?.color ?? colors.primary}
+                                  background
+                                  backgroundColor={
+                                    category?.color
+                                      ? `${category.color}20`
+                                      : colors.primaryLight
+                                  }
+                                />
+                                <Text
+                                  style={styles.categoryName}
+                                  numberOfLines={1}
+                                >
+                                  {category?.name ??
+                                    t("budget.create.unknownCategory")}
+                                </Text>
+                              </View>
+
+                              <Pressable
+                                onPress={() =>
+                                  handleRemoveCategory(item.categoryId)
+                                }
+                                hitSlop={8}
+                                style={styles.removeButton}
+                                accessibilityRole="button"
+                                accessibilityLabel={t(
+                                  "budget.create.removeCategory",
+                                )}
+                              >
+                                <Trash2 size={17} color={colors.danger} />
+                              </Pressable>
+                            </View>
+
+                            <View style={styles.categoryAmountContainer}>
+                              <Text style={styles.categoryCurrency}>
+                                {currencyCode}
+                              </Text>
+                              <AmountInput
+                                value={item.amount}
+                                onChangeText={(value) =>
+                                  handleCategoryAmountChange(
+                                    item.categoryId,
+                                    value,
+                                  )
+                                }
+                                currency={currencyCode}
+                                placeholder={amountPlaceholder}
+                                placeholderTextColor={colors.textSecondary}
+                                style={styles.categoryAmountInput}
+                              />
+                            </View>
+
+                            <FieldError
+                              message={categoryErrors[item.categoryId]}
+                            />
+                          </View>
+                        );
+                      })}
+                    </View>
+                  )
+                )}
+
+                {showAddRow && (
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.addRow,
+                      {
+                        borderColor: accent.accent,
+                        backgroundColor: accent.accentLight,
+                      },
+                      pressed && styles.addRowPressed,
+                    ]}
+                    onPress={() => setCategoryModalVisible(true)}
+                    accessibilityRole="button"
+                  >
+                    <Plus size={18} color={accent.accentDark} />
+                    <Text
+                      style={[styles.addRowText, { color: accent.accentDark }]}
+                    >
+                      {t("budget.create.addCategoryTitle")}
+                    </Text>
+                  </Pressable>
+                )}
+
+                {!categoriesLoading &&
+                  !categoriesError &&
+                  categoryDrafts.length === 0 &&
+                  availableCategories.length === 0 && (
+                    <View style={styles.emptyCategories}>
+                      <Text style={styles.emptyTitle}>
+                        {t("budget.create.noCategoryLimits")}
+                      </Text>
+                    </View>
+                  )}
+
+                {overallAmountMinor !== null && categoryDrafts.length > 0 && (
+                  <View style={styles.allocation}>
+                    <View style={styles.allocationRow}>
+                      <Text style={styles.allocationLabel}>
+                        {t("budget.create.categoryLimits")}
+                      </Text>
+                      <Text style={styles.allocationValue}>
+                        {currencyCode}{" "}
+                        {formatMinorToInput(categoryTotalMinor, currencyCode)}
+                        {" / "}
+                        {formatMinorToInput(overallAmountMinor, currencyCode)}
+                      </Text>
+                    </View>
+
+                    <View style={styles.allocationTrack}>
+                      <View
+                        style={[
+                          styles.allocationFill,
+                          {
+                            width: `${allocationRatio * 100}%`,
+                            backgroundColor: exceedsOverallLimit
+                              ? colors.warning
+                              : accent.accent,
+                          },
+                        ]}
+                      />
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {exceedsOverallLimit && (
+              <View style={styles.warningCard}>
+                <Text style={styles.warningTitle}>
+                  {t("budget.create.warningTitle")}
+                </Text>
+                <Text style={styles.warningDescription}>
+                  {t("budget.create.warningDescription")}
+                </Text>
+              </View>
+            )}
+          </View>
+        </KeyboardAwareScrollView>
+
+        <View style={styles.footer}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.saveButton,
+              {
+                backgroundColor: pressed ? accent.accentDark : accent.accent,
+              },
+              saveDisabled && styles.disabledButton,
+            ]}
+            onPress={handleSave}
+            disabled={saveDisabled}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: saveDisabled, busy: saving }}
+          >
+            {saving ? (
+              <>
+                <ActivityIndicator size="small" color={colors.textOnPrimary} />
+                <Text style={styles.saveButtonText}>
+                  {t("budget.create.creating")}
+                </Text>
+              </>
+            ) : (
+              <>
+                <Check size={19} color={colors.textOnPrimary} />
+                <Text style={styles.saveButtonText}>
+                  {t("budget.create.create")}
+                </Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      </View>
+
+      <CategorySelectionModal
+        visible={categoryModalVisible}
+        onClose={() => setCategoryModalVisible(false)}
+        onSelect={handleAddCategory}
+        categories={availableCategories}
+        title={t("budget.create.addCategoryTitle")}
+        subtitle={t("budget.create.addCategorySubtitle")}
+        emptyMessage={t("budget.create.allCategoriesAdded")}
+      />
     </SafeScreen>
   );
 }

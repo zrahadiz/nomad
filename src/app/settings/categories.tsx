@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
@@ -409,465 +408,452 @@ export default function CategoriesScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
-      <WorkspaceGate>
-        <View style={styles.screen}>
-          <KeyboardAwareScrollView
-            ref={scrollRef}
-            style={styles.flex}
-            contentContainerStyle={styles.content}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {/* Intro */}
-            <View style={styles.intro}>
-              <Text style={styles.subtitle}>
-                {t("settings.categories.subtitle", {
-                  defaultValue:
-                    "Organize your income and expenses with categories that work for you.",
-                })}
-              </Text>
-            </View>
+      <View style={styles.screen}>
+        <KeyboardAwareScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Intro */}
+          <View style={styles.intro}>
+            <Text style={styles.subtitle}>
+              {t("settings.categories.subtitle", {
+                defaultValue:
+                  "Organize your income and expenses with categories that work for you.",
+              })}
+            </Text>
+          </View>
 
-            {/* Category type selector */}
-            <View style={styles.segmentedControl}>
-              {typeOptions.map((option) => {
-                const active = activeType === option.key;
+          {/* Category type selector */}
+          <View style={styles.segmentedControl}>
+            {typeOptions.map((option) => {
+              const active = activeType === option.key;
 
-                return (
-                  <Pressable
-                    key={option.key}
-                    onPress={() => setActiveType(option.key)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={[styles.segment, active && styles.segmentActive]}
+              return (
+                <Pressable
+                  key={option.key}
+                  onPress={() => setActiveType(option.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={[styles.segment, active && styles.segmentActive]}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      active && { color: accent.accentDark },
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+
+                  <View
+                    style={[
+                      styles.segmentCount,
+                      active && { backgroundColor: accent.accentLight },
+                    ]}
                   >
                     <Text
                       style={[
-                        styles.segmentText,
+                        styles.segmentCountText,
                         active && { color: accent.accentDark },
                       ]}
                     >
-                      {option.label}
+                      {countFor(option.key)}
                     </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
 
-                    <View
-                      style={[
-                        styles.segmentCount,
-                        active && { backgroundColor: accent.accentLight },
-                      ]}
-                    >
-                      <Text
+          {loading ? (
+            <View style={styles.centerState}>
+              <ActivityIndicator size="large" color={accent.accent} />
+              <Text style={styles.stateText}>
+                {t("common.loading", { defaultValue: "Loading..." })}
+              </Text>
+            </View>
+          ) : error ? (
+            <View style={styles.centerState}>
+              <Text style={styles.errorText}>{error}</Text>
+
+              <Pressable onPress={() => void fetchCategories}>
+                <Text style={[styles.retryText, { color: accent.accent }]}>
+                  {t("common.retry", { defaultValue: "Try again" })}
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              {/* Custom categories */}
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>
+                    {t("settings.categories.myCategories", {
+                      defaultValue: "My categories",
+                    })}
+                  </Text>
+
+                  <Text style={styles.sectionCount}>
+                    {customCategories.length}
+                  </Text>
+                </View>
+
+                <View style={styles.categoryCard}>
+                  {customCategories.length > 0 ? (
+                    renderList(customCategories)
+                  ) : (
+                    <View style={styles.emptyCustom}>
+                      <View
                         style={[
-                          styles.segmentCountText,
-                          active && { color: accent.accentDark },
+                          styles.emptyIcon,
+                          { backgroundColor: accent.accentLight },
                         ]}
                       >
-                        {countFor(option.key)}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {loading ? (
-              <View style={styles.centerState}>
-                <ActivityIndicator size="large" color={accent.accent} />
-                <Text style={styles.stateText}>
-                  {t("common.loading", { defaultValue: "Loading..." })}
-                </Text>
-              </View>
-            ) : error ? (
-              <View style={styles.centerState}>
-                <Text style={styles.errorText}>{error}</Text>
-
-                <Pressable onPress={() => void fetchCategories}>
-                  <Text style={[styles.retryText, { color: accent.accent }]}>
-                    {t("common.retry", { defaultValue: "Try again" })}
-                  </Text>
-                </Pressable>
-              </View>
-            ) : (
-              <>
-                {/* Custom categories */}
-                <View style={styles.section}>
-                  <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>
-                      {t("settings.categories.myCategories", {
-                        defaultValue: "My categories",
-                      })}
-                    </Text>
-
-                    <Text style={styles.sectionCount}>
-                      {customCategories.length}
-                    </Text>
-                  </View>
-
-                  <View style={styles.categoryCard}>
-                    {customCategories.length > 0 ? (
-                      renderList(customCategories)
-                    ) : (
-                      <View style={styles.emptyCustom}>
-                        <View
-                          style={[
-                            styles.emptyIcon,
-                            { backgroundColor: accent.accentLight },
-                          ]}
-                        >
-                          <AppIcon
-                            name="tag"
-                            size={23}
-                            color={accent.accent}
-                            background={false}
-                          />
-                        </View>
-
-                        <Text style={styles.emptyTitle}>
-                          {t("settings.categories.empty.title", {
-                            defaultValue: "No custom categories yet",
-                          })}
-                        </Text>
-
-                        <Text style={styles.emptyDescription}>
-                          {t("settings.categories.empty.description", {
-                            defaultValue:
-                              "Create your own category to organize your finances your way.",
-                          })}
-                        </Text>
-
-                        <Pressable
-                          onPress={openCreateModal}
-                          accessibilityRole="button"
-                          style={({ pressed }) => [
-                            styles.emptyButton,
-                            { backgroundColor: accent.accentLight },
-                            pressed && styles.buttonPressed,
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.emptyButtonText,
-                              { color: accent.accentDark },
-                            ]}
-                          >
-                            {t("settings.categories.add", {
-                              defaultValue: "Add Category",
-                            })}
-                          </Text>
-                        </Pressable>
+                        <AppIcon
+                          name="tag"
+                          size={23}
+                          color={accent.accent}
+                          background={false}
+                        />
                       </View>
-                    )}
-                  </View>
-                </View>
 
-                {/* Default categories */}
-                <View style={styles.section}>
-                  <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>
-                      {t("settings.categories.defaultCategories", {
-                        defaultValue: "Default categories",
-                      })}
-                    </Text>
-
-                    <Text style={styles.sectionCount}>
-                      {defaultCategories.length}
-                    </Text>
-                  </View>
-
-                  <View style={styles.categoryCard}>
-                    {defaultCategories.length > 0 ? (
-                      renderList(defaultCategories)
-                    ) : (
-                      <Text style={styles.emptySectionText}>
-                        {t("settings.categories.noDefaultCategories", {
-                          defaultValue: "No default categories.",
+                      <Text style={styles.emptyTitle}>
+                        {t("settings.categories.empty.title", {
+                          defaultValue: "No custom categories yet",
                         })}
                       </Text>
-                    )}
-                  </View>
+
+                      <Text style={styles.emptyDescription}>
+                        {t("settings.categories.empty.description", {
+                          defaultValue:
+                            "Create your own category to organize your finances your way.",
+                        })}
+                      </Text>
+
+                      <Pressable
+                        onPress={openCreateModal}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                          styles.emptyButton,
+                          { backgroundColor: accent.accentLight },
+                          pressed && styles.buttonPressed,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.emptyButtonText,
+                            { color: accent.accentDark },
+                          ]}
+                        >
+                          {t("settings.categories.add", {
+                            defaultValue: "Add Category",
+                          })}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  )}
+                </View>
+              </View>
+
+              {/* Default categories */}
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>
+                    {t("settings.categories.defaultCategories", {
+                      defaultValue: "Default categories",
+                    })}
+                  </Text>
+
+                  <Text style={styles.sectionCount}>
+                    {defaultCategories.length}
+                  </Text>
                 </View>
 
-                {/* Footer note */}
-                <Text style={styles.footerNote}>
-                  {t("settings.categories.footerNote", {
-                    defaultValue:
-                      "Default categories cannot be edited. Archived categories are hidden from new transactions, but existing records are preserved.",
-                  })}
-                </Text>
-              </>
-            )}
-          </KeyboardAwareScrollView>
+                <View style={styles.categoryCard}>
+                  {defaultCategories.length > 0 ? (
+                    renderList(defaultCategories)
+                  ) : (
+                    <Text style={styles.emptySectionText}>
+                      {t("settings.categories.noDefaultCategories", {
+                        defaultValue: "No default categories.",
+                      })}
+                    </Text>
+                  )}
+                </View>
+              </View>
 
-          {/* Bottom action */}
-          <View style={styles.bottomAction}>
+              {/* Footer note */}
+              <Text style={styles.footerNote}>
+                {t("settings.categories.footerNote", {
+                  defaultValue:
+                    "Default categories cannot be edited. Archived categories are hidden from new transactions, but existing records are preserved.",
+                })}
+              </Text>
+            </>
+          )}
+        </KeyboardAwareScrollView>
+
+        {/* Bottom action */}
+        <View style={styles.bottomAction}>
+          <Pressable
+            onPress={openCreateModal}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.addButton,
+              {
+                backgroundColor: pressed ? accent.accentDark : accent.accent,
+              },
+            ]}
+          >
+            <AppIcon name="plus" size={20} color={accent.onAccent} />
+
+            <Text style={[styles.addButtonText, { color: accent.onAccent }]}>
+              {t("settings.categories.add", { defaultValue: "Add Category" })}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Create / Edit category modal */}
+      <BottomSheetModal
+        visible={modalVisible}
+        onClose={closeModal}
+        title={
+          editingCategory
+            ? t("settings.categories.editTitle", {
+                defaultValue: "Edit category",
+              })
+            : t("settings.categories.createTitle", {
+                defaultValue: "New category",
+              })
+        }
+        subtitle={
+          activeType === "expense"
+            ? t("settings.categories.expense", { defaultValue: "Expense" })
+            : t("settings.categories.income", { defaultValue: "Income" })
+        }
+        maxHeight="90%"
+        contentStyle={styles.modalForm}
+        footer={
+          <View style={styles.modalActions}>
             <Pressable
-              onPress={openCreateModal}
+              onPress={closeModal}
+              disabled={saving}
               accessibilityRole="button"
+              style={styles.cancelButton}
+            >
+              <Text style={styles.cancelButtonText}>{t("common.cancel")}</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => void handleSave()}
+              disabled={saving}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: saving, busy: saving }}
               style={({ pressed }) => [
-                styles.addButton,
+                styles.saveButton,
                 {
                   backgroundColor: pressed ? accent.accentDark : accent.accent,
                 },
+                saving && styles.buttonDisabled,
               ]}
             >
-              <AppIcon name="plus" size={20} color={accent.onAccent} />
-
-              <Text style={[styles.addButtonText, { color: accent.onAccent }]}>
-                {t("settings.categories.add", { defaultValue: "Add Category" })}
-              </Text>
+              {saving ? (
+                <ActivityIndicator size="small" color={accent.onAccent} />
+              ) : (
+                <Text
+                  style={[styles.saveButtonText, { color: accent.onAccent }]}
+                >
+                  {editingCategory
+                    ? t("common.save", { defaultValue: "Save changes" })
+                    : t("settings.categories.create", {
+                        defaultValue: "Create",
+                      })}
+                </Text>
+              )}
             </Pressable>
+          </View>
+        }
+      >
+        {/* Category name */}
+        <View style={styles.labelRow}>
+          <Text style={styles.inputLabel}>
+            {t("settings.categories.name", { defaultValue: "Category name" })}
+          </Text>
+
+          <Text style={styles.counter}>
+            {name.length}/{NAME_MAX_LENGTH}
+          </Text>
+        </View>
+
+        <TextInput
+          ref={nameRef}
+          value={name}
+          onChangeText={(value) => {
+            setName(value);
+            setNameError(undefined);
+            setFormError(undefined);
+          }}
+          placeholder={t("settings.categories.namePlaceholder", {
+            defaultValue: "e.g. Transportation",
+          })}
+          placeholderTextColor={colors.textSecondary}
+          maxLength={NAME_MAX_LENGTH}
+          autoCapitalize="words"
+          returnKeyType="done"
+          onSubmitEditing={() => void handleSave()}
+          style={[styles.nameInput, nameError && styles.inputError]}
+        />
+
+        <FieldError message={nameError} />
+
+        {/* Icon picker */}
+        <View style={styles.pickerSection}>
+          <Text style={styles.inputLabel}>
+            {t("settings.categories.chooseIcon", {
+              defaultValue: "Choose an icon",
+            })}
+          </Text>
+
+          <View style={styles.iconGrid}>
+            {iconOptions.map((iconName) => {
+              const Icon = getIconComponent(iconName);
+              const selected = selectedIcon === iconName;
+
+              return (
+                <Pressable
+                  key={iconName}
+                  onPress={() => setSelectedIcon(iconName)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={[
+                    styles.iconOption,
+                    selected && {
+                      backgroundColor: tint(selectedColor, 0.16),
+                      borderColor: selectedColor,
+                    },
+                  ]}
+                >
+                  <Icon
+                    size={21}
+                    color={selected ? selectedColor : colors.textSecondary}
+                  />
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
-        {/* Create / Edit category modal */}
-        <BottomSheetModal
-          visible={modalVisible}
-          onClose={closeModal}
-          title={
-            editingCategory
-              ? t("settings.categories.editTitle", {
-                  defaultValue: "Edit category",
-                })
-              : t("settings.categories.createTitle", {
-                  defaultValue: "New category",
-                })
-          }
-          subtitle={
-            activeType === "expense"
-              ? t("settings.categories.expense", { defaultValue: "Expense" })
-              : t("settings.categories.income", { defaultValue: "Income" })
-          }
-          maxHeight="90%"
-          contentStyle={styles.modalForm}
-          footer={
-            <View style={styles.modalActions}>
-              <Pressable
-                onPress={closeModal}
-                disabled={saving}
-                accessibilityRole="button"
-                style={styles.cancelButton}
-              >
-                <Text style={styles.cancelButtonText}>
-                  {t("common.cancel")}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => void handleSave()}
-                disabled={saving}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: saving, busy: saving }}
-                style={({ pressed }) => [
-                  styles.saveButton,
-                  {
-                    backgroundColor: pressed
-                      ? accent.accentDark
-                      : accent.accent,
-                  },
-                  saving && styles.buttonDisabled,
-                ]}
-              >
-                {saving ? (
-                  <ActivityIndicator size="small" color={accent.onAccent} />
-                ) : (
-                  <Text
-                    style={[styles.saveButtonText, { color: accent.onAccent }]}
-                  >
-                    {editingCategory
-                      ? t("common.save", { defaultValue: "Save changes" })
-                      : t("settings.categories.create", {
-                          defaultValue: "Create",
-                        })}
-                  </Text>
-                )}
-              </Pressable>
-            </View>
-          }
-        >
-          {/* Category name */}
-          <View style={styles.labelRow}>
-            <Text style={styles.inputLabel}>
-              {t("settings.categories.name", { defaultValue: "Category name" })}
-            </Text>
-
-            <Text style={styles.counter}>
-              {name.length}/{NAME_MAX_LENGTH}
-            </Text>
-          </View>
-
-          <TextInput
-            ref={nameRef}
-            value={name}
-            onChangeText={(value) => {
-              setName(value);
-              setNameError(undefined);
-              setFormError(undefined);
-            }}
-            placeholder={t("settings.categories.namePlaceholder", {
-              defaultValue: "e.g. Transportation",
+        {/* Color picker */}
+        <View style={styles.pickerSection}>
+          <Text style={styles.inputLabel}>
+            {t("settings.categories.chooseColor", {
+              defaultValue: "Choose a color",
             })}
-            placeholderTextColor={colors.textSecondary}
-            maxLength={NAME_MAX_LENGTH}
-            autoCapitalize="words"
-            returnKeyType="done"
-            onSubmitEditing={() => void handleSave()}
-            style={[styles.nameInput, nameError && styles.inputError]}
-          />
+          </Text>
 
-          <FieldError message={nameError} />
+          <View style={styles.colorGrid}>
+            {colorOptions.map((color) => {
+              const selected = selectedColor === color;
 
-          {/* Icon picker */}
-          <View style={styles.pickerSection}>
-            <Text style={styles.inputLabel}>
-              {t("settings.categories.chooseIcon", {
-                defaultValue: "Choose an icon",
-              })}
-            </Text>
-
-            <View style={styles.iconGrid}>
-              {iconOptions.map((iconName) => {
-                const Icon = getIconComponent(iconName);
-                const selected = selectedIcon === iconName;
-
-                return (
-                  <Pressable
-                    key={iconName}
-                    onPress={() => setSelectedIcon(iconName)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    style={[
-                      styles.iconOption,
-                      selected && {
-                        backgroundColor: tint(selectedColor, 0.16),
-                        borderColor: selectedColor,
-                      },
-                    ]}
-                  >
-                    <Icon
-                      size={21}
-                      color={selected ? selectedColor : colors.textSecondary}
-                    />
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Color picker */}
-          <View style={styles.pickerSection}>
-            <Text style={styles.inputLabel}>
-              {t("settings.categories.chooseColor", {
-                defaultValue: "Choose a color",
-              })}
-            </Text>
-
-            <View style={styles.colorGrid}>
-              {colorOptions.map((color) => {
-                const selected = selectedColor === color;
-
-                return (
-                  <Pressable
-                    key={color}
-                    onPress={() => setSelectedColor(color)}
-                    style={[
-                      styles.colorRing,
-                      selected && { borderColor: color },
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    accessibilityLabel={`Select color ${color}`}
-                  >
-                    <View
-                      style={[styles.colorOption, { backgroundColor: color }]}
-                    >
-                      {selected && (
-                        <AppIcon
-                          name="check"
-                          size={17}
-                          color={colors.surface}
-                        />
-                      )}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Live preview */}
-          <View style={styles.pickerSection}>
-            <Text style={styles.inputLabel}>
-              {t("settings.categories.preview", {
-                defaultValue: "Live preview",
-              })}
-            </Text>
-            <View style={styles.previewCard}>
-              <View
-                style={[
-                  styles.previewIcon,
-                  { backgroundColor: tint(selectedColor, 0.16) },
-                ]}
-              >
-                <PreviewIcon size={26} color={selectedColor} />
-              </View>
-
-              <View style={styles.categoryInfo}>
-                <Text
-                  style={[
-                    styles.previewName,
-                    !previewName && styles.previewNamePlaceholder,
-                  ]}
-                  numberOfLines={1}
+              return (
+                <Pressable
+                  key={color}
+                  onPress={() => setSelectedColor(color)}
+                  style={[styles.colorRing, selected && { borderColor: color }]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`Select color ${color}`}
                 >
-                  {previewName ||
-                    t("settings.categories.namePlaceholder", {
-                      defaultValue: "e.g. Transportation",
-                    })}
-                </Text>
-
-                <Text style={styles.categoryDescription}>
-                  {activeType === "expense"
-                    ? t("settings.categories.expense", {
-                        defaultValue: "Expense",
-                      })
-                    : t("settings.categories.income", {
-                        defaultValue: "Income",
-                      })}
-                </Text>
-              </View>
-            </View>
+                  <View
+                    style={[styles.colorOption, { backgroundColor: color }]}
+                  >
+                    {selected && (
+                      <AppIcon name="check" size={17} color={colors.surface} />
+                    )}
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
+        </View>
 
-          {/* Server error */}
-          {formError ? (
-            <View style={styles.formError} accessibilityRole="alert">
-              <AlertTriangle size={16} color={colors.danger} />
-              <Text style={styles.formErrorText}>{formError}</Text>
-            </View>
-          ) : null}
-
-          {/* Archive */}
-          {editingCategory ? (
-            <Pressable
-              onPress={handleArchivePress}
-              disabled={saving}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.archiveButton,
-                pressed && styles.buttonPressed,
+        {/* Live preview */}
+        <View style={styles.pickerSection}>
+          <Text style={styles.inputLabel}>
+            {t("settings.categories.preview", {
+              defaultValue: "Live preview",
+            })}
+          </Text>
+          <View style={styles.previewCard}>
+            <View
+              style={[
+                styles.previewIcon,
+                { backgroundColor: tint(selectedColor, 0.16) },
               ]}
             >
-              <Archive size={18} color={colors.danger} />
+              <PreviewIcon size={26} color={selectedColor} />
+            </View>
 
-              <Text style={styles.archiveButtonText}>
-                {t("settings.categories.archive.action", {
-                  defaultValue: "Archive",
-                })}
+            <View style={styles.categoryInfo}>
+              <Text
+                style={[
+                  styles.previewName,
+                  !previewName && styles.previewNamePlaceholder,
+                ]}
+                numberOfLines={1}
+              >
+                {previewName ||
+                  t("settings.categories.namePlaceholder", {
+                    defaultValue: "e.g. Transportation",
+                  })}
               </Text>
-            </Pressable>
-          ) : null}
-        </BottomSheetModal>
-      </WorkspaceGate>
+
+              <Text style={styles.categoryDescription}>
+                {activeType === "expense"
+                  ? t("settings.categories.expense", {
+                      defaultValue: "Expense",
+                    })
+                  : t("settings.categories.income", {
+                      defaultValue: "Income",
+                    })}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Server error */}
+        {formError ? (
+          <View style={styles.formError} accessibilityRole="alert">
+            <AlertTriangle size={16} color={colors.danger} />
+            <Text style={styles.formErrorText}>{formError}</Text>
+          </View>
+        ) : null}
+
+        {/* Archive */}
+        {editingCategory ? (
+          <Pressable
+            onPress={handleArchivePress}
+            disabled={saving}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.archiveButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <Archive size={18} color={colors.danger} />
+
+            <Text style={styles.archiveButtonText}>
+              {t("settings.categories.archive.action", {
+                defaultValue: "Archive",
+              })}
+            </Text>
+          </Pressable>
+        ) : null}
+      </BottomSheetModal>
     </SafeScreen>
   );
 }

@@ -28,6 +28,7 @@ type WorkspaceGateProps = {
 export function WorkspaceGate({ children }: WorkspaceGateProps) {
   const router = useRouter();
 
+  // Workspace
   const workspaces = useWorkspaceStore((state) => state.workspaces);
   const loading = useWorkspaceStore((state) => state.loading);
   const initialized = useWorkspaceStore((state) => state.initialized);
@@ -37,14 +38,19 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
     (state) => state.activeWorkspaceId,
   );
 
+  // Finance
   const fetchAccounts = useFinanceStore((state) => state.fetchAccounts);
+  const fetchTransactions = useFinanceStore((state) => state.fetchTransactions);
 
+  // Fetch finance data in the background whenever the active workspace changes.
   useEffect(() => {
     if (!activeWorkspaceId) return;
 
     void fetchAccounts(activeWorkspaceId);
-  }, [activeWorkspaceId, fetchAccounts]);
+    void fetchTransactions(activeWorkspaceId);
+  }, [activeWorkspaceId, fetchAccounts, fetchTransactions]);
 
+  // Workspace loading
   if (loading || !initialized) {
     return (
       <View style={styles.loadingContainer}>
@@ -54,6 +60,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
     );
   }
 
+  // Workspace error
   if (error) {
     return (
       <View style={styles.emptyContainer}>
@@ -72,7 +79,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
           style={styles.createButton}
           accessibilityRole="button"
           accessibilityLabel="Retry loading workspaces"
-          onPress={fetchWorkspaces}
+          onPress={() => fetchWorkspaces()}
         >
           <RefreshCw size={18} color="#FFFFFF" />
           <Text style={styles.createButtonText}>Try again</Text>
@@ -81,6 +88,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
     );
   }
 
+  // No workspace
   if (workspaces.length === 0) {
     return (
       <View style={styles.emptyContainer}>
@@ -108,6 +116,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
     );
   }
 
+  // Wait until the active workspace is available.
   if (!workspaces.some((item) => item.id === activeWorkspaceId)) {
     return (
       <View style={styles.loadingContainer}>
@@ -117,6 +126,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
     );
   }
 
+  // Render immediately. Finance data loads independently in the background.
   return <>{children}</>;
 }
 

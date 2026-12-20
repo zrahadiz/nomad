@@ -1,6 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   AlertTriangle,
   CalendarDays,
@@ -13,6 +11,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -23,7 +22,6 @@ import {
   View,
 } from "react-native";
 
-import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
@@ -115,7 +113,6 @@ export default function BudgetScreen() {
   );
 
   const currencyCode = activeWorkspace?.currency_code ?? "MYR";
-  // Brand: accent of the active workspace.
   const accent = useWorkspaceAccent();
 
   const converter = useCurrencyConverterStore((state) => state.converter);
@@ -132,6 +129,8 @@ export default function BudgetScreen() {
   const overview = useBudgetStore((state) => state.overview);
   const loading = useBudgetStore((state) => state.loading);
   const error = useBudgetStore((state) => state.error);
+  const loadedWorkspaceId = useBudgetStore((state) => state.loadedWorkspaceId);
+  const loadedBudgetMonth = useBudgetStore((state) => state.loadedBudgetMonth);
   const fetchBudgetOverview = useBudgetStore(
     (state) => state.fetchBudgetOverview,
   );
@@ -141,9 +140,18 @@ export default function BudgetScreen() {
     [selectedMonth],
   );
 
-  const spent = overview?.amountSpent ?? 0;
-  const limit = overview?.budget.amountLimit ?? 0;
-  const remaining = overview?.remainingAmount ?? 0;
+  // Only use budget data that belongs to the selected workspace and month.
+  const hasCurrentOverview =
+    loadedWorkspaceId === activeWorkspaceId &&
+    loadedBudgetMonth === budgetMonth;
+
+  const currentOverview = hasCurrentOverview ? overview : null;
+
+  const isBudgetLoading = loading || (!hasCurrentOverview && !error);
+
+  const spent = currentOverview?.amountSpent ?? 0;
+  const limit = currentOverview?.budget.amountLimit ?? 0;
+  const remaining = currentOverview?.remainingAmount ?? 0;
 
   const percentage = limit > 0 ? (spent / limit) * 100 : 0;
   const progress = limit > 0 ? Math.min(spent / limit, 1) : 0;
@@ -151,7 +159,7 @@ export default function BudgetScreen() {
   const overallStatus = getSpendingStatus(percentage);
   const progressColor = getStatusColor(overallStatus);
 
-  const spendingBreakdown = overview?.spendingBreakdown ?? [];
+  const spendingBreakdown = currentOverview?.spendingBreakdown ?? [];
   const highestSpendingCategory = spendingBreakdown[0] ?? null;
 
   const spendingInsights = spendingBreakdown.map((category) => ({
@@ -179,12 +187,19 @@ export default function BudgetScreen() {
     return formatConvertedMoney(amountMinor, currencyCode, activeConverter);
   };
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!activeWorkspaceId) return;
+
+      void fetchBudgetOverview(activeWorkspaceId, budgetMonth, true);
+    }, [activeWorkspaceId, budgetMonth, fetchBudgetOverview]),
+  );
+
   useEffect(() => {
     if (!activeWorkspaceId) return;
 
-    void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
     void fetchConverter(activeWorkspaceId);
-  }, [activeWorkspaceId, budgetMonth, fetchBudgetOverview, fetchConverter]);
+  }, [activeWorkspaceId, fetchConverter]);
 
   const goToPreviousMonth = () => {
     setSelectedMonth(
@@ -208,672 +223,663 @@ export default function BudgetScreen() {
     setMonthPickerVisible(false);
   };
 
+  const handleRetry = () => {
+    if (!activeWorkspaceId) return;
+
+    void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
+  };
+
   return (
     <SafeScreen backgroundColor={colors.background} edges={["top"]}>
-      <WorkspaceGate>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          stickyHeaderIndices={[1]}
-        >
-          <View style={styles.header}>
-            <View style={styles.headerText}>
-              <Text style={styles.title}>{t("budget.title")}</Text>
-              <Text style={styles.subtitle}>{t("budget.screen.subtitle")}</Text>
-            </View>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        stickyHeaderIndices={[1]}
+      >
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>{t("budget.title")}</Text>
+            <Text style={styles.subtitle}>{t("budget.screen.subtitle")}</Text>
           </View>
+        </View>
 
-          <View style={styles.monthSelectorWrap}>
-            <View style={styles.monthSelector}>
-              <Pressable
-                onPress={goToPreviousMonth}
-                style={styles.monthButton}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t("budget.screen.month.previous")}
-              >
-                <ChevronLeft size={20} color={colors.text} />
-              </Pressable>
-
-              <Pressable
-                onPress={openMonthPicker}
-                style={({ pressed }) => [
-                  styles.monthPill,
-                  pressed && { backgroundColor: accent.accentLight },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={t("budget.screen.month.choose")}
-              >
-                <CalendarDays size={18} color={accent.accent} />
-                <Text style={styles.monthText}>
-                  {formatMonth(selectedMonth, locale)}
-                </Text>
-                <ChevronDown size={18} color={colors.textSecondary} />
-              </Pressable>
-
-              <Pressable
-                onPress={goToNextMonth}
-                style={styles.monthButton}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t("budget.screen.month.next")}
-              >
-                <ChevronRight size={20} color={colors.text} />
-              </Pressable>
-            </View>
-          </View>
-
-          {loading ? (
-            <View style={styles.centerState}>
-              <ActivityIndicator color={accent.accent} size="large" />
-              <Text style={styles.stateText}>
-                {t("budget.screen.states.loading")}
-              </Text>
-            </View>
-          ) : error ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>
-                {t("budget.screen.states.loadError")}
-              </Text>
-              <Text style={styles.emptyDescription}>{error}</Text>
-              <Pressable
-                style={[styles.retryButton, { backgroundColor: accent.accent }]}
-                onPress={() => {
-                  if (activeWorkspaceId)
-                    void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
-                }}
-                accessibilityRole="button"
-              >
-                <Text style={styles.retryButtonText}>
-                  {t("budget.screen.states.retry")}
-                </Text>
-              </Pressable>
-            </View>
-          ) : !overview ? (
-            <View style={styles.emptyCard}>
-              <View
-                style={[
-                  styles.emptyIcon,
-                  { backgroundColor: accent.accentLight },
-                ]}
-              >
-                <Wallet size={28} color={accent.accent} />
-              </View>
-              <Text style={styles.emptyTitle}>
-                {t("budget.screen.states.noBudget")}
-              </Text>
-              <Text style={styles.emptyDescription}>
-                {t("budget.screen.states.noBudgetDescription")}
-              </Text>
-            </View>
-          ) : (
-            <>
-              {/* Overall budget */}
-              <View style={styles.overviewCard}>
-                {/* Brand: small accent tab on the top edge */}
-                <View
-                  pointerEvents="none"
-                  style={[styles.accentTab, { backgroundColor: accent.accent }]}
-                />
-
-                <View style={styles.cardHeader}>
-                  <View style={styles.cardHeaderText}>
-                    <Text style={styles.cardLabel}>
-                      {t("budget.screen.summary.totalSpending")}
-                    </Text>
-                    <CountUpText
-                      style={styles.spentAmount}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      value={spent}
-                      format={(amount) => formatMoney(amount, currencyCode)}
-                      resetKey={`${activeWorkspaceId}-${budgetMonth}`}
-                    />
-                    {formatSecondaryCurrency(spent) && (
-                      <Text style={styles.secondaryAmount}>
-                        {formatSecondaryCurrency(spent)}
-                      </Text>
-                    )}
-                  </View>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.manageChip,
-                      { backgroundColor: accent.accentLight },
-                      pressed && styles.manageChipPressed,
-                    ]}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/budget/manage",
-                        params: { month: budgetMonth },
-                      })
-                    }
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("budget.screen.actions.manage")}
-                  >
-                    <Pencil size={14} color={accent.accentDark} />
-                    <Text
-                      style={[
-                        styles.manageChipText,
-                        { color: accent.accentDark },
-                      ]}
-                    >
-                      {t("budget.screen.actions.manage")}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.progressBlock}>
-                  <View style={styles.statusRow}>
-                    <View
-                      style={[
-                        styles.statusChip,
-                        { backgroundColor: getStatusBackground(overallStatus) },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.statusDot,
-                          { backgroundColor: progressColor },
-                        ]}
-                      />
-                      <Text
-                        style={[styles.statusText, { color: progressColor }]}
-                      >
-                        {t(getStatusTranslationKey(overallStatus))}
-                      </Text>
-                    </View>
-                    <Text style={styles.statusPercentage}>
-                      {t("budget.screen.status.used", {
-                        percentage: percentage.toFixed(1),
-                      })}
-                    </Text>
-                  </View>
-                  <View style={styles.progressWrap}>
-                    <View style={styles.progressTrack}>
-                      <View
-                        style={[
-                          styles.progressFill,
-                          {
-                            width: `${progress * 100}%`,
-                            backgroundColor: progressColor,
-                          },
-                        ]}
-                      />
-                    </View>
-
-                    {/* Brand: a pin marks where you are on the trail */}
-                    <View
-                      pointerEvents="none"
-                      style={[
-                        styles.progressPin,
-                        {
-                          left: `${progress * 100}%`,
-                          borderColor: progressColor,
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.summaryDivider} />
-                <View style={styles.summaryRow}>
-                  <View style={styles.summaryCell}>
-                    <Text style={styles.summaryLabel}>
-                      {t("budget.screen.summary.remaining")}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.summaryAmount,
-                        remaining < 0 && styles.negativeAmount,
-                      ]}
-                    >
-                      {formatMoney(remaining, currencyCode)}
-                    </Text>
-                    {formatSecondaryCurrency(remaining) && (
-                      <Text style={styles.secondaryAmount}>
-                        {formatSecondaryCurrency(remaining)}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={[styles.summaryCell, styles.summaryRight]}>
-                    <Text style={styles.summaryLabel}>
-                      {t("budget.screen.summary.limit")}
-                    </Text>
-                    <Text style={styles.summaryAmount}>
-                      {formatMoney(limit, currencyCode)}
-                    </Text>
-                    {formatSecondaryCurrency(limit) && (
-                      <Text style={styles.secondaryAmount}>
-                        {formatSecondaryCurrency(limit)}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-
-                {overallStatus !== "normal" && (
-                  <View
-                    style={[
-                      styles.alertCard,
-                      { backgroundColor: getStatusBackground(overallStatus) },
-                    ]}
-                  >
-                    <AlertTriangle size={18} color={progressColor} />
-                    <Text style={[styles.alertText, { color: progressColor }]}>
-                      {overallStatus === "over"
-                        ? t("budget.screen.summary.exceeded", {
-                            amount: formatMoney(
-                              Math.abs(remaining),
-                              currencyCode,
-                            ),
-                            secondary: formatSecondaryCurrency(
-                              Math.abs(remaining),
-                            )
-                              ? ` (${formatSecondaryCurrency(Math.abs(remaining))})`
-                              : "",
-                          })
-                        : t("budget.screen.summary.warningMessage", {
-                            percentage: percentage.toFixed(0),
-                          })}
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {/* Category budget alerts */}
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>
-                    {t("budget.screen.categories.title")}
-                  </Text>
-                  <Text style={styles.categoryCount}>
-                    {t("budget.screen.categories.count", {
-                      count: overview.categories.length,
-                    })}
-                  </Text>
-                </View>
-
-                {overview.categories.length === 0 ? (
-                  <View style={styles.emptyCategoryCard}>
-                    <Text style={styles.emptyCategoryText}>
-                      {t("budget.screen.categories.empty")}
-                    </Text>
-                  </View>
-                ) : (
-                  overview.categories.map((category) => {
-                    const categoryPercentage =
-                      category.amountLimit > 0
-                        ? (category.amountSpent / category.amountLimit) * 100
-                        : 0;
-                    const categoryStatus =
-                      getSpendingStatus(categoryPercentage);
-                    const categoryColor = getStatusColor(categoryStatus);
-                    const categoryProgress = Math.min(
-                      category.amountLimit > 0
-                        ? category.amountSpent / category.amountLimit
-                        : 0,
-                      1,
-                    );
-
-                    return (
-                      <View key={category.id} style={styles.categoryCard}>
-                        <View style={styles.categoryHeader}>
-                          <View style={styles.categoryInfo}>
-                            <AppIcon
-                              name={category.categoryIcon ?? "Tag"}
-                              size={36}
-                              iconSize={18}
-                              color={category.categoryColor ?? colors.primary}
-                              background
-                              backgroundColor={
-                                category.categoryColor ?? colors.primaryLight
-                              }
-                            />
-                            <View style={styles.categoryNameContainer}>
-                              <Text
-                                style={styles.categoryName}
-                                numberOfLines={1}
-                              >
-                                {category.categoryName}
-                              </Text>
-                              <Text style={styles.categorySpent}>
-                                {formatMoney(
-                                  category.amountSpent,
-                                  currencyCode,
-                                )}{" "}
-                                {t("budget.screen.categories.of")}{" "}
-                                {formatMoney(
-                                  category.amountLimit,
-                                  currencyCode,
-                                )}
-                              </Text>
-                              {formatSecondaryCurrency(category.amountSpent) &&
-                                formatSecondaryCurrency(
-                                  category.amountLimit,
-                                ) && (
-                                  <Text style={styles.secondaryAmount}>
-                                    {formatSecondaryCurrency(
-                                      category.amountSpent,
-                                    )}{" "}
-                                    {t("budget.screen.categories.of")}{" "}
-                                    {formatSecondaryCurrency(
-                                      category.amountLimit,
-                                    )}
-                                  </Text>
-                                )}
-                            </View>
-                          </View>
-                          <View style={styles.categoryLimitContainer}>
-                            <Text style={styles.categoryPercentage}>
-                              {categoryPercentage.toFixed(0)}%
-                            </Text>
-                            <Text
-                              style={[
-                                styles.categoryStatus,
-                                { color: categoryColor },
-                              ]}
-                            >
-                              {t(getStatusTranslationKey(categoryStatus))}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={styles.categoryProgressTrack}>
-                          <View
-                            style={[
-                              styles.categoryProgressFill,
-                              {
-                                width: `${categoryProgress * 100}%`,
-                                backgroundColor: categoryColor,
-                              },
-                            ]}
-                          />
-                        </View>
-
-                        {categoryStatus !== "normal" && (
-                          <View
-                            style={[
-                              styles.categoryAlert,
-                              {
-                                backgroundColor:
-                                  getStatusBackground(categoryStatus),
-                              },
-                            ]}
-                          >
-                            <AlertTriangle size={14} color={categoryColor} />
-                            <Text
-                              style={[
-                                styles.categoryAlertText,
-                                { color: categoryColor },
-                              ]}
-                            >
-                              {categoryStatus === "over"
-                                ? t("budget.screen.categories.exceededBy", {
-                                    amount: formatMoney(
-                                      Math.abs(category.remainingAmount),
-                                      currencyCode,
-                                    ),
-                                    secondary: formatSecondaryCurrency(
-                                      Math.abs(category.remainingAmount),
-                                    )
-                                      ? ` (${formatSecondaryCurrency(Math.abs(category.remainingAmount))})`
-                                      : "",
-                                  })
-                                : t(
-                                    "budget.screen.categories.remainingAmount",
-                                    {
-                                      amount: formatMoney(
-                                        category.remainingAmount,
-                                        currencyCode,
-                                      ),
-                                      secondary: formatSecondaryCurrency(
-                                        category.remainingAmount,
-                                      )
-                                        ? ` (${formatSecondaryCurrency(category.remainingAmount)})`
-                                        : "",
-                                    },
-                                  )}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                    );
-                  })
-                )}
-              </View>
-
-              {/* Spending insights */}
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>
-                    {t("budget.screen.insights.title")}
-                  </Text>
-                  <Lightbulb size={19} color={accent.accent} />
-                </View>
-
-                {spent === 0 ? (
-                  <View style={styles.emptyCategoryCard}>
-                    <Text style={styles.emptyCategoryText}>
-                      {t("budget.screen.insights.empty")}
-                    </Text>
-                  </View>
-                ) : (
-                  <>
-                    {highestSpendingCategory && (
-                      <View style={styles.highlightCard}>
-                        <View
-                          style={[
-                            styles.insightIcon,
-                            { backgroundColor: accent.accentLight },
-                          ]}
-                        >
-                          <TrendingUp size={20} color={accent.accent} />
-                        </View>
-                        <View style={styles.insightContent}>
-                          <Text style={styles.insightLabel}>
-                            {t("budget.screen.insights.highest")}
-                          </Text>
-                          <Text style={styles.insightTitle}>
-                            {highestSpendingCategory.categoryName}
-                          </Text>
-                          <Text style={styles.insightDescription}>
-                            {formatMoney(
-                              highestSpendingCategory.amountSpent,
-                              currencyCode,
-                            )}{" "}
-                            (
-                            {t("budget.screen.insights.share", {
-                              percentage: (
-                                (highestSpendingCategory.amountSpent / spent) *
-                                100
-                              ).toFixed(1),
-                            })}
-                            )
-                          </Text>
-                          {formatSecondaryCurrency(
-                            highestSpendingCategory.amountSpent,
-                          ) && (
-                            <Text style={styles.secondaryAmount}>
-                              {formatSecondaryCurrency(
-                                highestSpendingCategory.amountSpent,
-                              )}
-                            </Text>
-                          )}
-                        </View>
-                      </View>
-                    )}
-
-                    <View style={styles.insightCard}>
-                      <Text style={styles.insightSectionTitle}>
-                        {t("budget.screen.insights.where")}
-                      </Text>
-                      {spendingInsights.map((category) => (
-                        <View
-                          key={category.categoryId ?? "uncategorized"}
-                          style={styles.insightCategory}
-                        >
-                          <View style={styles.insightCategoryHeader}>
-                            <View style={styles.insightCategoryNameRow}>
-                              <AppIcon
-                                name={category.categoryIcon ?? "Tag"}
-                                size={28}
-                                iconSize={14}
-                                color={category.categoryColor ?? colors.primary}
-                                background
-                                backgroundColor={`${category.categoryColor ?? colors.primary}20`}
-                              />
-                              <Text
-                                style={styles.insightCategoryName}
-                                numberOfLines={1}
-                              >
-                                {category.categoryName}
-                              </Text>
-                            </View>
-
-                            <View style={styles.insightCategoryAmount}>
-                              <Text style={styles.insightAmount}>
-                                {formatMoney(
-                                  category.amountSpent,
-                                  currencyCode,
-                                )}
-                              </Text>
-
-                              {formatSecondaryCurrency(
-                                category.amountSpent,
-                              ) && (
-                                <Text style={styles.secondaryAmount}>
-                                  {formatSecondaryCurrency(
-                                    category.amountSpent,
-                                  )}
-                                </Text>
-                              )}
-
-                              <Text style={styles.insightPercentage}>
-                                {category.percentage.toFixed(1)}%
-                              </Text>
-                            </View>
-                          </View>
-
-                          <View style={styles.insightProgressTrack}>
-                            <View
-                              style={[
-                                styles.insightProgressFill,
-                                {
-                                  width: `${category.percentage}%`,
-                                  backgroundColor:
-                                    category.categoryColor ?? colors.primary,
-                                },
-                              ]}
-                            />
-                          </View>
-                        </View>
-                      ))}
-                    </View>
-                  </>
-                )}
-              </View>
-            </>
-          )}
-        </ScrollView>
-
-        <Pressable
-          onPress={() => router.push("/budget/new")}
-          style={({ pressed }) => [
-            styles.fab,
-            {
-              backgroundColor: pressed ? accent.accentDark : accent.accent,
-              shadowColor: accent.accent,
-            },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel={t("transactions.accessibility.add")}
-        >
-          <Plus size={26} color={colors.textOnPrimary} />
-        </Pressable>
-
-        {/* Month picker */}
-        <BottomSheetModal
-          visible={monthPickerVisible}
-          onClose={() => setMonthPickerVisible(false)}
-          title={t("budget.screen.monthPicker.title")}
-          subtitle={t("budget.screen.monthPicker.subtitle")}
-        >
-          <View style={styles.pickerYearRow}>
+        <View style={styles.monthSelectorWrap}>
+          <View style={styles.monthSelector}>
             <Pressable
-              onPress={() => setPickerYear((year) => year - 1)}
+              onPress={goToPreviousMonth}
               style={styles.monthButton}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={t("budget.screen.monthPicker.previousYear")}
+              accessibilityLabel={t("budget.screen.month.previous")}
             >
               <ChevronLeft size={20} color={colors.text} />
             </Pressable>
-            <Text style={styles.pickerYear}>{pickerYear}</Text>
+
             <Pressable
-              onPress={() => setPickerYear((year) => year + 1)}
+              onPress={openMonthPicker}
+              style={({ pressed }) => [
+                styles.monthPill,
+                pressed && { backgroundColor: accent.accentLight },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t("budget.screen.month.choose")}
+            >
+              <CalendarDays size={18} color={accent.accent} />
+              <Text style={styles.monthText}>
+                {formatMonth(selectedMonth, locale)}
+              </Text>
+              <ChevronDown size={18} color={colors.textSecondary} />
+            </Pressable>
+
+            <Pressable
+              onPress={goToNextMonth}
               style={styles.monthButton}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={t("budget.screen.monthPicker.nextYear")}
+              accessibilityLabel={t("budget.screen.month.next")}
             >
               <ChevronRight size={20} color={colors.text} />
             </Pressable>
           </View>
+        </View>
 
-          <View style={styles.monthGrid}>
-            {monthNames.map((name, index) => {
-              const isSelected =
-                selectedMonth.getFullYear() === pickerYear &&
-                selectedMonth.getMonth() === index;
-              const isToday =
-                pickerYear === currentYear && index === currentMonthIndex;
-              return (
+        {isBudgetLoading ? (
+          <View style={styles.centerState}>
+            <ActivityIndicator color={accent.accent} size="large" />
+            <Text style={styles.stateText}>
+              {t("budget.screen.states.loading")}
+            </Text>
+          </View>
+        ) : error && !hasCurrentOverview ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>
+              {t("budget.screen.states.loadError")}
+            </Text>
+            <Text style={styles.emptyDescription}>{error}</Text>
+            <Pressable
+              style={[styles.retryButton, { backgroundColor: accent.accent }]}
+              onPress={handleRetry}
+              accessibilityRole="button"
+            >
+              <Text style={styles.retryButtonText}>
+                {t("budget.screen.states.retry")}
+              </Text>
+            </Pressable>
+          </View>
+        ) : !currentOverview ? (
+          <View style={styles.emptyCard}>
+            <View
+              style={[
+                styles.emptyIcon,
+                { backgroundColor: accent.accentLight },
+              ]}
+            >
+              <Wallet size={28} color={accent.accent} />
+            </View>
+            <Text style={styles.emptyTitle}>
+              {t("budget.screen.states.noBudget")}
+            </Text>
+            <Text style={styles.emptyDescription}>
+              {t("budget.screen.states.noBudgetDescription")}
+            </Text>
+          </View>
+        ) : (
+          <>
+            {/* Overall budget */}
+            <View style={styles.overviewCard}>
+              <View
+                pointerEvents="none"
+                style={[styles.accentTab, { backgroundColor: accent.accent }]}
+              />
+
+              <View style={styles.cardHeader}>
+                <View style={styles.cardHeaderText}>
+                  <Text style={styles.cardLabel}>
+                    {t("budget.screen.summary.totalSpending")}
+                  </Text>
+                  <CountUpText
+                    style={styles.spentAmount}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    value={spent}
+                    format={(amount) => formatMoney(amount, currencyCode)}
+                    resetKey={`${activeWorkspaceId}-${budgetMonth}`}
+                  />
+                  {formatSecondaryCurrency(spent) && (
+                    <Text style={styles.secondaryAmount}>
+                      {formatSecondaryCurrency(spent)}
+                    </Text>
+                  )}
+                </View>
+
                 <Pressable
-                  key={name}
-                  onPress={() => selectMonth(pickerYear, index)}
-                  style={[
-                    styles.monthCell,
-                    isToday && { borderColor: accent.accent },
-                    isSelected && {
-                      backgroundColor: accent.accent,
-                      borderColor: accent.accent,
-                    },
+                  style={({ pressed }) => [
+                    styles.manageChip,
+                    { backgroundColor: accent.accentLight },
+                    pressed && styles.manageChipPressed,
                   ]}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/budget/manage",
+                      params: { month: budgetMonth },
+                    })
+                  }
+                  hitSlop={6}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={t("budget.screen.actions.manage")}
                 >
+                  <Pencil size={14} color={accent.accentDark} />
                   <Text
                     style={[
-                      styles.monthCellText,
-                      isSelected && styles.monthCellTextSelected,
+                      styles.manageChipText,
+                      { color: accent.accentDark },
                     ]}
                   >
-                    {name}
+                    {t("budget.screen.actions.manage")}
                   </Text>
                 </Pressable>
-              );
-            })}
-          </View>
+              </View>
+
+              <View style={styles.progressBlock}>
+                <View style={styles.statusRow}>
+                  <View
+                    style={[
+                      styles.statusChip,
+                      { backgroundColor: getStatusBackground(overallStatus) },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.statusDot,
+                        { backgroundColor: progressColor },
+                      ]}
+                    />
+                    <Text style={[styles.statusText, { color: progressColor }]}>
+                      {t(getStatusTranslationKey(overallStatus))}
+                    </Text>
+                  </View>
+
+                  <Text style={styles.statusPercentage}>
+                    {t("budget.screen.status.used", {
+                      percentage: percentage.toFixed(1),
+                    })}
+                  </Text>
+                </View>
+
+                <View style={styles.progressWrap}>
+                  <View style={styles.progressTrack}>
+                    <View
+                      style={[
+                        styles.progressFill,
+                        {
+                          width: `${progress * 100}%`,
+                          backgroundColor: progressColor,
+                        },
+                      ]}
+                    />
+                  </View>
+
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.progressPin,
+                      {
+                        left: `${progress * 100}%`,
+                        borderColor: progressColor,
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.summaryDivider} />
+
+              <View style={styles.summaryRow}>
+                <View style={styles.summaryCell}>
+                  <Text style={styles.summaryLabel}>
+                    {t("budget.screen.summary.remaining")}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.summaryAmount,
+                      remaining < 0 && styles.negativeAmount,
+                    ]}
+                  >
+                    {formatMoney(remaining, currencyCode)}
+                  </Text>
+                  {formatSecondaryCurrency(remaining) && (
+                    <Text style={styles.secondaryAmount}>
+                      {formatSecondaryCurrency(remaining)}
+                    </Text>
+                  )}
+                </View>
+
+                <View style={[styles.summaryCell, styles.summaryRight]}>
+                  <Text style={styles.summaryLabel}>
+                    {t("budget.screen.summary.limit")}
+                  </Text>
+                  <Text style={styles.summaryAmount}>
+                    {formatMoney(limit, currencyCode)}
+                  </Text>
+                  {formatSecondaryCurrency(limit) && (
+                    <Text style={styles.secondaryAmount}>
+                      {formatSecondaryCurrency(limit)}
+                    </Text>
+                  )}
+                </View>
+              </View>
+
+              {overallStatus !== "normal" && (
+                <View
+                  style={[
+                    styles.alertCard,
+                    { backgroundColor: getStatusBackground(overallStatus) },
+                  ]}
+                >
+                  <AlertTriangle size={18} color={progressColor} />
+                  <Text style={[styles.alertText, { color: progressColor }]}>
+                    {overallStatus === "over"
+                      ? t("budget.screen.summary.exceeded", {
+                          amount: formatMoney(
+                            Math.abs(remaining),
+                            currencyCode,
+                          ),
+                          secondary: formatSecondaryCurrency(
+                            Math.abs(remaining),
+                          )
+                            ? ` (${formatSecondaryCurrency(Math.abs(remaining))})`
+                            : "",
+                        })
+                      : t("budget.screen.summary.warningMessage", {
+                          percentage: percentage.toFixed(0),
+                        })}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Category budget alerts */}
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>
+                  {t("budget.screen.categories.title")}
+                </Text>
+                <Text style={styles.categoryCount}>
+                  {t("budget.screen.categories.count", {
+                    count: currentOverview.categories.length,
+                  })}
+                </Text>
+              </View>
+
+              {currentOverview.categories.length === 0 ? (
+                <View style={styles.emptyCategoryCard}>
+                  <Text style={styles.emptyCategoryText}>
+                    {t("budget.screen.categories.empty")}
+                  </Text>
+                </View>
+              ) : (
+                currentOverview.categories.map((category) => {
+                  const categoryPercentage =
+                    category.amountLimit > 0
+                      ? (category.amountSpent / category.amountLimit) * 100
+                      : 0;
+
+                  const categoryStatus = getSpendingStatus(categoryPercentage);
+                  const categoryColor = getStatusColor(categoryStatus);
+
+                  const categoryProgress = Math.min(
+                    category.amountLimit > 0
+                      ? category.amountSpent / category.amountLimit
+                      : 0,
+                    1,
+                  );
+
+                  return (
+                    <View key={category.id} style={styles.categoryCard}>
+                      <View style={styles.categoryHeader}>
+                        <View style={styles.categoryInfo}>
+                          <AppIcon
+                            name={category.categoryIcon ?? "Tag"}
+                            size={36}
+                            iconSize={18}
+                            color={category.categoryColor ?? colors.primary}
+                            background
+                            backgroundColor={
+                              category.categoryColor ?? colors.primaryLight
+                            }
+                          />
+
+                          <View style={styles.categoryNameContainer}>
+                            <Text style={styles.categoryName} numberOfLines={1}>
+                              {category.categoryName}
+                            </Text>
+
+                            <Text style={styles.categorySpent}>
+                              {formatMoney(category.amountSpent, currencyCode)}{" "}
+                              {t("budget.screen.categories.of")}{" "}
+                              {formatMoney(category.amountLimit, currencyCode)}
+                            </Text>
+
+                            {formatSecondaryCurrency(category.amountSpent) &&
+                              formatSecondaryCurrency(category.amountLimit) && (
+                                <Text style={styles.secondaryAmount}>
+                                  {formatSecondaryCurrency(
+                                    category.amountSpent,
+                                  )}{" "}
+                                  {t("budget.screen.categories.of")}{" "}
+                                  {formatSecondaryCurrency(
+                                    category.amountLimit,
+                                  )}
+                                </Text>
+                              )}
+                          </View>
+                        </View>
+
+                        <View style={styles.categoryLimitContainer}>
+                          <Text style={styles.categoryPercentage}>
+                            {categoryPercentage.toFixed(0)}%
+                          </Text>
+                          <Text
+                            style={[
+                              styles.categoryStatus,
+                              { color: categoryColor },
+                            ]}
+                          >
+                            {t(getStatusTranslationKey(categoryStatus))}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.categoryProgressTrack}>
+                        <View
+                          style={[
+                            styles.categoryProgressFill,
+                            {
+                              width: `${categoryProgress * 100}%`,
+                              backgroundColor: categoryColor,
+                            },
+                          ]}
+                        />
+                      </View>
+
+                      {categoryStatus !== "normal" && (
+                        <View
+                          style={[
+                            styles.categoryAlert,
+                            {
+                              backgroundColor:
+                                getStatusBackground(categoryStatus),
+                            },
+                          ]}
+                        >
+                          <AlertTriangle size={14} color={categoryColor} />
+                          <Text
+                            style={[
+                              styles.categoryAlertText,
+                              { color: categoryColor },
+                            ]}
+                          >
+                            {categoryStatus === "over"
+                              ? t("budget.screen.categories.exceededBy", {
+                                  amount: formatMoney(
+                                    Math.abs(category.remainingAmount),
+                                    currencyCode,
+                                  ),
+                                  secondary: formatSecondaryCurrency(
+                                    Math.abs(category.remainingAmount),
+                                  )
+                                    ? ` (${formatSecondaryCurrency(Math.abs(category.remainingAmount))})`
+                                    : "",
+                                })
+                              : t("budget.screen.categories.remainingAmount", {
+                                  amount: formatMoney(
+                                    category.remainingAmount,
+                                    currencyCode,
+                                  ),
+                                  secondary: formatSecondaryCurrency(
+                                    category.remainingAmount,
+                                  )
+                                    ? ` (${formatSecondaryCurrency(category.remainingAmount)})`
+                                    : "",
+                                })}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })
+              )}
+            </View>
+
+            {/* Spending insights */}
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>
+                  {t("budget.screen.insights.title")}
+                </Text>
+                <Lightbulb size={19} color={accent.accent} />
+              </View>
+
+              {spent === 0 ? (
+                <View style={styles.emptyCategoryCard}>
+                  <Text style={styles.emptyCategoryText}>
+                    {t("budget.screen.insights.empty")}
+                  </Text>
+                </View>
+              ) : (
+                <>
+                  {highestSpendingCategory && (
+                    <View style={styles.highlightCard}>
+                      <View
+                        style={[
+                          styles.insightIcon,
+                          { backgroundColor: accent.accentLight },
+                        ]}
+                      >
+                        <TrendingUp size={20} color={accent.accent} />
+                      </View>
+
+                      <View style={styles.insightContent}>
+                        <Text style={styles.insightLabel}>
+                          {t("budget.screen.insights.highest")}
+                        </Text>
+                        <Text style={styles.insightTitle}>
+                          {highestSpendingCategory.categoryName}
+                        </Text>
+                        <Text style={styles.insightDescription}>
+                          {formatMoney(
+                            highestSpendingCategory.amountSpent,
+                            currencyCode,
+                          )}{" "}
+                          (
+                          {t("budget.screen.insights.share", {
+                            percentage: (
+                              (highestSpendingCategory.amountSpent / spent) *
+                              100
+                            ).toFixed(1),
+                          })}
+                          )
+                        </Text>
+
+                        {formatSecondaryCurrency(
+                          highestSpendingCategory.amountSpent,
+                        ) && (
+                          <Text style={styles.secondaryAmount}>
+                            {formatSecondaryCurrency(
+                              highestSpendingCategory.amountSpent,
+                            )}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  )}
+
+                  <View style={styles.insightCard}>
+                    <Text style={styles.insightSectionTitle}>
+                      {t("budget.screen.insights.where")}
+                    </Text>
+
+                    {spendingInsights.map((category) => (
+                      <View
+                        key={category.categoryId ?? "uncategorized"}
+                        style={styles.insightCategory}
+                      >
+                        <View style={styles.insightCategoryHeader}>
+                          <View style={styles.insightCategoryNameRow}>
+                            <AppIcon
+                              name={category.categoryIcon ?? "Tag"}
+                              size={28}
+                              iconSize={14}
+                              color={category.categoryColor ?? colors.primary}
+                              background
+                              backgroundColor={`${category.categoryColor ?? colors.primary}20`}
+                            />
+                            <Text
+                              style={styles.insightCategoryName}
+                              numberOfLines={1}
+                            >
+                              {category.categoryName}
+                            </Text>
+                          </View>
+
+                          <View style={styles.insightCategoryAmount}>
+                            <Text style={styles.insightAmount}>
+                              {formatMoney(category.amountSpent, currencyCode)}
+                            </Text>
+
+                            {formatSecondaryCurrency(category.amountSpent) && (
+                              <Text style={styles.secondaryAmount}>
+                                {formatSecondaryCurrency(category.amountSpent)}
+                              </Text>
+                            )}
+
+                            <Text style={styles.insightPercentage}>
+                              {category.percentage.toFixed(1)}%
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.insightProgressTrack}>
+                          <View
+                            style={[
+                              styles.insightProgressFill,
+                              {
+                                width: `${category.percentage}%`,
+                                backgroundColor:
+                                  category.categoryColor ?? colors.primary,
+                              },
+                            ]}
+                          />
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      <Pressable
+        onPress={() => router.push("/budget/new")}
+        style={({ pressed }) => [
+          styles.fab,
+          {
+            backgroundColor: pressed ? accent.accentDark : accent.accent,
+            shadowColor: accent.accent,
+          },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={t("transactions.accessibility.add")}
+      >
+        <Plus size={26} color={colors.textOnPrimary} />
+      </Pressable>
+
+      {/* Month picker */}
+      <BottomSheetModal
+        visible={monthPickerVisible}
+        onClose={() => setMonthPickerVisible(false)}
+        title={t("budget.screen.monthPicker.title")}
+        subtitle={t("budget.screen.monthPicker.subtitle")}
+      >
+        <View style={styles.pickerYearRow}>
+          <Pressable
+            onPress={() => setPickerYear((year) => year - 1)}
+            style={styles.monthButton}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t("budget.screen.monthPicker.previousYear")}
+          >
+            <ChevronLeft size={20} color={colors.text} />
+          </Pressable>
+
+          <Text style={styles.pickerYear}>{pickerYear}</Text>
 
           <Pressable
-            onPress={() => selectMonth(currentYear, currentMonthIndex)}
-            disabled={isCurrentMonth}
-            style={({ pressed }) => [
-              styles.todayButton,
-              { backgroundColor: accent.accentLight },
-              pressed && styles.todayButtonPressed,
-              isCurrentMonth && styles.todayButtonDisabled,
-            ]}
+            onPress={() => setPickerYear((year) => year + 1)}
+            style={styles.monthButton}
+            hitSlop={8}
             accessibilityRole="button"
+            accessibilityLabel={t("budget.screen.monthPicker.nextYear")}
           >
-            <Text
-              style={[styles.todayButtonText, { color: accent.accentDark }]}
-            >
-              {t("budget.screen.monthPicker.current")}
-            </Text>
+            <ChevronRight size={20} color={colors.text} />
           </Pressable>
-        </BottomSheetModal>
-      </WorkspaceGate>
+        </View>
+
+        <View style={styles.monthGrid}>
+          {monthNames.map((name, index) => {
+            const isSelected =
+              selectedMonth.getFullYear() === pickerYear &&
+              selectedMonth.getMonth() === index;
+
+            const isToday =
+              pickerYear === currentYear && index === currentMonthIndex;
+
+            return (
+              <Pressable
+                key={name}
+                onPress={() => selectMonth(pickerYear, index)}
+                style={[
+                  styles.monthCell,
+                  isToday && { borderColor: accent.accent },
+                  isSelected && {
+                    backgroundColor: accent.accent,
+                    borderColor: accent.accent,
+                  },
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+              >
+                <Text
+                  style={[
+                    styles.monthCellText,
+                    isSelected && styles.monthCellTextSelected,
+                  ]}
+                >
+                  {name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Pressable
+          onPress={() => selectMonth(currentYear, currentMonthIndex)}
+          disabled={isCurrentMonth}
+          style={({ pressed }) => [
+            styles.todayButton,
+            { backgroundColor: accent.accentLight },
+            pressed && styles.todayButtonPressed,
+            isCurrentMonth && styles.todayButtonDisabled,
+          ]}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.todayButtonText, { color: accent.accentDark }]}>
+            {t("budget.screen.monthPicker.current")}
+          </Text>
+        </Pressable>
+      </BottomSheetModal>
     </SafeScreen>
   );
 }
@@ -891,7 +897,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.md,
   },
-
   headerText: {
     flex: 1,
   },
@@ -905,7 +910,6 @@ const styles = StyleSheet.create({
     fontSize: typography.size.caption,
     marginTop: spacing.xs,
   },
-  /* Month selector (sticky) */
   monthSelectorWrap: {
     backgroundColor: colors.background,
     paddingVertical: spacing.xs,
@@ -943,7 +947,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body.semibold,
     color: colors.text,
   },
-  /* Month picker sheet */
   pickerYearRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1000,7 +1003,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body.semibold,
     color: colors.primary,
   },
-  /* States */
   centerState: {
     alignItems: "center",
     justifyContent: "center",
@@ -1066,7 +1068,6 @@ const styles = StyleSheet.create({
     fontSize: typography.size.sm,
     fontFamily: fonts.body.semibold,
   },
-  /* Overview */
   accentTab: {
     position: "absolute",
     top: 0,
@@ -1220,7 +1221,6 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     fontFamily: fonts.body.medium,
   },
-  /* Sections */
   section: {
     gap: spacing.md,
   },
@@ -1250,7 +1250,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.textSecondary,
   },
-  /* Category cards */
   categoryCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -1329,7 +1328,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body.medium,
     flex: 1,
   },
-  /* Insights */
   highlightCard: {
     flexDirection: "row",
     alignItems: "flex-start",

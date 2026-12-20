@@ -22,7 +22,6 @@ import {
 } from "react-native";
 
 // Components
-import { WorkspaceGate } from "@/components/feedback/workspace-gate";
 import { OverviewCard } from "@/components/home/overview-card";
 import SectionHeading from "@/components/home/section-heading";
 import { SafeScreen } from "@/components/layout/safe-screen";
@@ -166,7 +165,7 @@ export default function HomeScreen() {
         : t("home.greeting.evening");
 
   // ---------------------------------------------------------------------------
-  // Derived account data
+  // Workspace-scoped finance data
   // ---------------------------------------------------------------------------
 
   const workspaceAccounts = useMemo(
@@ -175,14 +174,26 @@ export default function HomeScreen() {
     [accounts, activeWorkspaceId],
   );
 
+  const workspaceTransactions = useMemo(
+    () =>
+      transactions.filter(
+        (transaction) => transaction.workspaceId === activeWorkspaceId,
+      ),
+    [transactions, activeWorkspaceId],
+  );
+
   const visibleAccounts = workspaceAccounts.slice(0, 3);
 
   const totalBalanceMinor = useMemo(
     () =>
       activeWorkspaceId
-        ? getWorkspaceBalance(activeWorkspaceId, accounts, transactions)
+        ? getWorkspaceBalance(
+            activeWorkspaceId,
+            workspaceAccounts,
+            workspaceTransactions,
+          )
         : 0,
-    [activeWorkspaceId, accounts, transactions],
+    [activeWorkspaceId, workspaceAccounts, workspaceTransactions],
   );
 
   // ---------------------------------------------------------------------------
@@ -199,8 +210,7 @@ export default function HomeScreen() {
       adjustmentDecrease: 0,
     };
 
-    for (const item of transactions) {
-      if (item.workspaceId !== activeWorkspaceId) continue;
+    for (const item of workspaceTransactions) {
       if (!item.date.startsWith(currentMonthPrefix)) continue;
 
       switch (item.type) {
@@ -231,7 +241,7 @@ export default function HomeScreen() {
     }
 
     return stats;
-  }, [activeWorkspaceId, transactions, currentMonthPrefix]);
+  }, [workspaceTransactions, currentMonthPrefix]);
 
   const monthlyNetBalanceChange =
     monthlyCashFlow.income -
@@ -292,15 +302,15 @@ export default function HomeScreen() {
 
   const recentTransactions = useMemo(
     () =>
-      transactions
-        .filter((item) => item.workspaceId === activeWorkspaceId)
+      workspaceTransactions
+        .slice()
         .sort(
           (a, b) =>
             b.date.localeCompare(a.date) ||
             b.createdAt.localeCompare(a.createdAt),
         )
         .slice(0, 3),
-    [activeWorkspaceId, transactions],
+    [workspaceTransactions],
   );
 
   // ---------------------------------------------------------------------------
@@ -387,558 +397,544 @@ export default function HomeScreen() {
 
   return (
     <SafeScreen backgroundColor={colors.background} edges={["top"]}>
-      <WorkspaceGate>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Header ------------------------------------------------------------- */}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header ------------------------------------------------------------- */}
 
-          <View style={styles.header}>
-            <View style={styles.headerText}>
-              <Text style={styles.greeting}>{greeting} 👋</Text>
-              <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.greeting}>{greeting} 👋</Text>
+            <Text style={styles.subtitle}>{t("home.subtitle")}</Text>
+          </View>
+
+          <Pressable
+            style={[styles.avatar, { backgroundColor: accent.accentLight }]}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.accessibility.openProfile")}
+            onPress={() => router.push("/(tabs)/settings")}
+          >
+            {profile?.avatar_url ? (
+              <Image
+                source={{ uri: profile.avatar_url }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Text style={[styles.avatarText, { color: accent.accentDark }]}>
+                {initials}
+              </Text>
+            )}
+          </Pressable>
+        </View>
+
+        {/* Workspace selector ------------------------------------------------- */}
+
+        <View style={styles.workspaceContainer}>
+          <Pressable
+            style={styles.workspaceSelector}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.accessibility.selectWorkspace", {
+              name: workspace?.name ?? t("home.workspaceFallback"),
+            })}
+            accessibilityHint={t("home.accessibility.selectWorkspaceHint")}
+            onPress={() => setWorkspaceSheetVisible(true)}
+          >
+            <Text style={styles.workspaceFlag}>
+              {getCountryFlag(workspace?.country_code ?? "")}
+            </Text>
+
+            <View style={styles.workspaceInfo}>
+              <Text style={styles.workspaceLabel}>{t("home.workspace")}</Text>
+              <Text style={styles.workspaceName} numberOfLines={1}>
+                {workspace?.name ?? t("home.workspaceFallback")}
+              </Text>
             </View>
 
-            <Pressable
-              style={[styles.avatar, { backgroundColor: accent.accentLight }]}
-              accessibilityRole="button"
-              accessibilityLabel={t("home.accessibility.openProfile")}
-              onPress={() => router.push("/(tabs)/settings")}
-            >
-              {profile?.avatar_url ? (
-                <Image
-                  source={{ uri: profile.avatar_url }}
-                  style={styles.avatarImage}
-                />
-              ) : (
-                <Text style={[styles.avatarText, { color: accent.accentDark }]}>
-                  {initials}
-                </Text>
-              )}
-            </Pressable>
-          </View>
-
-          {/* Workspace selector ------------------------------------------------- */}
-
-          <View style={styles.workspaceContainer}>
-            <Pressable
-              style={styles.workspaceSelector}
-              accessibilityRole="button"
-              accessibilityLabel={t("home.accessibility.selectWorkspace", {
-                name: workspace?.name ?? t("home.workspaceFallback"),
-              })}
-              accessibilityHint={t("home.accessibility.selectWorkspaceHint")}
-              onPress={() => setWorkspaceSheetVisible(true)}
-            >
-              <Text style={styles.workspaceFlag}>
-                {getCountryFlag(workspace?.country_code ?? "")}
-              </Text>
-
-              <View style={styles.workspaceInfo}>
-                <Text style={styles.workspaceLabel}>{t("home.workspace")}</Text>
-                <Text style={styles.workspaceName} numberOfLines={1}>
-                  {workspace?.name ?? t("home.workspaceFallback")}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  styles.currencyChip,
-                  { backgroundColor: accent.accentLight },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.currencyChipText,
-                    { color: accent.accentDark },
-                  ]}
-                >
-                  {currency}
-                </Text>
-              </View>
-
-              <ChevronDown size={20} color={colors.textSecondary} />
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.currencyButton,
-                pressed && { backgroundColor: accent.accentLight },
+            <View
+              style={[
+                styles.currencyChip,
+                { backgroundColor: accent.accentLight },
               ]}
-              accessibilityRole="button"
-              accessibilityLabel={t("home.accessibility.convertCurrency")}
-              accessibilityHint={t("home.accessibility.convertCurrencyHint")}
-              onPress={() => router.push("/currency-converter")}
             >
-              <CircleDollarSign size={22} color={accent.accent} />
-            </Pressable>
-          </View>
+              <Text
+                style={[styles.currencyChipText, { color: accent.accentDark }]}
+              >
+                {currency}
+              </Text>
+            </View>
 
-          {/* Overview ----------------------------------------------------------- */}
+            <ChevronDown size={20} color={colors.textSecondary} />
+          </Pressable>
 
-          <OverviewCard
-            heroColor={heroColor}
-            workspaceId={activeWorkspaceId}
-            countryCode={workspace?.country_code}
-            currency={currency}
-            totalBalanceMinor={totalBalanceMinor}
-            monthStats={monthlyCashFlow}
-            netBalanceChangeMinor={monthlyNetBalanceChange}
-            formatCurrency={formatCurrency}
-            renderSecondaryAmount={renderSecondaryAmount}
+          <Pressable
+            style={({ pressed }) => [
+              styles.currencyButton,
+              pressed && { backgroundColor: accent.accentLight },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.accessibility.convertCurrency")}
+            accessibilityHint={t("home.accessibility.convertCurrencyHint")}
+            onPress={() => router.push("/currency-converter")}
+          >
+            <CircleDollarSign size={22} color={accent.accent} />
+          </Pressable>
+        </View>
+
+        {/* Overview ----------------------------------------------------------- */}
+
+        <OverviewCard
+          heroColor={heroColor}
+          workspaceId={activeWorkspaceId}
+          countryCode={workspace?.country_code}
+          currency={currency}
+          totalBalanceMinor={totalBalanceMinor}
+          monthStats={monthlyCashFlow}
+          netBalanceChangeMinor={monthlyNetBalanceChange}
+          formatCurrency={formatCurrency}
+          renderSecondaryAmount={renderSecondaryAmount}
+        />
+
+        <FadeSlideIn style={styles.sections} triggerKey={activeWorkspaceId}>
+          {/* Accounts ---------------------------------------------------------- */}
+
+          <SectionHeading
+            title={t("home.accounts.title")}
+            action={
+              workspaceAccounts.length > 0
+                ? t("home.accounts.viewAll", {
+                    count: workspaceAccounts.length,
+                  })
+                : undefined
+            }
+            onPress={() => router.push("/accounts/list")}
           />
 
-          <FadeSlideIn style={styles.sections} triggerKey={activeWorkspaceId}>
-            {/* Accounts ---------------------------------------------------------- */}
-
-            <SectionHeading
-              title={t("home.accounts.title")}
-              action={
-                workspaceAccounts.length > 0
-                  ? t("home.accounts.viewAll", {
-                      count: workspaceAccounts.length,
-                    })
-                  : undefined
-              }
-              onPress={() => router.push("/accounts/list")}
-            />
-
-            <View style={styles.listCard}>
-              {workspaceAccounts.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <Text style={styles.emptyTitle}>
-                    {t("home.accounts.emptyTitle")}
-                  </Text>
-                  <Text style={styles.emptySubtitle}>
-                    {t("home.accounts.emptyDescription")}
-                  </Text>
-                </View>
-              ) : (
-                visibleAccounts.map((account, index) => {
-                  const accountBalance = getAccountBalance(
-                    account,
-                    transactions,
-                  );
-
-                  return (
-                    <View key={account.id}>
-                      {index > 0 && <View style={styles.divider} />}
-
-                      <Pressable
-                        onPress={() =>
-                          router.push({
-                            pathname: "/accounts/[id]/edit",
-                            params: { id: account.id },
-                          })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`${account.name}, ${formatAccountType(account.type, t)}, ${formatCurrency(accountBalance)}`}
-                        style={({ pressed }) => [
-                          styles.accountRow,
-                          pressed && styles.accountRowPressed,
-                        ]}
-                      >
-                        <AppIcon
-                          name={account.icon ?? "wallet"}
-                          color={account.color ?? colors.primary}
-                          size={44}
-                          iconSize={21}
-                          background
-                        />
-
-                        <View style={styles.rowDetails}>
-                          <Text style={styles.rowTitle} numberOfLines={1}>
-                            {account.name}
-                          </Text>
-                          <Text style={styles.rowCaption}>
-                            {formatAccountType(account.type, t)}
-                          </Text>
-                        </View>
-
-                        <View style={styles.rowAmountContainer}>
-                          <Text style={styles.rowAmount}>
-                            {formatCurrency(accountBalance)}
-                          </Text>
-                          {renderSecondaryAmount(
-                            accountBalance,
-                            styles.secondaryAmount,
-                          )}
-                        </View>
-                      </Pressable>
-                    </View>
-                  );
-                })
-              )}
-
-              <Pressable
-                style={styles.accountAddButton}
-                accessibilityRole="button"
-                onPress={() => router.push("/accounts/new")}
-              >
-                <Plus size={18} color={accent.accent} />
-                <Text
-                  style={[
-                    styles.accountAddButtonText,
-                    { color: accent.accent },
-                  ]}
-                >
-                  {t("home.accounts.add")}
+          <View style={styles.listCard}>
+            {workspaceAccounts.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyTitle}>
+                  {t("home.accounts.emptyTitle")}
                 </Text>
-              </Pressable>
-            </View>
-
-            {/* Monthly budget ---------------------------------------------------- */}
-
-            <SectionHeading
-              title={t("home.budget.title")}
-              action={hasCurrentBudget ? t("home.budget.view") : undefined}
-              onPress={() => router.push("/(tabs)/budget")}
-            />
-
-            <View style={styles.card}>
-              {budgetLoading && !hasCurrentBudget ? (
-                <Text style={styles.cardCaption}>
-                  {t("home.budget.loading")}
+                <Text style={styles.emptySubtitle}>
+                  {t("home.accounts.emptyDescription")}
                 </Text>
-              ) : budgetError && !hasCurrentBudget ? (
-                <View style={styles.emptyState}>
-                  <Text style={styles.emptyTitle}>
-                    {t("home.budget.unableToLoad")}
-                  </Text>
-                  <Text style={styles.emptySubtitle}>
-                    {t("home.budget.tryAgain")}
-                  </Text>
+              </View>
+            ) : (
+              visibleAccounts.map((account, index) => {
+                const accountBalance = getAccountBalance(
+                  account,
+                  workspaceTransactions,
+                );
 
-                  <Pressable
-                    style={[
-                      styles.smallButton,
-                      { backgroundColor: accent.accent },
-                    ]}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      if (activeWorkspaceId) {
-                        void fetchBudgetOverview(
-                          activeWorkspaceId,
-                          currentBudgetMonth,
-                        );
+                return (
+                  <View key={account.id}>
+                    {index > 0 && <View style={styles.divider} />}
+
+                    <Pressable
+                      onPress={() =>
+                        router.push({
+                          pathname: "/accounts/[id]/edit",
+                          params: { id: account.id },
+                        })
                       }
-                    }}
-                  >
-                    <Text style={styles.smallButtonText}>
-                      {t("home.budget.retry")}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : !hasCurrentBudget ? (
-                <View style={styles.emptyState}>
-                  <Wallet size={28} color={accent.accent} />
-                  <Text style={styles.emptyTitle}>
-                    {t("home.budget.noBudget")}
-                  </Text>
-                  <Text style={styles.emptySubtitle}>
-                    {t("home.budget.createDescription")}
-                  </Text>
-
-                  <Pressable
-                    style={[
-                      styles.smallButton,
-                      { backgroundColor: accent.accent },
-                    ]}
-                    accessibilityRole="button"
-                    onPress={() =>
-                      router.push({
-                        pathname: "/budget/new",
-                        params: { month: currentBudgetMonth },
-                      })
-                    }
-                  >
-                    <Plus size={17} color={colors.textOnPrimary} />
-                    <Text style={styles.smallButtonText}>
-                      {t("home.budget.create")}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <>
-                  <View style={styles.budgetTopRow}>
-                    <View style={styles.budgetTopText}>
-                      <Text style={styles.cardEyebrow}>
-                        {t("home.budget.totalSpent")}
-                      </Text>
-
-                      <Text style={styles.spentAmount}>
-                        {formatCurrency(monthlyBudgetSpent)}
-                      </Text>
-
-                      {renderSecondaryAmount(monthlyBudgetSpent)}
-                    </View>
-
-                    <View
-                      style={[
-                        styles.budgetBadge,
-                        { backgroundColor: budgetStatusBackground },
+                      accessibilityRole="button"
+                      accessibilityLabel={`${account.name}, ${formatAccountType(account.type, t)}, ${formatCurrency(accountBalance)}`}
+                      style={({ pressed }) => [
+                        styles.accountRow,
+                        pressed && styles.accountRowPressed,
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.budgetBadgeText,
-                          { color: budgetStatusColor },
-                        ]}
-                      >
-                        {t("home.budget.used", {
-                          percentage: budgetUsagePercentage,
-                        })}
-                      </Text>
-                    </View>
+                      <AppIcon
+                        name={account.icon ?? "wallet"}
+                        color={account.color ?? colors.primary}
+                        size={44}
+                        iconSize={21}
+                        background
+                      />
+
+                      <View style={styles.rowDetails}>
+                        <Text style={styles.rowTitle} numberOfLines={1}>
+                          {account.name}
+                        </Text>
+                        <Text style={styles.rowCaption}>
+                          {formatAccountType(account.type, t)}
+                        </Text>
+                      </View>
+
+                      <View style={styles.rowAmountContainer}>
+                        <Text style={styles.rowAmount}>
+                          {formatCurrency(accountBalance)}
+                        </Text>
+                        {renderSecondaryAmount(
+                          accountBalance,
+                          styles.secondaryAmount,
+                        )}
+                      </View>
+                    </Pressable>
+                  </View>
+                );
+              })
+            )}
+
+            <Pressable
+              style={styles.accountAddButton}
+              accessibilityRole="button"
+              onPress={() => router.push("/accounts/new")}
+            >
+              <Plus size={18} color={accent.accent} />
+              <Text
+                style={[styles.accountAddButtonText, { color: accent.accent }]}
+              >
+                {t("home.accounts.add")}
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Monthly budget ---------------------------------------------------- */}
+
+          <SectionHeading
+            title={t("home.budget.title")}
+            action={hasCurrentBudget ? t("home.budget.view") : undefined}
+            onPress={() => router.push("/(tabs)/budget")}
+          />
+
+          <View style={styles.card}>
+            {budgetLoading && !hasCurrentBudget ? (
+              <Text style={styles.cardCaption}>{t("home.budget.loading")}</Text>
+            ) : budgetError && !hasCurrentBudget ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyTitle}>
+                  {t("home.budget.unableToLoad")}
+                </Text>
+                <Text style={styles.emptySubtitle}>
+                  {t("home.budget.tryAgain")}
+                </Text>
+
+                <Pressable
+                  style={[
+                    styles.smallButton,
+                    { backgroundColor: accent.accent },
+                  ]}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (activeWorkspaceId) {
+                      void fetchBudgetOverview(
+                        activeWorkspaceId,
+                        currentBudgetMonth,
+                      );
+                    }
+                  }}
+                >
+                  <Text style={styles.smallButtonText}>
+                    {t("home.budget.retry")}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : !hasCurrentBudget ? (
+              <View style={styles.emptyState}>
+                <Wallet size={28} color={accent.accent} />
+                <Text style={styles.emptyTitle}>
+                  {t("home.budget.noBudget")}
+                </Text>
+                <Text style={styles.emptySubtitle}>
+                  {t("home.budget.createDescription")}
+                </Text>
+
+                <Pressable
+                  style={[
+                    styles.smallButton,
+                    { backgroundColor: accent.accent },
+                  ]}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/budget/new",
+                      params: { month: currentBudgetMonth },
+                    })
+                  }
+                >
+                  <Plus size={17} color={colors.textOnPrimary} />
+                  <Text style={styles.smallButtonText}>
+                    {t("home.budget.create")}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <View style={styles.budgetTopRow}>
+                  <View style={styles.budgetTopText}>
+                    <Text style={styles.cardEyebrow}>
+                      {t("home.budget.totalSpent")}
+                    </Text>
+
+                    <Text style={styles.spentAmount}>
+                      {formatCurrency(monthlyBudgetSpent)}
+                    </Text>
+
+                    {renderSecondaryAmount(monthlyBudgetSpent)}
                   </View>
 
-                  <View style={styles.progressWrap}>
-                    <View
-                      style={styles.progressTrack}
-                      accessibilityRole="progressbar"
-                      accessibilityValue={{
-                        min: 0,
-                        max: 100,
-                        now: Math.min(budgetUsagePercentage, 100),
-                      }}
-                    >
-                      <View
-                        style={[
-                          styles.progressFill,
-                          {
-                            width: `${Math.min(budgetUsagePercentage, 100)}%`,
-                            backgroundColor: budgetStatusColor,
-                          },
-                        ]}
-                      />
-                    </View>
-
-                    <View
-                      pointerEvents="none"
+                  <View
+                    style={[
+                      styles.budgetBadge,
+                      { backgroundColor: budgetStatusBackground },
+                    ]}
+                  >
+                    <Text
                       style={[
-                        styles.progressPin,
+                        styles.budgetBadgeText,
+                        { color: budgetStatusColor },
+                      ]}
+                    >
+                      {t("home.budget.used", {
+                        percentage: budgetUsagePercentage,
+                      })}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.progressWrap}>
+                  <View
+                    style={styles.progressTrack}
+                    accessibilityRole="progressbar"
+                    accessibilityValue={{
+                      min: 0,
+                      max: 100,
+                      now: Math.min(budgetUsagePercentage, 100),
+                    }}
+                  >
+                    <View
+                      style={[
+                        styles.progressFill,
                         {
-                          left: `${Math.min(budgetUsagePercentage, 100)}%`,
-                          borderColor: budgetStatusColor,
+                          width: `${Math.min(budgetUsagePercentage, 100)}%`,
+                          backgroundColor: budgetStatusColor,
                         },
                       ]}
                     />
                   </View>
 
-                  <View style={styles.budgetBottomRow}>
-                    <View>
-                      <Text style={styles.cardCaption}>
-                        {t("home.budget.monthlyLimit")}
-                      </Text>
-                      <Text style={styles.budgetValue}>
-                        {formatCurrency(monthlyBudgetLimit)}
-                      </Text>
-                      {renderSecondaryAmount(monthlyBudgetLimit)}
-                    </View>
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.progressPin,
+                      {
+                        left: `${Math.min(budgetUsagePercentage, 100)}%`,
+                        borderColor: budgetStatusColor,
+                      },
+                    ]}
+                  />
+                </View>
 
-                    <View style={styles.alignEnd}>
-                      <Text style={styles.cardCaption}>
-                        {monthlyBudgetRemaining < 0
-                          ? t("home.budget.overBudget")
-                          : t("home.budget.remaining")}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.budgetValue,
-                          {
-                            color:
-                              monthlyBudgetRemaining < 0
-                                ? colors.danger
-                                : accent.accentDark,
-                          },
-                        ]}
-                      >
-                        {formatCurrency(Math.abs(monthlyBudgetRemaining))}
-                      </Text>
-                      {renderSecondaryAmount(Math.abs(monthlyBudgetRemaining))}
-                    </View>
+                <View style={styles.budgetBottomRow}>
+                  <View>
+                    <Text style={styles.cardCaption}>
+                      {t("home.budget.monthlyLimit")}
+                    </Text>
+                    <Text style={styles.budgetValue}>
+                      {formatCurrency(monthlyBudgetLimit)}
+                    </Text>
+                    {renderSecondaryAmount(monthlyBudgetLimit)}
                   </View>
 
-                  {budgetStatus !== "normal" && (
-                    <View
+                  <View style={styles.alignEnd}>
+                    <Text style={styles.cardCaption}>
+                      {monthlyBudgetRemaining < 0
+                        ? t("home.budget.overBudget")
+                        : t("home.budget.remaining")}
+                    </Text>
+                    <Text
                       style={[
-                        styles.statusBanner,
-                        { backgroundColor: budgetStatusBackground },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.statusBannerText,
-                          { color: budgetStatusColor },
-                        ]}
-                      >
-                        {budgetStatus === "warning"
-                          ? t("home.budget.warningMessage")
-                          : t("home.budget.overMessage")}
-                      </Text>
-                    </View>
-                  )}
-                </>
-              )}
-            </View>
-
-            {/* Recent transactions ---------------------------------------------- */}
-
-            <SectionHeading
-              title={t("home.recentTransactions.title")}
-              action={t("home.recentTransactions.seeAll")}
-              onPress={() => router.push("/transactions")}
-            />
-
-            <View style={styles.listCard}>
-              {recentTransactions.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <Text style={styles.emptySubtitle}>
-                    {t("home.recentTransactions.empty")}
-                  </Text>
-                </View>
-              ) : (
-                <TransactionList
-                  transactions={recentTransactions}
-                  accounts={accounts}
-                  primaryCurrency={currency}
-                  converter={activeConverter}
-                  showDate
-                  onTransactionPress={(item) =>
-                    router.push({
-                      pathname: "/transactions/[id]",
-                      params: { id: item.id },
-                    })
-                  }
-                />
-              )}
-            </View>
-
-            {/* Footer ------------------------------------------------------------ */}
-
-            <Text style={styles.footerNote}>{t("home.footerNote")}</Text>
-          </FadeSlideIn>
-
-          {/* Workspace sheet ---------------------------------------------------- */}
-
-          <BottomSheetModal
-            visible={workspaceSheetVisible}
-            onClose={() => setWorkspaceSheetVisible(false)}
-            title={t("home.workspaceSheet.title")}
-            subtitle={t("home.workspaceSheet.subtitle")}
-          >
-            {workspaces.map((item) => {
-              const isActive = item.id === activeWorkspaceId;
-
-              const itemAccent = getWorkspaceAccent(item.id, item.country_code);
-
-              return (
-                <View
-                  key={item.id}
-                  style={[
-                    styles.workspaceOption,
-                    isActive && [
-                      styles.workspaceOptionActive,
-                      {
-                        borderColor: itemAccent.accent,
-                        backgroundColor: itemAccent.accentLight,
-                      },
-                    ],
-                  ]}
-                >
-                  <Pressable
-                    style={styles.workspaceOptionContent}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    accessibilityLabel={`${item.name}, ${item.currency_code}${
-                      isActive
-                        ? `, ${t("home.workspaceSheet.currentlySelected")}`
-                        : ""
-                    }`}
-                    onPress={() => {
-                      setActiveWorkspace(item.id);
-                      setWorkspaceSheetVisible(false);
-                    }}
-                  >
-                    <View
-                      style={[
-                        styles.workspaceOptionFlag,
+                        styles.budgetValue,
                         {
-                          backgroundColor: isActive
-                            ? colors.surface
-                            : itemAccent.accentLight,
+                          color:
+                            monthlyBudgetRemaining < 0
+                              ? colors.danger
+                              : accent.accentDark,
                         },
                       ]}
                     >
-                      <Text style={styles.workspaceOptionFlagText}>
-                        {getCountryFlag(item.country_code ?? "")}
-                      </Text>
-                    </View>
-
-                    <View style={styles.rowDetails}>
-                      <Text style={styles.workspaceOptionName}>
-                        {item.name}
-                      </Text>
-                      <Text style={styles.rowCaption}>
-                        {item.currency_code}
-                      </Text>
-                    </View>
-
-                    {isActive && <Check size={20} color={itemAccent.accent} />}
-                  </Pressable>
-
-                  <View style={styles.workspaceActions}>
-                    <Pressable
-                      style={styles.workspaceActionButton}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("home.workspaceSheet.edit", {
-                        name: item.name,
-                      })}
-                      hitSlop={6}
-                      onPress={() => {
-                        setWorkspaceSheetVisible(false);
-                        router.push({
-                          pathname: "/workspaces/edit",
-                          params: { id: item.id },
-                        });
-                      }}
-                    >
-                      <Pencil size={17} color={colors.textSecondary} />
-                    </Pressable>
-
-                    <Pressable
-                      style={styles.workspaceActionButton}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("home.workspaceSheet.delete", {
-                        name: item.name,
-                      })}
-                      hitSlop={6}
-                      onPress={() => handleDeleteWorkspace(item.id, item.name)}
-                    >
-                      <Trash2 size={17} color={colors.danger} />
-                    </Pressable>
+                      {formatCurrency(Math.abs(monthlyBudgetRemaining))}
+                    </Text>
+                    {renderSecondaryAmount(Math.abs(monthlyBudgetRemaining))}
                   </View>
                 </View>
-              );
-            })}
 
-            <Pressable
-              style={styles.addWorkspaceButton}
-              accessibilityRole="button"
-              onPress={() => {
-                setWorkspaceSheetVisible(false);
-                router.push("/workspaces/new");
-              }}
-            >
-              <Plus size={20} color={colors.primary} />
-              <Text style={styles.addWorkspaceButtonText}>
-                {t("home.workspaceSheet.add")}
-              </Text>
-            </Pressable>
-          </BottomSheetModal>
-        </ScrollView>
-      </WorkspaceGate>
+                {budgetStatus !== "normal" && (
+                  <View
+                    style={[
+                      styles.statusBanner,
+                      { backgroundColor: budgetStatusBackground },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusBannerText,
+                        { color: budgetStatusColor },
+                      ]}
+                    >
+                      {budgetStatus === "warning"
+                        ? t("home.budget.warningMessage")
+                        : t("home.budget.overMessage")}
+                    </Text>
+                  </View>
+                )}
+              </>
+            )}
+          </View>
+
+          {/* Recent transactions ---------------------------------------------- */}
+
+          <SectionHeading
+            title={t("home.recentTransactions.title")}
+            action={t("home.recentTransactions.seeAll")}
+            onPress={() => router.push("/transactions")}
+          />
+
+          <View style={styles.listCard}>
+            {recentTransactions.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptySubtitle}>
+                  {t("home.recentTransactions.empty")}
+                </Text>
+              </View>
+            ) : (
+              <TransactionList
+                transactions={recentTransactions}
+                accounts={workspaceAccounts}
+                primaryCurrency={currency}
+                converter={activeConverter}
+                showDate
+                onTransactionPress={(item) =>
+                  router.push({
+                    pathname: "/transactions/[id]",
+                    params: { id: item.id },
+                  })
+                }
+              />
+            )}
+          </View>
+
+          {/* Footer ------------------------------------------------------------ */}
+
+          <Text style={styles.footerNote}>{t("home.footerNote")}</Text>
+        </FadeSlideIn>
+
+        {/* Workspace sheet ---------------------------------------------------- */}
+
+        <BottomSheetModal
+          visible={workspaceSheetVisible}
+          onClose={() => setWorkspaceSheetVisible(false)}
+          title={t("home.workspaceSheet.title")}
+          subtitle={t("home.workspaceSheet.subtitle")}
+        >
+          {workspaces.map((item) => {
+            const isActive = item.id === activeWorkspaceId;
+
+            const itemAccent = getWorkspaceAccent(item.id, item.country_code);
+
+            return (
+              <View
+                key={item.id}
+                style={[
+                  styles.workspaceOption,
+                  isActive && [
+                    styles.workspaceOptionActive,
+                    {
+                      borderColor: itemAccent.accent,
+                      backgroundColor: itemAccent.accentLight,
+                    },
+                  ],
+                ]}
+              >
+                <Pressable
+                  style={styles.workspaceOptionContent}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isActive }}
+                  accessibilityLabel={`${item.name}, ${item.currency_code}${
+                    isActive
+                      ? `, ${t("home.workspaceSheet.currentlySelected")}`
+                      : ""
+                  }`}
+                  onPress={() => {
+                    setActiveWorkspace(item.id);
+                    setWorkspaceSheetVisible(false);
+                  }}
+                >
+                  <View
+                    style={[
+                      styles.workspaceOptionFlag,
+                      {
+                        backgroundColor: isActive
+                          ? colors.surface
+                          : itemAccent.accentLight,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.workspaceOptionFlagText}>
+                      {getCountryFlag(item.country_code ?? "")}
+                    </Text>
+                  </View>
+
+                  <View style={styles.rowDetails}>
+                    <Text style={styles.workspaceOptionName}>{item.name}</Text>
+                    <Text style={styles.rowCaption}>{item.currency_code}</Text>
+                  </View>
+
+                  {isActive && <Check size={20} color={itemAccent.accent} />}
+                </Pressable>
+
+                <View style={styles.workspaceActions}>
+                  <Pressable
+                    style={styles.workspaceActionButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.workspaceSheet.edit", {
+                      name: item.name,
+                    })}
+                    hitSlop={6}
+                    onPress={() => {
+                      setWorkspaceSheetVisible(false);
+                      router.push({
+                        pathname: "/workspaces/edit",
+                        params: { id: item.id },
+                      });
+                    }}
+                  >
+                    <Pencil size={17} color={colors.textSecondary} />
+                  </Pressable>
+
+                  <Pressable
+                    style={styles.workspaceActionButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.workspaceSheet.delete", {
+                      name: item.name,
+                    })}
+                    hitSlop={6}
+                    onPress={() => handleDeleteWorkspace(item.id, item.name)}
+                  >
+                    <Trash2 size={17} color={colors.danger} />
+                  </Pressable>
+                </View>
+              </View>
+            );
+          })}
+
+          <Pressable
+            style={styles.addWorkspaceButton}
+            accessibilityRole="button"
+            onPress={() => {
+              setWorkspaceSheetVisible(false);
+              router.push("/workspaces/new");
+            }}
+          >
+            <Plus size={20} color={colors.primary} />
+            <Text style={styles.addWorkspaceButtonText}>
+              {t("home.workspaceSheet.add")}
+            </Text>
+          </Pressable>
+        </BottomSheetModal>
+      </ScrollView>
     </SafeScreen>
   );
 }

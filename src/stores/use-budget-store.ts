@@ -1,23 +1,58 @@
 import { create } from "zustand";
 
 import {
-    createBudgetCategory as createBudgetCategoryService,
-    createBudget as createBudgetService,
-    deleteBudgetCategory as deleteBudgetCategoryService,
-    deleteBudget as deleteBudgetService,
-    getBudgetOverview,
-    updateBudgetCategory as updateBudgetCategoryService,
-    updateBudget as updateBudgetService,
+  createBudgetCategory as createBudgetCategoryService,
+  createBudget as createBudgetService,
+  deleteBudgetCategory as deleteBudgetCategoryService,
+  deleteBudget as deleteBudgetService,
+  getBudgetOverview,
+  updateBudgetCategory as updateBudgetCategoryService,
+  updateBudget as updateBudgetService,
 } from "@/services/budget-service";
 
 import type {
-    budgetOverview,
-    createBudgetCategoryInput,
-    createBudgetInput,
-    monthlyBudget,
-    updateBudgetCategoryInput,
-    updateBudgetInput,
+  budgetCategory,
+  budgetOverview,
+  createBudgetCategoryInput,
+  createBudgetInput,
+  monthlyBudget,
+  updateBudgetCategoryInput,
+  updateBudgetInput,
 } from "@/types/budget";
+
+// =====================================================
+// CACHE CONFIGURATION
+// =====================================================
+
+const BUDGET_CACHE_TTL = 30_000;
+
+type budgetCacheEntry = {
+  overview: budgetOverview | null;
+  fetchedAt: number;
+};
+
+const budgetCache = new Map<string, budgetCacheEntry>();
+const budgetRequests = new Map<string, Promise<void>>();
+const budgetCacheVersions = new Map<string, number>();
+
+let budgetGeneration = 0;
+
+function getBudgetCacheKey(workspaceId: string, budgetMonth: string): string {
+  return `${workspaceId}:${budgetMonth}`;
+}
+
+function invalidateBudgetCache(workspaceId: string, budgetMonth: string): void {
+  const key = getBudgetCacheKey(workspaceId, budgetMonth);
+
+  budgetCache.delete(key);
+  budgetRequests.delete(key);
+
+  budgetCacheVersions.set(key, (budgetCacheVersions.get(key) ?? 0) + 1);
+}
+
+// =====================================================
+// STORE TYPES
+// =====================================================
 
 type budgetStore = {
   overview: budgetOverview | null;
@@ -31,66 +66,206 @@ type budgetStore = {
   fetchBudgetOverview: (
     workspaceId: string,
     budgetMonth: string,
+    force?: boolean,
   ) => Promise<void>;
 
-  createBudget: (input: createBudgetInput) => Promise<monthlyBudget>;
+  createBudget: (
+    input: createBudgetInput,
+    refreshOverview?: boolean,
+  ) => Promise<monthlyBudget>;
 
   updateBudget: (budgetId: string, input: updateBudgetInput) => Promise<void>;
 
-  deleteBudget: (budgetId: string) => Promise<void>;
+  deleteBudget: (budgetId: string, refreshOverview?: boolean) => Promise<void>;
 
-  createBudgetCategory: (input: createBudgetCategoryInput) => Promise<void>;
+  createBudgetCategory: (
+    input: createBudgetCategoryInput,
+    refreshOverview?: boolean,
+  ) => Promise<budgetCategory>;
 
   updateBudgetCategory: (
     categoryBudgetId: string,
     input: updateBudgetCategoryInput,
   ) => Promise<void>;
 
-  deleteBudgetCategory: (categoryBudgetId: string) => Promise<void>;
+  deleteBudgetCategory: (
+    categoryBudgetId: string,
+    refreshOverview?: boolean,
+  ) => Promise<void>;
 
   resetBudget: () => void;
 };
 
-let fetchRequestId = 0;
+// =====================================================
+// STORE
+// =====================================================
 
 export const useBudgetStore = create<budgetStore>((set, get) => {
-  const refreshBudget = async () => {
+  // ===================================================
+  // FETCH HELPER
+  // ===================================================
+
+  const loadBudgetOverview = async (
+    workspaceId: string,
+    budgetMonth: string,
+    force = false,
+  ): Promise<void> => {
+    const key = getBudgetCacheKey(workspaceId, budgetMonth);
+
+    const cachedEntry = budgetCache.get(key);
+    const existingRequest = budgetRequests.get(key);
+
+    const isCurrentlySelected = () => {
+      const state = get();
+
+      return (
+        state.loadedWorkspaceId === workspaceId &&
+        state.loadedBudgetMonth === budgetMonth
+      );
+    };
+
+    set({
+      loadedWorkspaceId: workspaceId,
+      loadedBudgetMonth: budgetMonth,
+      overview: cachedEntry?.overview ?? null,
+      error: null,
+      loading: !cachedEntry,
+    });
+
+    if (
+      !force &&
+      cachedEntry &&
+      Date.now() - cachedEntry.fetchedAt < BUDGET_CACHE_TTL
+    ) {
+      set({ loading: false });
+      return;
+    }
+
+    if (existingRequest) {
+      return existingRequest;
+    }
+
+    const generation = budgetGeneration;
+    const cacheVersion = budgetCacheVersions.get(key) ?? 0;
+
+    let request: Promise<void> | undefined;
+
+    request = (async () => {
+      try {
+        const overview = await getBudgetOverview(workspaceId, budgetMonth);
+
+        if (
+          generation !== budgetGeneration ||
+          cacheVersion !== (budgetCacheVersions.get(key) ?? 0)
+        ) {
+          return;
+        }
+
+        budgetCache.set(key, {
+          overview,
+          fetchedAt: Date.now(),
+        });
+
+        if (isCurrentlySelected()) {
+          set({
+            overview,
+            loading: false,
+            error: null,
+          });
+        }
+      } catch (error) {
+        if (
+          generation !== budgetGeneration ||
+          cacheVersion !== (budgetCacheVersions.get(key) ?? 0)
+        ) {
+          return;
+        }
+
+        if (isCurrentlySelected()) {
+          set({
+            loading: false,
+            error: cachedEntry
+              ? null
+              : error instanceof Error
+                ? error.message
+                : "Failed to load budget.",
+          });
+        }
+      } finally {
+        if (request && budgetRequests.get(key) === request) {
+          budgetRequests.delete(key);
+        }
+
+        if (
+          generation === budgetGeneration &&
+          isCurrentlySelected() &&
+          !budgetRequests.has(key)
+        ) {
+          set({ loading: false });
+        }
+      }
+    })();
+
+    budgetRequests.set(key, request);
+
+    return request;
+  };
+
+  // ===================================================
+  // REFRESH CURRENTLY SELECTED BUDGET
+  // ===================================================
+
+  const refreshBudget = async (): Promise<void> => {
     const { loadedWorkspaceId, loadedBudgetMonth } = get();
 
     if (!loadedWorkspaceId || !loadedBudgetMonth) return;
 
-    const requestId = ++fetchRequestId;
+    invalidateBudgetCache(loadedWorkspaceId, loadedBudgetMonth);
 
-    set({
-      loading: true,
-      error: null,
-    });
+    await loadBudgetOverview(loadedWorkspaceId, loadedBudgetMonth, true);
+  };
 
-    try {
-      const overview = await getBudgetOverview(
-        loadedWorkspaceId,
-        loadedBudgetMonth,
-      );
+  // ===================================================
+  // INVALIDATE CURRENTLY SELECTED BUDGET
+  // ===================================================
 
-      if (requestId !== fetchRequestId) return;
+  const invalidateLoadedBudget = (): {
+    workspaceId: string | null;
+    budgetMonth: string | null;
+  } => {
+    const { loadedWorkspaceId, loadedBudgetMonth } = get();
 
-      set({
-        overview,
-        loading: false,
-        error: null,
-      });
-    } catch (error) {
-      if (requestId !== fetchRequestId) return;
+    if (loadedWorkspaceId && loadedBudgetMonth) {
+      invalidateBudgetCache(loadedWorkspaceId, loadedBudgetMonth);
+    }
 
-      set({
-        loading: false,
-        error:
-          error instanceof Error ? error.message : "Failed to load budget.",
-      });
+    return { workspaceId: loadedWorkspaceId, budgetMonth: loadedBudgetMonth };
+  };
 
-      throw error;
+  // ===================================================
+  // REFRESH IF THE SAME BUDGET IS STILL SELECTED
+  // ===================================================
+
+  const refreshIfStillSelected = async (
+    workspaceId: string | null,
+    budgetMonth: string | null,
+    shouldRefresh: boolean,
+  ): Promise<void> => {
+    if (!shouldRefresh || !workspaceId || !budgetMonth) return;
+
+    const state = get();
+
+    if (
+      state.loadedWorkspaceId === workspaceId &&
+      state.loadedBudgetMonth === budgetMonth
+    ) {
+      await loadBudgetOverview(workspaceId, budgetMonth, true);
     }
   };
+
+  // ===================================================
+  // STORE STATE AND ACTIONS
+  // ===================================================
 
   return {
     overview: null,
@@ -105,54 +280,36 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     // FETCH BUDGET OVERVIEW
     // =================================================
 
-    fetchBudgetOverview: async (workspaceId, budgetMonth) => {
-      const requestId = ++fetchRequestId;
-
-      set({
-        overview: null,
-        loading: true,
-        error: null,
-        loadedWorkspaceId: workspaceId,
-        loadedBudgetMonth: budgetMonth,
-      });
-
-      try {
-        const overview = await getBudgetOverview(workspaceId, budgetMonth);
-
-        if (requestId !== fetchRequestId) return;
-
-        set({
-          overview,
-          loading: false,
-          error: null,
-        });
-      } catch (error) {
-        if (requestId !== fetchRequestId) return;
-
-        set({
-          overview: null,
-          loading: false,
-          error:
-            error instanceof Error ? error.message : "Failed to load budget.",
-        });
-      }
+    fetchBudgetOverview: async (workspaceId, budgetMonth, force = false) => {
+      await loadBudgetOverview(workspaceId, budgetMonth, force);
     },
 
     // =================================================
     // CREATE BUDGET
     // =================================================
 
-    createBudget: async (input) => {
+    createBudget: async (input, refreshOverview = true) => {
       set({ error: null });
 
       try {
         const budget = await createBudgetService(input);
 
-        if (
-          get().loadedWorkspaceId === input.workspaceId &&
-          get().loadedBudgetMonth === input.budgetMonth
-        ) {
-          await refreshBudget();
+        // Invalidate the exact workspace and month being created.
+        invalidateBudgetCache(input.workspaceId, input.budgetMonth);
+
+        if (refreshOverview) {
+          const state = get();
+
+          if (
+            state.loadedWorkspaceId === input.workspaceId &&
+            state.loadedBudgetMonth === input.budgetMonth
+          ) {
+            await loadBudgetOverview(
+              input.workspaceId,
+              input.budgetMonth,
+              true,
+            );
+          }
         }
 
         return budget;
@@ -170,11 +327,22 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     // =================================================
 
     updateBudget: async (budgetId, input) => {
+      const { loadedWorkspaceId, loadedBudgetMonth } = get();
+
       set({ error: null });
 
       try {
         await updateBudgetService(budgetId, input);
-        await refreshBudget();
+
+        if (loadedWorkspaceId && loadedBudgetMonth) {
+          invalidateBudgetCache(loadedWorkspaceId, loadedBudgetMonth);
+
+          await refreshIfStillSelected(
+            loadedWorkspaceId,
+            loadedBudgetMonth,
+            true,
+          );
+        }
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Failed to update budget.";
@@ -188,13 +356,19 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     // DELETE BUDGET
     // =================================================
 
-    deleteBudget: async (budgetId) => {
+    deleteBudget: async (budgetId, refreshOverview = true) => {
       set({ error: null });
 
       try {
         await deleteBudgetService(budgetId);
 
-        await refreshBudget();
+        const selected = invalidateLoadedBudget();
+
+        await refreshIfStillSelected(
+          selected.workspaceId,
+          selected.budgetMonth,
+          refreshOverview,
+        );
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Failed to delete budget.";
@@ -208,12 +382,21 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     // CREATE CATEGORY BUDGET
     // =================================================
 
-    createBudgetCategory: async (input) => {
+    createBudgetCategory: async (input, refreshOverview = true) => {
       set({ error: null });
 
       try {
-        await createBudgetCategoryService(input);
-        await refreshBudget();
+        const createdCategory = await createBudgetCategoryService(input);
+
+        const selected = invalidateLoadedBudget();
+
+        await refreshIfStillSelected(
+          selected.workspaceId,
+          selected.budgetMonth,
+          refreshOverview,
+        );
+
+        return createdCategory;
       } catch (error) {
         const message =
           error instanceof Error
@@ -230,12 +413,22 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     // =================================================
 
     updateBudgetCategory: async (categoryBudgetId, input) => {
+      const { loadedWorkspaceId, loadedBudgetMonth } = get();
+
       set({ error: null });
 
       try {
         await updateBudgetCategoryService(categoryBudgetId, input);
 
-        await refreshBudget();
+        if (loadedWorkspaceId && loadedBudgetMonth) {
+          invalidateBudgetCache(loadedWorkspaceId, loadedBudgetMonth);
+
+          await refreshIfStillSelected(
+            loadedWorkspaceId,
+            loadedBudgetMonth,
+            true,
+          );
+        }
       } catch (error) {
         const message =
           error instanceof Error
@@ -251,12 +444,19 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     // DELETE CATEGORY BUDGET
     // =================================================
 
-    deleteBudgetCategory: async (categoryBudgetId) => {
+    deleteBudgetCategory: async (categoryBudgetId, refreshOverview = true) => {
       set({ error: null });
 
       try {
         await deleteBudgetCategoryService(categoryBudgetId);
-        await refreshBudget();
+
+        const selected = invalidateLoadedBudget();
+
+        await refreshIfStillSelected(
+          selected.workspaceId,
+          selected.budgetMonth,
+          refreshOverview,
+        );
       } catch (error) {
         const message =
           error instanceof Error
@@ -273,7 +473,11 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     // =================================================
 
     resetBudget: () => {
-      fetchRequestId++;
+      budgetGeneration++;
+
+      budgetCache.clear();
+      budgetRequests.clear();
+      budgetCacheVersions.clear();
 
       set({
         overview: null,
