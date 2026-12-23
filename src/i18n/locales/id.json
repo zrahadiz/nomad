@@ -253,6 +253,11 @@
       "title": "Filter",
       "subtitle": "Sesuaikan transaksi yang ingin ditampilkan",
       "close": "Tutup filter",
+      "summary": {
+        "allCategories": "Semua kategori",
+        "allAccounts": "Semua akun",
+        "anyAmount": "Semua nominal"
+      },
       "period": "Periode",
       "periods": {
         "all": "Sepanjang waktu",
@@ -265,7 +270,17 @@
       "date": {
         "start": "Tanggal mulai",
         "end": "Tanggal akhir",
-        "invalid": "Masukkan tanggal yang valid dengan format YYYY-MM-DD. Tanggal mulai tidak boleh setelah tanggal akhir."
+        "select": "Pilih tanggal",
+        "previousMonth": "Bulan sebelumnya",
+        "nextMonth": "Bulan berikutnya",
+        "previousYear": "Tahun sebelumnya",
+        "nextYear": "Tahun berikutnya",
+        "previousYears": "12 tahun sebelumnya",
+        "nextYears": "12 tahun berikutnya",
+        "chooseMonth": "Pilih bulan",
+        "chooseYear": "Pilih tahun",
+        "closeCalendar": "Tutup kalender",
+        "invalid": "Pilih tanggal mulai dan akhir. Tanggal mulai tidak boleh setelah tanggal akhir."
       },
       "categories": {
         "title": "Kategori",

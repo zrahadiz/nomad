@@ -1,14 +1,13 @@
 import { useState } from "react";
 
-import DateTimePicker, {
-  DateTimePickerAndroid,
-} from "@react-native-community/datetimepicker";
 import { CalendarDays } from "lucide-react-native";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing } from "@/constants/theme";
-import { formatShortDate, parseLocalDate, toISODate } from "@/lib/helper/date";
+import { formatShortDate } from "@/lib/helper/date";
 import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+import { CalendarDialog } from "@/components/ui/calendar-dialog";
 
 type DatePickerFieldProps = {
   label: string;
@@ -26,43 +25,24 @@ export function DatePickerField({
   minimumDate,
 }: DatePickerFieldProps) {
   const accent = useWorkspaceAccent();
-  const [showIOSPicker, setShowIOSPicker] = useState(false);
-
-  const selectedDate = parseLocalDate(value);
-
-  function openPicker() {
-    if (Platform.OS === "android") {
-      DateTimePickerAndroid.open({
-        value: selectedDate,
-        mode: "date",
-        display: "calendar",
-        maximumDate,
-        minimumDate,
-        onValueChange: (_, selectedDate) => {
-          onChange(toISODate(selectedDate));
-        },
-        onDismiss: () => {
-          // User cancelled. Keep the existing date.
-        },
-      });
-
-      return;
-    }
-
-    setShowIOSPicker(true);
-  }
+  const { i18n } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const locale = i18n.language.startsWith("id") ? "id-ID" : "en-GB";
+  const displayDate = formatShortDate(value, locale, true);
 
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
 
       <Pressable
-        onPress={openPicker}
-        style={styles.field}
+        onPress={() => setIsOpen((open) => !open)}
+        style={[styles.field, isOpen && { borderColor: accent.accent }]}
         accessibilityRole="button"
-        accessibilityLabel={`Select ${label.toLowerCase()}`}
+        accessibilityLabel={`${label}: ${displayDate}`}
+        accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
       >
-        <Text style={styles.value}>{formatShortDate(value)}</Text>
+        <Text style={styles.value}>{displayDate}</Text>
 
         <CalendarDays
           size={20}
@@ -71,27 +51,18 @@ export function DatePickerField({
         />
       </Pressable>
 
-      {Platform.OS === "ios" && showIOSPicker && (
-        <View style={styles.iosPicker}>
-          <DateTimePicker
-            value={selectedDate}
-            mode="date"
-            display="spinner"
-            maximumDate={maximumDate}
-            minimumDate={minimumDate}
-            onValueChange={(_, selectedDate) => {
-              onChange(toISODate(selectedDate));
-            }}
-          />
-
-          <Pressable
-            onPress={() => setShowIOSPicker(false)}
-            style={styles.doneButton}
-          >
-            <Text style={[styles.doneText, { color: accent.accentDark }]}>Done</Text>
-          </Pressable>
-        </View>
-      )}
+      <CalendarDialog
+        visible={isOpen}
+        onClose={() => setIsOpen(false)}
+        title={label}
+        value={value}
+        minimumDate={minimumDate}
+        maximumDate={maximumDate}
+        onSelect={(date) => {
+          onChange(date);
+          setIsOpen(false);
+        }}
+      />
     </View>
   );
 }
@@ -119,20 +90,5 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 16,
     color: colors.text,
-  },
-  iosPicker: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  doneButton: {
-    alignSelf: "flex-end",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  doneText: {
-    color: colors.primary,
-    fontWeight: "600",
-    fontSize: 16,
   },
 });

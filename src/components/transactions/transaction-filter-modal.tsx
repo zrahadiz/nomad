@@ -1,3 +1,5 @@
+import { useEffect, useState, type ReactNode } from "react";
+
 import {
   Modal,
   Pressable,
@@ -9,15 +11,16 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Check, X } from "lucide-react-native";
+import { CalendarDays, Check, ChevronDown, X } from "lucide-react-native";
 
 import { useTranslation } from "react-i18next";
 
 import { FieldError } from "@/components/forms/field-error";
 
-import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import { colors, fonts, radius, spacing, typography, type WorkspaceAccent } from "@/constants/theme";
 
 import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
+import { formatShortDate, isValidDate } from "@/lib/helper/date";
 
 import type {
   FilterAccount,
@@ -28,6 +31,7 @@ import type {
 } from "@/types/transaction";
 
 import { AppIcon } from "../ui/app-icon";
+import { CalendarDialog } from "../ui/calendar-dialog";
 
 export const periods: {
   labelKey: string;
@@ -80,6 +84,47 @@ const sortingOptions: {
     value: "lowest",
   },
 ];
+
+function ExpandableSection({
+  title,
+  summary,
+  expanded,
+  onPress,
+  accent,
+  children,
+}: {
+  title: string;
+  summary: string;
+  expanded: boolean;
+  onPress: () => void;
+  accent: WorkspaceAccent;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.expandableSection}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
+        style={styles.sectionToggle}
+      >
+        <View style={styles.sectionToggleText}>
+          <Text style={styles.filterSectionTitle}>{title}</Text>
+          <Text style={styles.sectionSummary} numberOfLines={1}>{summary}</Text>
+        </View>
+        <View style={[styles.sectionChevron, expanded && { backgroundColor: accent.accentLight }]}>
+          <ChevronDown
+            size={18}
+            color={expanded ? accent.accentDark : colors.textSecondary}
+            style={expanded ? styles.chevronExpanded : undefined}
+          />
+        </View>
+      </Pressable>
+      {expanded ? <View style={styles.sectionBody}>{children}</View> : null}
+    </View>
+  );
+}
 
 type TransactionFilterModalProps = {
   visible: boolean;
@@ -152,10 +197,19 @@ export function TransactionFilterModal({
   amountIsInvalid,
 }: TransactionFilterModalProps) {
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // Brand: accent of the active workspace.
   const accent = useWorkspaceAccent();
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
+  const [accountsExpanded, setAccountsExpanded] = useState(false);
+  const [amountExpanded, setAmountExpanded] = useState(false);
+  const [editingDate, setEditingDate] = useState<"start" | "end" | null>(null);
+  const dateLocale = i18n.language.startsWith("id") ? "id-ID" : "en-GB";
+
+  useEffect(() => {
+    if (amountIsInvalid) setAmountExpanded(true);
+  }, [amountIsInvalid]);
 
   const toggleCategory = (categoryId: string) => {
     onCategoryChange(
@@ -190,6 +244,15 @@ export function TransactionFilterModal({
   });
 
   const isInvalid = customDateIsInvalid || amountIsInvalid;
+  const categorySummary = selectedCategoryIds.length
+    ? categories.filter((item) => selectedCategoryIds.includes(item.id)).map((item) => item.name).join(", ") || `${selectedCategoryIds.length}`
+    : t("transactions.filterModal.summary.allCategories");
+  const accountSummary = selectedAccountIds.length
+    ? accounts.filter((item) => selectedAccountIds.includes(item.id)).map((item) => item.name).join(", ") || `${selectedAccountIds.length}`
+    : t("transactions.filterModal.summary.allAccounts");
+  const amountSummary = minimumAmount.trim() || maximumAmount.trim()
+    ? `${minimumAmount.trim() || "0"} – ${maximumAmount.trim() || "…"} ${currency}`
+    : t("transactions.filterModal.summary.anyAmount");
 
   return (
     <Modal
@@ -197,12 +260,14 @@ export function TransactionFilterModal({
       transparent
       animationType="slide"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={() => editingDate ? setEditingDate(null) : onClose()}
     >
       <View style={styles.modalContainer}>
-        <Pressable style={styles.modalBackdrop} onPress={onClose} />
+        <Pressable style={styles.modalBackdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("transactions.filterModal.close")} />
 
         <View
+          aria-hidden={Boolean(editingDate)}
+          importantForAccessibility={editingDate ? "no-hide-descendants" : "auto"}
           style={[
             styles.bottomSheet,
             {
@@ -252,7 +317,13 @@ export function TransactionFilterModal({
                   return (
                     <Pressable
                       key={period.value}
-                      onPress={() => onPeriodChange(period.value)}
+                      onPress={() => {
+                        onPeriodChange(period.value);
+                        if (period.value !== "custom") setEditingDate(null);
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      aria-checked={selected}
                       style={[
                         styles.optionButton,
                         selected && {
@@ -281,40 +352,35 @@ export function TransactionFilterModal({
 
               {selectedPeriod === "custom" && (
                 <View style={styles.dateRangeContainer}>
-                  <View style={styles.dateInputGroup}>
-                    <Text style={styles.inputLabel}>
-                      {t("transactions.filterModal.date.start")}
-                    </Text>
-                    <TextInput
-                      value={customStartDate}
-                      onChangeText={onStartDateChange}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={colors.textSecondary}
-                      style={[
-                        styles.textInput,
-                        customDateIsInvalid && styles.textInputError,
-                      ]}
-                      autoCapitalize="none"
-                      maxLength={10}
-                    />
-                  </View>
-
-                  <View style={styles.dateInputGroup}>
-                    <Text style={styles.inputLabel}>
-                      {t("transactions.filterModal.date.end")}
-                    </Text>
-                    <TextInput
-                      value={customEndDate}
-                      onChangeText={onEndDateChange}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={colors.textSecondary}
-                      style={[
-                        styles.textInput,
-                        customDateIsInvalid && styles.textInputError,
-                      ]}
-                      autoCapitalize="none"
-                      maxLength={10}
-                    />
+                  <View style={styles.dateFields}>
+                    {([
+                      { key: "start" as const, value: customStartDate },
+                      { key: "end" as const, value: customEndDate },
+                    ]).map(({ key, value }) => {
+                      const label = t(`transactions.filterModal.date.${key}`);
+                      const display = isValidDate(value)
+                        ? formatShortDate(value, dateLocale, true)
+                        : t("transactions.filterModal.date.select");
+                      return (
+                        <View key={key} style={styles.dateInputGroup}>
+                          <Text style={styles.inputLabel}>{label}</Text>
+                          <Pressable
+                            onPress={() => setEditingDate(editingDate === key ? null : key)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${label}: ${display}`}
+                            accessibilityState={{ expanded: editingDate === key }}
+                            aria-expanded={editingDate === key}
+                            style={[
+                              styles.dateButton,
+                              editingDate === key && { borderColor: accent.accent },
+                            ]}
+                          >
+                            <Text style={[styles.dateButtonText, !isValidDate(value) && styles.datePlaceholder]} numberOfLines={1}>{display}</Text>
+                            <CalendarDays size={17} color={accent.accentDark} />
+                          </Pressable>
+                        </View>
+                      );
+                    })}
                   </View>
 
                   {customDateIsInvalid && (
@@ -327,34 +393,14 @@ export function TransactionFilterModal({
               )}
             </View>
 
-            <View style={styles.sheetDivider} />
-
             {/* Categories */}
-            <View style={styles.filterSection}>
-              <View style={styles.sectionTitleRow}>
-                <Text style={styles.filterSectionTitle}>
-                  {t("transactions.filterModal.categories.title")}
-                </Text>
-
-                {selectedCategoryIds.length > 0 && (
-                  <View
-                    style={[
-                      styles.countBadge,
-                      { backgroundColor: accent.accentLight },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.countBadgeText,
-                        { color: accent.accentDark },
-                      ]}
-                    >
-                      {selectedCategoryIds.length}
-                    </Text>
-                  </View>
-                )}
-              </View>
-
+            <ExpandableSection
+              title={t("transactions.filterModal.categories.title")}
+              summary={categorySummary}
+              expanded={categoriesExpanded}
+              onPress={() => setCategoriesExpanded((value) => !value)}
+              accent={accent}
+            >
               <Text style={styles.filterSectionDescription}>
                 {t("transactions.filterModal.categories.description")}
               </Text>
@@ -372,6 +418,10 @@ export function TransactionFilterModal({
                       <Pressable
                         key={category.id}
                         onPress={() => toggleCategory(category.id)}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: selected }}
+                        aria-checked={selected}
+                        accessibilityLabel={activeFilter === "all" ? `${category.name}, ${t(`transactions.filters.${category.type === "income" ? "income" : "expenses"}`)}` : category.name}
                         style={[
                           styles.selectionRow,
                           selected && { backgroundColor: accent.accentLight },
@@ -425,36 +475,16 @@ export function TransactionFilterModal({
                   })}
                 </View>
               )}
-            </View>
-
-            <View style={styles.sheetDivider} />
+            </ExpandableSection>
 
             {/* Accounts */}
-            <View style={styles.filterSection}>
-              <View style={styles.sectionTitleRow}>
-                <Text style={styles.filterSectionTitle}>
-                  {t("transactions.filterModal.accounts.title")}
-                </Text>
-
-                {selectedAccountIds.length > 0 && (
-                  <View
-                    style={[
-                      styles.countBadge,
-                      { backgroundColor: accent.accentLight },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.countBadgeText,
-                        { color: accent.accentDark },
-                      ]}
-                    >
-                      {selectedAccountIds.length}
-                    </Text>
-                  </View>
-                )}
-              </View>
-
+            <ExpandableSection
+              title={t("transactions.filterModal.accounts.title")}
+              summary={accountSummary}
+              expanded={accountsExpanded}
+              onPress={() => setAccountsExpanded((value) => !value)}
+              accent={accent}
+            >
               <Text style={styles.filterSectionDescription}>
                 {t("transactions.filterModal.accounts.description")}
               </Text>
@@ -475,6 +505,10 @@ export function TransactionFilterModal({
                       <Pressable
                         key={account.id}
                         onPress={() => toggleAccount(account.id)}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: selected }}
+                        aria-checked={selected}
+                        accessibilityLabel={account.name}
                         style={[
                           styles.selectionRow,
                           selected && { backgroundColor: accent.accentLight },
@@ -516,16 +550,16 @@ export function TransactionFilterModal({
                   })}
                 </View>
               )}
-            </View>
-
-            <View style={styles.sheetDivider} />
+            </ExpandableSection>
 
             {/* Amount range */}
-            <View style={styles.filterSection}>
-              <Text style={styles.filterSectionTitle}>
-                {t("transactions.filterModal.amount.title")}
-              </Text>
-
+            <ExpandableSection
+              title={t("transactions.filterModal.amount.title")}
+              summary={amountSummary}
+              expanded={amountExpanded || amountIsInvalid}
+              onPress={() => setAmountExpanded((value) => !value)}
+              accent={accent}
+            >
               <Text style={styles.filterSectionDescription}>
                 {t("transactions.filterModal.amount.description", {
                   currency,
@@ -540,6 +574,7 @@ export function TransactionFilterModal({
                   <TextInput
                     value={minimumAmount}
                     onChangeText={onMinimumAmountChange}
+                    accessibilityLabel={t("transactions.filterModal.amount.minimum")}
                     placeholder="0.00"
                     placeholderTextColor={colors.textSecondary}
                     keyboardType="decimal-pad"
@@ -563,6 +598,7 @@ export function TransactionFilterModal({
                   <TextInput
                     value={maximumAmount}
                     onChangeText={onMaximumAmountChange}
+                    accessibilityLabel={t("transactions.filterModal.amount.maximum")}
                     placeholder="0.00"
                     placeholderTextColor={colors.textSecondary}
                     keyboardType="decimal-pad"
@@ -580,9 +616,7 @@ export function TransactionFilterModal({
                   message={t("transactions.filterModal.amount.invalid")}
                 />
               )}
-            </View>
-
-            <View style={styles.sheetDivider} />
+            </ExpandableSection>
 
             {/* Sorting */}
             <View style={styles.filterSection}>
@@ -598,6 +632,9 @@ export function TransactionFilterModal({
                     <Pressable
                       key={option.value}
                       onPress={() => onSortChange(option.value)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      aria-checked={selected}
                       style={[
                         styles.optionButton,
                         selected && {
@@ -662,6 +699,18 @@ export function TransactionFilterModal({
             </Pressable>
           </View>
         </View>
+        <CalendarDialog
+          embedded
+          visible={Boolean(editingDate)}
+          title={t(editingDate === "start" ? "transactions.filterModal.date.start" : "transactions.filterModal.date.end")}
+          value={editingDate === "start" ? customStartDate : customEndDate}
+          onClose={() => setEditingDate(null)}
+          onSelect={(date) => {
+            if (editingDate === "start") onStartDateChange(date);
+            else onEndDateChange(date);
+            setEditingDate(null);
+          }}
+        />
       </View>
     </Modal>
   );
@@ -679,9 +728,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(42, 38, 32, 0.45)",
   },
   bottomSheet: {
-    backgroundColor: colors.background,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     paddingTop: spacing.md,
     overflow: "hidden",
     flexShrink: 1,
@@ -733,11 +782,12 @@ const styles = StyleSheet.create({
   sheetContent: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
 
   filterSection: {
     gap: spacing.md,
+    paddingVertical: spacing.sm,
   },
 
   filterSectionTitle: {
@@ -746,34 +796,43 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body.semibold,
   },
 
-  sectionTitleRow: {
+  expandableSection: {
+    backgroundColor: colors.background,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  sectionToggle: {
+    minHeight: 68,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: spacing.md,
+    padding: spacing.md,
   },
-
-  countBadge: {
-    minWidth: 22,
-    alignItems: "center",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
+  sectionToggleText: { flex: 1, minWidth: 0, gap: spacing.xs },
+  sectionSummary: {
+    color: colors.textSecondary,
+    fontSize: typography.size.caption,
+    fontFamily: fonts.body.regular,
+  },
+  sectionChevron: {
+    width: 32,
+    height: 32,
     borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
-
-  countBadgeText: {
-    fontSize: typography.size.xs,
-    fontFamily: fonts.body.semibold,
+  chevronExpanded: { transform: [{ rotate: "180deg" }] },
+  sectionBody: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
+    gap: spacing.md,
   },
 
   filterSectionDescription: {
     color: colors.textSecondary,
     fontSize: typography.size.xs,
     marginTop: -spacing.xs,
-  },
-
-  sheetDivider: {
-    height: 1,
-    backgroundColor: colors.border,
   },
 
   optionGrid: {
@@ -783,7 +842,7 @@ const styles = StyleSheet.create({
   },
 
   optionButton: {
-    minHeight: 40,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -792,13 +851,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    borderRadius: radius.full,
+    backgroundColor: colors.background,
   },
 
   optionText: {
     color: colors.textSecondary,
-    fontSize: typography.size.xs,
+    fontSize: typography.size.caption,
     fontFamily: fonts.body.medium,
   },
 
@@ -811,10 +870,27 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
 
+  dateFields: { flexDirection: "row", gap: spacing.sm },
+
   dateInputGroup: {
     flex: 1,
     gap: spacing.xs,
   },
+
+  dateButton: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+  },
+  dateButtonText: { flexShrink: 1, color: colors.text, fontSize: typography.size.sm, fontFamily: fonts.body.medium },
+  datePlaceholder: { color: colors.textSecondary },
 
   inputLabel: {
     color: colors.textSecondary,
@@ -837,8 +913,6 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
   },
 
-
-
   selectionList: {
     gap: spacing.xs,
   },
@@ -850,6 +924,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
+    minHeight: 52,
   },
 
   selectionLeft: {

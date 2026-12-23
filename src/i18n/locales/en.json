@@ -253,6 +253,11 @@
       "title": "Filters",
       "subtitle": "Refine your transactions",
       "close": "Close filters",
+      "summary": {
+        "allCategories": "All categories",
+        "allAccounts": "All accounts",
+        "anyAmount": "Any amount"
+      },
       "period": "Period",
       "periods": {
         "all": "All time",
@@ -265,7 +270,17 @@
       "date": {
         "start": "Start date",
         "end": "End date",
-        "invalid": "Enter valid dates in YYYY-MM-DD format. Start date must not be after end date."
+        "select": "Select date",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "previousYear": "Previous year",
+        "nextYear": "Next year",
+        "previousYears": "Previous 12 years",
+        "nextYears": "Next 12 years",
+        "chooseMonth": "Choose month",
+        "chooseYear": "Choose year",
+        "closeCalendar": "Close calendar",
+        "invalid": "Select a start and end date. The start date must be on or before the end date."
       },
       "categories": {
         "title": "Categories",
