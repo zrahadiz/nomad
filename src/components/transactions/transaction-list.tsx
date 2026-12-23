@@ -48,6 +48,8 @@ export function TransactionList({
             <TransactionItem
               item={item}
               accountName={account?.name}
+              accountIcon={account?.icon}
+              accountColor={account?.color}
               categoryName={category?.name}
               categoryIcon={category?.icon}
               categoryColor={category?.color}

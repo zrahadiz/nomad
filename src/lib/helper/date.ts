@@ -97,6 +97,7 @@ export function formatDisplayDate(value: string, language: string): string {
 export function formatShortDate(
   value: string,
   locale: string = "en-GB",
+  alwaysShowYear: boolean = false,
 ): string {
   if (!isValidDate(value)) return value.trim();
 
@@ -106,7 +107,9 @@ export function formatShortDate(
     day: "numeric",
     month: "short",
     year:
-      date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
+      alwaysShowYear || date.getFullYear() !== new Date().getFullYear()
+        ? "numeric"
+        : undefined,
   });
 }
 
