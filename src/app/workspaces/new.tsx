@@ -1,7 +1,8 @@
+import { FieldError } from "@/components/forms/field-error";
 import { useRef, useState, type ComponentRef } from "react";
 
 import { useRouter } from "expo-router";
-import { AlertTriangle, Check, Search } from "lucide-react-native";
+import { Check, Search } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -347,21 +348,6 @@ export default function NewWorkspaceScreen() {
   );
 }
 
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -489,9 +475,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
 
-  countryOptionSelected: {
-    backgroundColor: colors.primaryLight,
-  },
 
   countryFlag: {
     fontSize: 26,
@@ -605,45 +588,15 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
   },
 
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
 
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
-  },
 
   footerButtons: {
     flexDirection: "row",
     gap: spacing.md,
   },
 
-  cancelButton: {
-    flex: 1,
-    minHeight: 54,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
 
-  cancelButtonPressed: {
-    backgroundColor: colors.background,
-  },
 
-  cancelButtonText: {
-    color: colors.textSecondary,
-    fontSize: typography.size.md,
-    fontFamily: fonts.body.medium,
-  },
 
   createButton: {
     flex: 2,

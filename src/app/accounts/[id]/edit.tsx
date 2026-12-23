@@ -1,3 +1,4 @@
+import { FieldError } from "@/components/forms/field-error";
 import {
   useEffect,
   useMemo,
@@ -8,7 +9,7 @@ import {
 } from "react";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { AlertTriangle, Check, Info, Wallet } from "lucide-react-native";
+import { Check, Info, Wallet } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -21,6 +22,8 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
+import { AccountTypeControl } from "@/components/accounts/account-type-control";
+import { AccountFormCard } from "@/components/accounts/account-form-card";
 import { AccountColorPicker } from "@/components/accounts/account-color-picker";
 import { AccountIconPicker } from "@/components/accounts/account-icon-picker";
 import { AmountInput } from "@/components/forms/amount-input";
@@ -38,7 +41,6 @@ import {
   radius,
   spacing,
   typography,
-  type WorkspaceAccent,
 } from "@/constants/theme";
 
 import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
@@ -364,7 +366,7 @@ export default function EditAccountScreen() {
             <Text style={styles.sectionTitle}>
               {t("accounts.create.accountType")}
             </Text>
-            <SegmentedControl
+            <AccountTypeControl
               options={accountTypeOptions.map((option) => ({
                 ...option,
                 label: t(
@@ -400,7 +402,7 @@ export default function EditAccountScreen() {
           </View>
 
           <View onLayout={trackAnchor("balance")}>
-            <FormCard
+            <AccountFormCard
               title={t("accounts.edit.currentBalance")}
               currency={currency}
               accent={accent}
@@ -455,7 +457,7 @@ export default function EditAccountScreen() {
                   {t("accounts.create.currencyNote", { currency })}
                 </Text>
               </View>
-            </FormCard>
+            </AccountFormCard>
           </View>
 
           <View style={styles.group}>
@@ -564,103 +566,6 @@ function StateScreen({
   );
 }
 
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
-  );
-}
-
-function SegmentedControl<T extends string>({
-  options,
-  value,
-  onChange,
-  accent,
-}: {
-  options: { label: string; value: T }[];
-  value: T;
-  onChange: (value: T) => void;
-  accent: WorkspaceAccent;
-}) {
-  return (
-    <View style={styles.segmented}>
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            style={[
-              styles.segment,
-              selected && { backgroundColor: accent.accentLight },
-            ]}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                selected && [
-                  styles.segmentTextSelected,
-                  { color: accent.accentDark },
-                ],
-              ]}
-              numberOfLines={1}
-            >
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function FormCard({
-  title,
-  currency,
-  accent,
-  error,
-  children,
-}: {
-  title: string;
-  currency?: string;
-  accent: WorkspaceAccent;
-  error?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <View style={[styles.card, styles.cardPadded, error && styles.cardError]}>
-      <View style={styles.formCardHeader}>
-        <Text style={styles.cardLabel}>{title}</Text>
-        {currency ? (
-          <View
-            style={[
-              styles.currencyChip,
-              { backgroundColor: accent.accentLight },
-            ]}
-          >
-            <Text
-              style={[styles.currencyChipText, { color: accent.accentDark }]}
-            >
-              {currency}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
@@ -721,45 +626,6 @@ const styles = StyleSheet.create({
     fontSize: typography.size.md,
   },
   inputError: { borderColor: colors.danger },
-  cardError: { borderColor: colors.danger },
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
-  },
-  segmented: {
-    flexDirection: "row",
-    gap: spacing.xs,
-    padding: spacing.xs,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-  },
-  segment: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.md,
-  },
-  segmentText: {
-    color: colors.textSecondary,
-    fontSize: typography.size.sm,
-    fontFamily: fonts.body.medium,
-  },
-  segmentTextSelected: {
-    color: colors.primary,
-    fontFamily: fonts.body.semibold,
-  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -772,22 +638,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: typography.size.sm,
     fontFamily: fonts.body.medium,
-  },
-  formCardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  currencyChip: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  currencyChipText: {
-    color: colors.primary,
-    fontSize: typography.size.xs,
-    fontFamily: fonts.body.semibold,
   },
   divider: { height: 1, backgroundColor: colors.border },
   recordedRow: {

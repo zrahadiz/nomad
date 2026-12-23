@@ -48,22 +48,6 @@ export async function getAccounts(
   return (data as accountRow[]).map(mapAccount);
 }
 
-// Fetch one account by ID.
-export async function getAccountById(
-  id: string,
-): Promise<financialAccount | null> {
-  const { data, error } = await supabase
-    .from("accounts")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data) return null;
-
-  return mapAccount(data as accountRow);
-}
-
 // Create a new account.
 export async function createAccount(
   input: createAccountInput,

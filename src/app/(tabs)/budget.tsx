@@ -226,7 +226,7 @@ export default function BudgetScreen() {
   const handleRetry = () => {
     if (!activeWorkspaceId) return;
 
-    void fetchBudgetOverview(activeWorkspaceId, budgetMonth);
+    void fetchBudgetOverview(activeWorkspaceId, budgetMonth, true);
   };
 
   return (
@@ -290,7 +290,7 @@ export default function BudgetScreen() {
               {t("budget.screen.states.loading")}
             </Text>
           </View>
-        ) : error && !hasCurrentOverview ? (
+        ) : error && !currentOverview ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>
               {t("budget.screen.states.loadError")}
@@ -325,6 +325,25 @@ export default function BudgetScreen() {
           </View>
         ) : (
           <>
+            {error && (
+              <View style={styles.emptyCard} accessibilityRole="alert">
+                <Text style={styles.emptyDescription}>
+                  {t("budget.screen.states.refreshError")}
+                </Text>
+                <Pressable
+                  style={[
+                    styles.retryButton,
+                    { backgroundColor: accent.accent },
+                  ]}
+                  onPress={handleRetry}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.retryButtonText}>
+                    {t("budget.screen.states.retry")}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
             {/* Overall budget */}
             <View style={styles.overviewCard}>
               <View
@@ -1041,22 +1060,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: "center",
   },
-  createBudgetButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
-    marginTop: spacing.sm,
-  },
-  createBudgetButtonText: {
-    color: colors.textOnPrimary,
-    fontSize: typography.size.sm,
-    fontFamily: fonts.body.semibold,
-  },
   retryButton: {
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.xl,
@@ -1270,16 +1273,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     flex: 1,
   },
-  categoryIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  categoryEmoji: {
-    fontSize: 18,
-  },
   categoryNameContainer: {
     flex: 1,
     gap: 3,
@@ -1390,11 +1383,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     flex: 1,
-  },
-  insightCategoryDot: {
-    width: 8,
-    height: 8,
-    borderRadius: radius.full,
   },
   insightCategoryName: {
     fontSize: typography.size.caption,

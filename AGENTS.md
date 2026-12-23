@@ -1,41 +1,95 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Nomad - Project Instructions
 
-## Expo has changed — do not trust your training data
+## Project Overview
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+Nomad is a personal finance mobile application built with React Native, Expo, TypeScript, Supabase, and Zustand.
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+The goal is to help users manage their finances across different workspaces and currencies, with a warm, minimalist user experience.
 
-## Commands
+## Technology Stack
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+- React Native
+- Expo SDK 58
+- Expo Router
+- TypeScript
+- React 19
+- Supabase
+- Zustand
+- i18next
+- EAS Build
 
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
-```
+## Architecture
 
-Run lint and typecheck before declaring any task done.
+- `src/app/`: Expo Router screens and navigation.
+- `src/components/`: Reusable UI components.
+- `src/stores/`: Zustand state management.
+- `src/lib/`: Business logic and utilities.
+- `src/constants/`: Theme and shared constants.
+- Supabase: Authentication, database, and backend services.
 
-## Navigation & Routing
+Inspect the actual repository before assuming specific file names or APIs.
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+## Important Business Rules
 
-## Building with EAS
+1. Every account in a workspace must use that workspace's currency.
+2. Transactions do not have their own currency field. Their amounts use the associated account/workspace currency.
+3. Transfers can involve different workspaces and currencies.
+4. Budgets are monthly and do not roll over.
+5. Budget warnings should appear at 80%, with over-budget status at 100%.
+6. Resetting all data must preserve authentication, profile, and preferences.
+7. Negative account balances are supported.
+8. Transaction amount validation should remain separate from account balance validation.
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+## Financial Calculations
 
-## Rules
+- Store monetary values in minor units (integers).
+- IDR, JPY, and KRW use zero decimal places.
+- MYR, USD, AUD, SGD, EUR, GBP, and CAD use two decimal places.
+- KWD, BHD, and OMR use three decimal places.
+- Do not use floating-point arithmetic for monetary calculations when integer arithmetic is appropriate.
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+## UI and Design
+
+Use the existing theme tokens instead of hardcoding colors or spacing.
+
+Existing visual direction:
+
+- Warm minimalist design.
+- Primary green: #245C45.
+- Background: #F8F7F2.
+- White surfaces.
+- Clear typography and restrained use of color.
+
+Preserve existing UI patterns and reusable components.
+
+## Development Guidelines
+
+- Use TypeScript and preserve existing types.
+- Follow the existing project architecture.
+- Prefer reusable components and utilities.
+- Avoid unnecessary dependencies.
+- Avoid duplicating data-fetching logic.
+- Preserve cached data during background refreshes.
+- Handle loading, empty, and error states correctly.
+- Do not change database schemas or migrations without explicit approval.
+- Do not change authentication, financial calculations, or business rules without explaining the impact first.
+- Never expose environment variables, Supabase keys, or credentials.
+- Do not overwrite existing work without inspecting it first.
+
+## Working Style
+
+Before implementing a task:
+
+1. Inspect the relevant files and existing implementation.
+2. Explain the root cause or proposed approach.
+3. Identify affected files.
+4. Present a concise implementation plan.
+
+After implementation:
+
+1. Run relevant TypeScript checks and tests.
+2. Report the files changed.
+3. Explain what changed and why.
+4. Report any remaining warnings or issues.
+
+Do not commit, push, deploy, or modify external services without explicit approval.

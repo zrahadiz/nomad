@@ -1,3 +1,4 @@
+import { FieldError } from "@/components/forms/field-error";
 import {
   useEffect,
   useMemo,
@@ -10,7 +11,6 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import {
-  AlertTriangle,
   ArrowDownRight,
   ArrowLeftRight,
   ArrowUpRight,
@@ -822,21 +822,6 @@ export default function EditTransactionScreen() {
   );
 }
 
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
-  );
-}
-
 function StateScreen({
   icon,
   title,
@@ -923,18 +908,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   cardError: { borderColor: colors.danger },
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
-  },
   divider: {
     height: 1,
     backgroundColor: colors.border,

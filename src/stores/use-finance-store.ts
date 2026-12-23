@@ -21,6 +21,7 @@ import {
   getTransfers,
 } from "@/services/transfer-service";
 
+import { normalizeBudgetMonth } from "@/lib/finance/budget";
 import { useBudgetStore } from "@/stores/use-budget-store";
 
 import type {
@@ -130,6 +131,28 @@ async function refreshBudgetIfNeeded(
 
 function isCacheFresh(fetchedAt: number | undefined) {
   return fetchedAt !== undefined && Date.now() - fetchedAt < FINANCE_CACHE_TTL;
+}
+
+async function invalidateExpenseBudgets(
+  transaction: transaction,
+  previous?: transaction,
+  previousRequired = false,
+) {
+  const expenses = [previous, transaction].filter(
+    (item): item is transaction => item?.type === "expense",
+  );
+  if (expenses.length === 0) return;
+
+  const months = expenses
+    .map((item) => normalizeBudgetMonth(item.date))
+    .filter((month): month is string => month !== null);
+
+  await useBudgetStore.getState().invalidateExpenseBudgets(
+    transaction.workspaceId,
+    (previousRequired && !previous) || months.length !== expenses.length
+      ? null
+      : months,
+  );
 }
 
 export const useFinanceStore = create<financeState>((set, get) => ({
@@ -443,7 +466,7 @@ export const useFinanceStore = create<financeState>((set, get) => ({
       };
     });
 
-    await refreshBudgetIfNeeded(transaction.workspaceId, [transaction]);
+    await invalidateExpenseBudgets(transaction);
 
     return transaction;
   },
@@ -482,10 +505,7 @@ export const useFinanceStore = create<financeState>((set, get) => ({
       };
     });
 
-    await refreshBudgetIfNeeded(transaction.workspaceId, [
-      previousTransaction,
-      transaction,
-    ]);
+    await invalidateExpenseBudgets(transaction, previousTransaction, true);
 
     return transaction;
   },
@@ -566,7 +586,7 @@ export const useFinanceStore = create<financeState>((set, get) => ({
       };
     });
 
-    await refreshBudgetIfNeeded(transaction.workspaceId, [transaction]);
+    await invalidateExpenseBudgets(transaction);
   },
 
   adjustAccountBalance: async (accountId, targetBalanceMinor) => {

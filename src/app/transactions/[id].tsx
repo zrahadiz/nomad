@@ -682,32 +682,9 @@ const styles = StyleSheet.create({
   },
 
   /* Header */
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
 
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
-  headerTitle: {
-    color: colors.text,
-    fontSize: typography.size.lg,
-    fontFamily: fonts.body.semibold,
-  },
 
-  headerSpacer: {
-    width: 40,
-  },
 
   /* Hero */
   heroCard: {
@@ -783,9 +760,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
 
-  flag: {
-    fontSize: 20,
-  },
 
   connector: {
     flexDirection: "row",

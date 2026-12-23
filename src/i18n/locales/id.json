@@ -1,14 +1,11 @@
 {
   "common": {
+    "clear": "Hapus",
     "save": "Simpan",
     "cancel": "Batal",
     "delete": "Hapus",
-    "edit": "Ubah",
-    "search": "Cari",
     "retry": "Coba lagi",
     "loading": "Memuat...",
-    "seeAll": "Lihat semua",
-    "done": "Selesai",
     "tryAgain": "Silakan coba lagi.",
     "saving": "Menyimpan...",
     "goBack": "Kembali",
@@ -18,12 +15,6 @@
   },
   "monthYearPicker": {
     "title": "Pilih Bulan"
-  },
-  "navigation": {
-    "home": "Beranda",
-    "transactions": "Transaksi",
-    "budget": "Anggaran",
-    "settings": "Pengaturan"
   },
   "tabs": {
     "home": "Beranda",
@@ -65,14 +56,9 @@
     "subtitle": "Kelola preferensi dan pengaturan akun Anda.",
     "preferences": "Preferensi",
     "account": "Akun",
-    "general": "Umum",
     "language": {
       "title": "Bahasa",
-      "description": "Pilih bahasa aplikasi",
-      "options": {
-        "en": "Bahasa Inggris",
-        "id": "Bahasa Indonesia"
-      }
+      "description": "Pilih bahasa aplikasi"
     },
     "profile": {
       "title": "Kelola Profil",
@@ -87,10 +73,8 @@
       "permissionRequired": "Izin diperlukan",
       "photoPermissionMessage": "Izinkan Nomad mengakses galeri foto kamu.",
       "photoError": "Tidak dapat memilih foto",
-      "invalidName": "Nama tidak valid",
       "nameRequired": "Silakan masukkan nama lengkap.",
       "success": "Berhasil",
-      "updateSuccess": "Profil kamu berhasil diperbarui.",
       "updateFailed": "Gagal memperbarui profil",
       "signOutFailed": "Gagal keluar",
       "saveChanges": "Simpan"
@@ -108,14 +92,12 @@
       "passwordHint": "Kata sandi harus terdiri dari minimal 8 karakter.",
       "saveChanges": "Ubah Kata Sandi",
       "setPassword": "Buat Kata Sandi",
-      "invalidPassword": "Kata Sandi Tidak Valid",
       "currentPasswordRequired": "Silakan masukkan kata sandi saat ini.",
       "newPasswordRequired": "Silakan masukkan kata sandi baru.",
       "passwordTooShort": "Kata sandi harus terdiri dari minimal 8 karakter.",
       "passwordMismatch": "Konfirmasi kata sandi tidak cocok.",
       "passwordUnchanged": "Kata sandi baru harus berbeda dari kata sandi saat ini.",
       "success": "Kata Sandi Diperbarui",
-      "updateSuccess": "Kata sandi Anda berhasil diperbarui.",
       "updateFailed": "Gagal Memperbarui Kata Sandi",
       "identityError": "Tidak dapat mengambil informasi autentikasi Anda. Silakan coba lagi."
     },
@@ -180,11 +162,9 @@
       "expenses": "Pengeluaran",
       "transferIn": "Transfer masuk",
       "transferOut": "Transfer keluar",
-      "net": "Arus Kas Bersih",
       "balanceAdjustments": "Penyesuaian saldo",
       "adjustmentIncrease": "Saldo bertambah",
-      "adjustmentDecrease": "Saldo berkurang",
-      "netBalanceChange": "Perubahan saldo bersih"
+      "adjustmentDecrease": "Saldo berkurang"
     },
     "accounts": {
       "title": "Akun Saya",
@@ -252,16 +232,13 @@
     "subtitle": "Pantau keuanganmu di {{workspace}}.",
     "summary": {
       "title": "Ringkasan",
-      "allTime": "Sepanjang waktu",
       "totalIncome": "Total pemasukan",
       "totalExpenses": "Total pengeluaran",
       "transferIn": "Transfer masuk",
       "transferOut": "Transfer keluar",
-      "balanceAdjustments": "Penyesuaian saldo",
       "adjustmentIncrease": "Saldo bertambah",
       "adjustmentDecrease": "Saldo berkurang",
-      "netBalanceChange": "Perubahan saldo bersih",
-      "netBalanceChangeDescription": "Termasuk transfer dan penyesuaian"
+      "netBalanceChange": "Perubahan saldo bersih"
     },
     "filters": {
       "all": "Semua",
@@ -412,38 +389,24 @@
       "alerts": {
         "noWorkspaceTitle": "Tidak ada workspace aktif",
         "noWorkspaceMessage": "Silakan pilih workspace terlebih dahulu.",
-        "accountRequiredTitle": "Akun wajib dipilih",
         "accountRequiredMessage": "Silakan pilih akun.",
-        "categoryRequiredTitle": "Kategori wajib dipilih",
         "categoryRequiredMessage": "Silakan pilih kategori.",
-        "invalidAmountTitle": "Nominal tidak valid",
         "invalidAmountMessage": "Masukkan nominal yang lebih besar dari nol.",
         "invalidCurrencyAmountMessage": "Masukkan nominal yang valid dalam {{currency}}.",
-        "invalidDateTitle": "Tanggal tidak valid",
         "invalidDateMessage": "Silakan masukkan tanggal yang valid.",
         "transactionAddedTitle": "Transaksi ditambahkan",
-        "transactionAddedMessage": "Transaksimu berhasil disimpan.",
         "transactionFailedTitle": "Gagal menambahkan transaksi",
         "transferAddedTitle": "Transfer ditambahkan",
-        "transferAddedMessage": "Transfer berhasil disimpan.",
         "transferFailedTitle": "Gagal membuat transfer",
-        "workspaceRequiredTitle": "Workspace wajib dipilih",
         "workspaceRequiredMessage": "Silakan pilih workspace asal dan tujuan.",
-        "sourceAccountRequiredTitle": "Akun asal wajib dipilih",
         "sourceAccountRequiredMessage": "Silakan pilih akun untuk mengirim uang.",
-        "destinationAccountRequiredTitle": "Akun tujuan wajib dipilih",
         "destinationAccountRequiredMessage": "Silakan pilih akun untuk menerima uang.",
-        "invalidTransferTitle": "Transfer tidak valid",
         "invalidTransferMessage": "Akun asal dan tujuan harus berbeda.",
-        "invalidAccountTitle": "Pemilihan akun tidak valid",
         "invalidAccountMessage": "Pilih akun yang termasuk dalam workspace yang dipilih.",
-        "invalidReceivedAmountTitle": "Nominal diterima tidak valid",
         "invalidExchangeRateMessage": "Masukkan kurs yang valid.",
         "invalidReceivedAmountMessage": "Masukkan nominal yang diterima dalam {{currency}}.",
-        "invalidEffectiveRateTitle": "Kurs tidak valid",
         "invalidEffectiveRateMessage": "Kurs efektif tidak dapat dihitung.",
-        "genericError": "Terjadi kesalahan. Silakan coba lagi.",
-        "ok": "OK"
+        "genericError": "Terjadi kesalahan. Silakan coba lagi."
       },
       "sheets": {
         "fromWorkspaceTitle": "Workspace asal",
@@ -457,9 +420,6 @@
         "destinationAccountSubtitle": "Pilih akun untuk menerima transfer.",
         "categoryTitle": "Pilih kategori",
         "categorySubtitle": "Pilih kategori untuk transaksi ini."
-      },
-      "accessibility": {
-        "select": "{{context}} {{label}}: {{value}}"
       }
     },
     "edit": {
@@ -499,31 +459,24 @@
       },
       "validation": {
         "accountRequired": {
-          "title": "Akun diperlukan",
           "message": "Silakan pilih akun."
         },
         "invalidAccount": {
-          "title": "Akun tidak valid",
           "message": "Silakan pilih akun dari workspace asal."
         },
         "categoryRequired": {
-          "title": "Kategori diperlukan",
           "message": "Silakan pilih kategori."
         },
         "invalidCategory": {
-          "title": "Kategori tidak valid",
           "message": "Silakan pilih kategori yang sesuai dengan jenis transaksi ini."
         },
         "archivedCategory": {
-          "title": "Kategori telah diarsipkan",
           "message": "Silakan pilih kategori yang masih aktif."
         },
         "invalidAmount": {
-          "title": "Jumlah tidak valid",
           "message": "Silakan masukkan jumlah yang lebih besar dari nol."
         },
         "invalidDate": {
-          "title": "Tanggal tidak valid",
           "message": "Silakan masukkan tanggal yang valid."
         }
       },
@@ -595,11 +548,7 @@
   },
   "budget": {
     "title": "Anggaran Bulanan",
-    "monthlyBudget": "Anggaran bulanan",
     "remaining": "Sisa",
-    "spent": "Terpakai",
-    "emptyTitle": "Belum ada anggaran",
-    "emptyDescription": "Buat anggaran bulanan untuk mulai melacak pengeluaranmu.",
     "screen": {
       "subtitle": "Kelola batas pengeluaran bulananmu.",
       "month": {
@@ -610,10 +559,10 @@
       "states": {
         "loading": "Memuat anggaran...",
         "loadError": "Tidak dapat memuat anggaran",
+        "refreshError": "Tidak dapat memperbarui anggaran. Jumlah yang ditampilkan mungkin belum terbaru.",
         "retry": "Coba lagi",
         "noBudget": "Belum ada anggaran",
-        "noBudgetDescription": "Buat anggaran bulanan untuk mulai melacak pengeluaranmu.",
-        "create": "Buat anggaran"
+        "noBudgetDescription": "Buat anggaran bulanan untuk mulai melacak pengeluaranmu."
       },
       "actions": {
         "manage": "Kelola"
@@ -671,7 +620,6 @@
       "categoryLimits": "Dialokasikan ke kategori",
       "warningTitle": "Batas kategori melebihi anggaran keseluruhan",
       "warningDescription": "Total batas kategori lebih tinggi daripada anggaran keseluruhan. Kamu tetap bisa menyimpan anggaran ini, tetapi sebaiknya periksa kembali jumlahnya.",
-      "cancel": "Batal",
       "creating": "Membuat anggaran...",
       "create": "Buat anggaran",
       "addCategoryTitle": "Tambah batas kategori",
@@ -680,13 +628,9 @@
       "alerts": {
         "noWorkspaceTitle": "Belum ada workspace",
         "noWorkspaceMessage": "Silakan pilih workspace terlebih dahulu.",
-        "invalidMonthTitle": "Bulan tidak valid",
         "invalidMonthMessage": "Silakan pilih bulan anggaran yang valid.",
-        "invalidBudgetTitle": "Jumlah anggaran tidak valid",
         "invalidBudgetMessage": "Silakan masukkan batas anggaran keseluruhan yang valid.",
-        "invalidCategoryTitle": "Jumlah kategori tidak valid",
         "invalidCategoryMessage": "Silakan masukkan jumlah yang valid untuk setiap anggaran kategori.",
-        "createdButNotLoaded": "Anggaran berhasil dibuat, tetapi detailnya tidak dapat dimuat. Silakan kembali ke halaman Anggaran dan muat ulang.",
         "createFailedTitle": "Gagal menyelesaikan pembuatan anggaran",
         "genericError": "Terjadi kesalahan saat membuat anggaran."
       }
@@ -708,7 +652,6 @@
       "categoryLimits": "Dialokasikan ke kategori",
       "warningTitle": "Batas kategori melebihi anggaran keseluruhan",
       "warningDescription": "Total batas kategori lebih besar daripada anggaran keseluruhan. Kamu tetap dapat menyimpan perubahan ini.",
-      "cancel": "Batal",
       "saving": "Menyimpan perubahan...",
       "save": "Simpan perubahan",
       "delete": "Hapus anggaran",
@@ -718,13 +661,9 @@
       "loadingBudget": "Memuat anggaran...",
       "noBudget": "Tidak ada anggaran untuk bulan ini.",
       "alerts": {
-        "invalidBudgetTitle": "Jumlah anggaran tidak valid",
         "invalidBudgetMessage": "Masukkan batas anggaran keseluruhan yang valid.",
-        "invalidCategoryTitle": "Jumlah kategori tidak valid",
         "invalidCategoryMessage": "Masukkan jumlah yang valid untuk setiap anggaran kategori.",
         "updatedTitle": "Anggaran diperbarui",
-        "updatedMessage": "Perubahan anggaran berhasil disimpan.",
-        "done": "Selesai",
         "updateFailedTitle": "Tidak dapat memperbarui anggaran",
         "genericUpdateError": "Terjadi kesalahan saat memperbarui anggaran.",
         "deleteConfirmTitle": "Hapus anggaran?",
@@ -790,16 +729,13 @@
         "message": "Silakan pilih workspace terlebih dahulu."
       },
       "selectCurrency": {
-        "title": "Pilih mata uang",
         "message": "Silakan pilih mata uang sekunder."
       },
       "invalidRate": {
-        "title": "Nilai tukar tidak valid",
         "message": "Masukkan nilai tukar yang lebih besar dari nol."
       },
       "saveSuccess": {
-        "title": "Berhasil",
-        "message": "Pengaturan konverter mata uang berhasil disimpan."
+        "title": "Berhasil"
       },
       "saveFailed": {
         "title": "Gagal menyimpan"
@@ -809,8 +745,7 @@
         "message": "Nilai dalam mata uang sekunder tidak akan lagi ditampilkan di workspace ini. Jumlah transaksi asli kamu akan tetap tidak berubah."
       },
       "disableSuccess": {
-        "title": "Berhasil",
-        "message": "Konverter mata uang berhasil dinonaktifkan."
+        "title": "Berhasil"
       },
       "disableFailed": {
         "title": "Gagal menonaktifkan"
@@ -909,9 +844,6 @@
       "typeBank": "Bank",
       "typeEwallet": "E-wallet",
       "typeOther": "Lainnya",
-      "typeSavings": "Tabungan",
-      "typeInvestment": "Investasi",
-      "typeCredit": "Kredit",
       "title": "Akun",
       "across": "{{count}} {{accountLabel}} di {{workspace}}",
       "account": "akun",
@@ -936,7 +868,6 @@
       "deleteFailedMessage": "Terjadi kesalahan. Silakan coba lagi.",
       "deleteErrorLog": "Gagal menghapus akun:",
       "openActionsHint": "Buka tindakan akun",
-      "removeAccountAccessibility": "Hapus akun",
       "balanceAccessibility": "Saldo: {{amount}}"
     },
     "create": {
@@ -958,12 +889,9 @@
       "alerts": {
         "noWorkspaceTitle": "Tidak ada workspace aktif",
         "noWorkspaceMessage": "Silakan pilih workspace terlebih dahulu.",
-        "nameRequiredTitle": "Nama akun diperlukan",
         "nameRequiredMessage": "Silakan masukkan nama akun.",
-        "invalidBalanceTitle": "Saldo awal tidak valid",
         "invalidBalanceMessage": "Masukkan jumlah yang valid dengan maksimal {{decimalDigits}} angka desimal.",
         "successTitle": "Akun berhasil dibuat",
-        "successMessage": "Akun Anda telah berhasil dibuat.",
         "failureTitle": "Akun tidak dapat dibuat",
         "failureMessage": "Terjadi kesalahan. Silakan coba lagi."
       }
@@ -985,14 +913,11 @@
       "alerts": {
         "notFoundTitle": "Akun tidak ditemukan",
         "notFoundMessage": "Akun ini mungkin telah dihapus.",
-        "nameRequiredTitle": "Nama akun diperlukan",
         "nameRequiredMessage": "Silakan masukkan nama akun.",
         "transactionsNotReadyTitle": "Transaksi belum siap",
         "transactionsNotReadyMessage": "Tunggu hingga transaksi akun Anda selesai dimuat.",
-        "invalidBalanceTitle": "Saldo saat ini tidak valid",
         "invalidBalanceMessage": "Masukkan jumlah non-negatif yang valid.",
         "updatedTitle": "Akun berhasil diperbarui",
-        "updatedMessage": "Akun Anda telah berhasil diperbarui.",
         "updateFailedTitle": "Akun tidak dapat diperbarui",
         "genericError": "Terjadi kesalahan. Silakan coba lagi."
       }
@@ -1014,7 +939,6 @@
       "newToNomad": "Baru di Nomad?",
       "createAccount": "Buat akun",
       "alerts": {
-        "missingInformationTitle": "Informasi belum lengkap",
         "missingInformationMessage": "Masukkan email dan kata sandimu.",
         "signInFailedTitle": "Gagal masuk",
         "googleSignInFailedTitle": "Gagal masuk dengan Google",
@@ -1041,11 +965,8 @@
       "alreadyHaveAccount": "Sudah punya akun?",
       "signIn": "Masuk",
       "alerts": {
-        "missingInformationTitle": "Informasi belum lengkap",
         "missingInformationMessage": "Silakan lengkapi semua kolom.",
-        "weakPasswordTitle": "Kata sandi terlalu lemah",
         "weakPasswordMessage": "Kata sandi harus terdiri dari minimal 8 karakter.",
-        "passwordMismatchTitle": "Kata sandi tidak cocok",
         "passwordMismatchMessage": "Kedua kata sandi yang kamu masukkan tidak sama.",
         "checkEmailTitle": "Periksa emailmu",
         "checkEmailMessage": "Kami telah mengirimkan tautan konfirmasi. Verifikasi emailmu sebelum masuk.",

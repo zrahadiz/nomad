@@ -622,6 +622,7 @@ export default function HomeScreen() {
                       void fetchBudgetOverview(
                         activeWorkspaceId,
                         currentBudgetMonth,
+                        true,
                       );
                     }
                   }}
@@ -662,6 +663,33 @@ export default function HomeScreen() {
               </View>
             ) : (
               <>
+                {budgetError && (
+                  <View style={styles.emptyState} accessibilityRole="alert">
+                    <Text style={styles.emptySubtitle}>
+                      {t("budget.screen.states.refreshError")}
+                    </Text>
+                    <Pressable
+                      style={[
+                        styles.smallButton,
+                        { backgroundColor: accent.accent },
+                      ]}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        if (activeWorkspaceId) {
+                          void fetchBudgetOverview(
+                            activeWorkspaceId,
+                            currentBudgetMonth,
+                            true,
+                          );
+                        }
+                      }}
+                    >
+                      <Text style={styles.smallButtonText}>
+                        {t("home.budget.retry")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
                 <View style={styles.budgetTopRow}>
                   <View style={styles.budgetTopText}>
                     <Text style={styles.cardEyebrow}>
@@ -944,9 +972,6 @@ export default function HomeScreen() {
 /* -------------------------------------------------------------------------- */
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
 
   content: {
     padding: spacing.lg,

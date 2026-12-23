@@ -52,11 +52,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.md,
   },
-  googleIcon: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#4285F4",
-  },
   buttonText: {
     fontSize: 15,
     fontWeight: "600",

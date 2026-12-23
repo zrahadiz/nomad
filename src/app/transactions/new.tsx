@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 
 import { useRouter } from "expo-router";
 import {
-  AlertTriangle,
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
@@ -23,6 +22,7 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { AmountInput } from "@/components/forms/amount-input";
+import { FieldError } from "@/components/forms/field-error";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import {
   TransactionFormCard,
@@ -1242,21 +1242,6 @@ export default function NewTransactionScreen() {
   );
 }
 
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
-  );
-}
-
 const typeMeta: Record<
   NewTransactionType,
   { icon: LucideIcon; color: string; background: string }
@@ -1334,18 +1319,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dangerLight,
   },
   cardError: { borderColor: colors.danger },
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
-  },
   descriptionInput: {
     minHeight: 96,
     paddingTop: spacing.md,

@@ -1,5 +1,5 @@
 // hooks/use-animated-color.ts
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing } from "react-native";
 
 /**
@@ -7,21 +7,30 @@ import { Animated, Easing } from "react-native";
  * whenever `color` changes. Use it as the backgroundColor of an <Animated.View>.
  */
 export function useAnimatedColor(color: string, duration = 420) {
-  const progress = useRef(new Animated.Value(1)).current;
-  const pair = useRef({ from: color, to: color });
-  const pending = useRef(false);
-
-  if (pair.current.to !== color) {
-    pair.current = { from: pair.current.to, to: color };
-    pending.current = true;
-    progress.setValue(0);
-  }
+  const targetColor = useRef(color);
+  const progress = useRef<Animated.Value | null>(null);
+  const [animatedColor, setAnimatedColor] = useState<
+    Animated.AnimatedInterpolation<string> | string
+  >(color);
 
   useEffect(() => {
-    if (!pending.current) return;
-    pending.current = false;
+    if (targetColor.current !== color) {
+      const from = targetColor.current;
+      targetColor.current = color;
+      const nextProgress = new Animated.Value(0);
+      progress.current = nextProgress;
+      setAnimatedColor(
+        nextProgress.interpolate({
+          inputRange: [0, 1],
+          outputRange: [from, color],
+        }),
+      );
+    }
 
-    const animation = Animated.timing(progress, {
+    const currentProgress = progress.current;
+    if (!currentProgress) return;
+
+    const animation = Animated.timing(currentProgress, {
       toValue: 1,
       duration,
       easing: Easing.out(Easing.cubic),
@@ -31,10 +40,7 @@ export function useAnimatedColor(color: string, duration = 420) {
     animation.start();
 
     return () => animation.stop();
-  }, [color, duration, progress]);
+  }, [color, duration]);
 
-  return progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [pair.current.from, pair.current.to],
-  });
+  return animatedColor;
 }

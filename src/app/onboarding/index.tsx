@@ -14,6 +14,7 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  Platform,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -62,7 +63,7 @@ export default function OnboardingScreen() {
 
   const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
 
-  // Native-driven values: scroll position (drives everything), looping ambient
+  // Animated values: scroll position (drives everything), looping ambient
   // motion, and the one-time entrance.
   const scrollX = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
@@ -129,7 +130,7 @@ export default function OnboardingScreen() {
         toValue: 1,
         duration: 700,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }).start();
 
       spinAnimation = Animated.loop(
@@ -137,7 +138,7 @@ export default function OnboardingScreen() {
           toValue: 1,
           duration: 30000,
           easing: Easing.linear,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
       );
 
@@ -147,13 +148,13 @@ export default function OnboardingScreen() {
             toValue: 1,
             duration: 2600,
             easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== "web",
           }),
           Animated.timing(bob, {
             toValue: 0,
             duration: 2600,
             easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== "web",
           }),
         ]),
       );
@@ -195,7 +196,7 @@ export default function OnboardingScreen() {
   const onScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { x: scrollX } } }],
     {
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== "web",
       listener: (event: { nativeEvent: { contentOffset: { x: number } } }) => {
         const next = Math.round(event.nativeEvent.contentOffset.x / width);
 

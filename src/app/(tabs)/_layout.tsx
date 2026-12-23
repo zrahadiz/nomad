@@ -36,7 +36,6 @@ const ADD_BUTTON_SIZE = 56;
 
 function CustomTabBar({
   state,
-  descriptors,
   navigateToTab,
   insets,
 }: CustomTabBarProps) {

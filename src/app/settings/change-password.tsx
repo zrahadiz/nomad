@@ -1,3 +1,4 @@
+import { FieldError } from "@/components/forms/field-error";
 import {
   useEffect,
   useRef,
@@ -7,7 +8,7 @@ import {
 } from "react";
 
 import { useRouter } from "expo-router";
-import { AlertTriangle, Eye, EyeOff } from "lucide-react-native";
+import { Eye, EyeOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -116,21 +117,6 @@ function PasswordField({
       </View>
 
       <FieldError message={error} />
-    </View>
-  );
-}
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
     </View>
   );
 }
@@ -446,18 +432,6 @@ const styles = StyleSheet.create({
   visibilityButton: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-  },
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
   },
   helperText: {
     color: colors.textSecondary,

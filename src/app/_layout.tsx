@@ -142,29 +142,7 @@ function RootNavigator() {
           }}
         />
 
-        <Stack.Screen
-          name="accounts/new"
-          options={{
-            ...modalHeaderOptions,
-            title: "Add account",
-          }}
-        />
-
-        <Stack.Screen
-          name="accounts/list"
-          options={{
-            ...modalHeaderOptions,
-            title: "Accounts",
-          }}
-        />
-
-        <Stack.Screen
-          name="accounts/[id]/edit"
-          options={{
-            ...modalHeaderOptions,
-            title: "Edit account",
-          }}
-        />
+        <Stack.Screen name="accounts" options={{ presentation: "modal" }} />
 
         <Stack.Screen
           name="budget/new"

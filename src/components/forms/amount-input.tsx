@@ -52,7 +52,7 @@ export function AmountInput({
       keyboardType="decimal-pad"
       onChangeText={handleChangeText}
       selection={selection}
-      onSelectionChange={({ nativeEvent }) => {
+      onSelectionChange={() => {
         const end = displayValue.length;
 
         setSelection({

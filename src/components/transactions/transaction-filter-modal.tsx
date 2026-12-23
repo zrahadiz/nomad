@@ -9,9 +9,11 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AlertTriangle, Check, X } from "lucide-react-native";
+import { Check, X } from "lucide-react-native";
 
 import { useTranslation } from "react-i18next";
+
+import { FieldError } from "@/components/forms/field-error";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
@@ -317,6 +319,7 @@ export function TransactionFilterModal({
 
                   {customDateIsInvalid && (
                     <FieldError
+                      compact
                       message={t("transactions.filterModal.date.invalid")}
                     />
                   )}
@@ -573,6 +576,7 @@ export function TransactionFilterModal({
 
               {amountIsInvalid && (
                 <FieldError
+                  compact
                   message={t("transactions.filterModal.amount.invalid")}
                 />
               )}
@@ -660,19 +664,6 @@ export function TransactionFilterModal({
         </View>
       </View>
     </Modal>
-  );
-}
-
-function FieldError({ message }: { message: string }) {
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
   );
 }
 
@@ -846,19 +837,7 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
   },
 
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
 
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.xs,
-    fontFamily: fonts.body.medium,
-    lineHeight: 17,
-  },
 
   selectionList: {
     gap: spacing.xs,

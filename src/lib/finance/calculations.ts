@@ -71,24 +71,6 @@ export function getWorkspaceBalance(
   );
 }
 
-export function getMonthlySpending(
-  workspaceId: string,
-  transactions: transaction[],
-  year: number,
-  month: number,
-): number {
-  const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
-
-  return transactions
-    .filter(
-      (item) =>
-        item.workspaceId === workspaceId &&
-        item.type === "expense" &&
-        item.date.startsWith(monthPrefix),
-    )
-    .reduce((total, item) => total + item.amountMinor, 0);
-}
-
 export function formatMoney(
   amountMinor: number,
   currency = "MYR",

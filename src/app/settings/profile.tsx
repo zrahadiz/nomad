@@ -1,8 +1,9 @@
+import { FieldError } from "@/components/forms/field-error";
 import { useRef, useState, type ComponentRef } from "react";
 
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import { AlertTriangle, Camera } from "lucide-react-native";
+import { Camera } from "lucide-react-native";
 
 import { useTranslation } from "react-i18next";
 import {
@@ -235,7 +236,7 @@ export default function ProfileScreen() {
         editable={!saving}
       />
 
-      <FieldError message={nameError} />
+      <FieldError message={nameError} style={{ marginTop: spacing.sm }} />
 
       <Pressable
         onPress={handleSaveProfile}
@@ -253,21 +254,6 @@ export default function ProfileScreen() {
         </Text>
       </Pressable>
     </KeyboardAwareScrollView>
-  );
-}
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
   );
 }
 
@@ -341,19 +327,6 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: colors.danger,
-  },
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-  },
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
   },
   saveButton: {
     padding: spacing.lg,

@@ -1,4 +1,4 @@
-import { getCurrencyDecimalDigits } from "@/lib/finance/currency";
+import { getCurrencyDecimalDigits } from "@/lib/finance/currency-precision";
 
 /**
  * Checks whether a user-entered amount follows

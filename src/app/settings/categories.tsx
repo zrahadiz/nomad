@@ -1,3 +1,4 @@
+import { FieldError } from "@/components/forms/field-error";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 
 import { AlertTriangle, Archive, ChevronRight } from "lucide-react-native";
@@ -708,7 +709,7 @@ export default function CategoriesScreen() {
           style={[styles.nameInput, nameError && styles.inputError]}
         />
 
-        <FieldError message={nameError} />
+        <FieldError message={nameError} style={{ marginTop: spacing.sm }} />
 
         {/* Icon picker */}
         <View style={styles.pickerSection}>
@@ -861,21 +862,6 @@ export default function CategoriesScreen() {
 /* -------------------------------------------------------------------------- */
 /* Field error                                                                 */
 /* -------------------------------------------------------------------------- */
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /* Styles                                                                      */
@@ -1226,20 +1212,7 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
   },
 
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-  },
 
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
-  },
 
   pickerSection: {
     marginTop: spacing.xl,

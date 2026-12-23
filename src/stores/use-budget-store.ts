@@ -29,6 +29,7 @@ const BUDGET_CACHE_TTL = 30_000;
 type budgetCacheEntry = {
   overview: budgetOverview | null;
   fetchedAt: number;
+  invalidated?: boolean;
 };
 
 const budgetCache = new Map<string, budgetCacheEntry>();
@@ -41,10 +42,19 @@ function getBudgetCacheKey(workspaceId: string, budgetMonth: string): string {
   return `${workspaceId}:${budgetMonth}`;
 }
 
-function invalidateBudgetCache(workspaceId: string, budgetMonth: string): void {
+function invalidateBudgetCache(
+  workspaceId: string,
+  budgetMonth: string,
+  preserve = false,
+): void {
   const key = getBudgetCacheKey(workspaceId, budgetMonth);
 
-  budgetCache.delete(key);
+  const cached = budgetCache.get(key);
+  if (preserve && cached) {
+    budgetCache.set(key, { ...cached, invalidated: true });
+  } else {
+    budgetCache.delete(key);
+  }
   budgetRequests.delete(key);
 
   budgetCacheVersions.set(key, (budgetCacheVersions.get(key) ?? 0) + 1);
@@ -67,6 +77,10 @@ type budgetStore = {
     workspaceId: string,
     budgetMonth: string,
     force?: boolean,
+  ) => Promise<void>;
+  invalidateExpenseBudgets: (
+    workspaceId: string,
+    budgetMonths: string[] | null,
   ) => Promise<void>;
 
   createBudget: (
@@ -135,6 +149,7 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     if (
       !force &&
       cachedEntry &&
+      !cachedEntry.invalidated &&
       Date.now() - cachedEntry.fetchedAt < BUDGET_CACHE_TTL
     ) {
       set({ loading: false });
@@ -184,11 +199,8 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
         if (isCurrentlySelected()) {
           set({
             loading: false,
-            error: cachedEntry
-              ? null
-              : error instanceof Error
-                ? error.message
-                : "Failed to load budget.",
+            error:
+              error instanceof Error ? error.message : "Failed to load budget.",
           });
         }
       } finally {
@@ -209,20 +221,6 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
     budgetRequests.set(key, request);
 
     return request;
-  };
-
-  // ===================================================
-  // REFRESH CURRENTLY SELECTED BUDGET
-  // ===================================================
-
-  const refreshBudget = async (): Promise<void> => {
-    const { loadedWorkspaceId, loadedBudgetMonth } = get();
-
-    if (!loadedWorkspaceId || !loadedBudgetMonth) return;
-
-    invalidateBudgetCache(loadedWorkspaceId, loadedBudgetMonth);
-
-    await loadBudgetOverview(loadedWorkspaceId, loadedBudgetMonth, true);
   };
 
   // ===================================================
@@ -282,6 +280,37 @@ export const useBudgetStore = create<budgetStore>((set, get) => {
 
     fetchBudgetOverview: async (workspaceId, budgetMonth, force = false) => {
       await loadBudgetOverview(workspaceId, budgetMonth, force);
+    },
+
+    invalidateExpenseBudgets: async (workspaceId, budgetMonths) => {
+      const state = get();
+      const prefix = `${workspaceId}:`;
+      const months =
+        budgetMonths === null
+          ? [
+              ...new Set([
+                ...[...budgetCache.keys(), ...budgetRequests.keys()]
+                  .filter((key) => key.startsWith(prefix))
+                  .map((key) => key.slice(prefix.length)),
+                ...(state.loadedWorkspaceId === workspaceId &&
+                state.loadedBudgetMonth
+                  ? [state.loadedBudgetMonth]
+                  : []),
+              ]),
+            ]
+          : [...new Set(budgetMonths)];
+
+      for (const month of months) {
+        invalidateBudgetCache(workspaceId, month, true);
+      }
+
+      if (
+        state.loadedWorkspaceId === workspaceId &&
+        state.loadedBudgetMonth &&
+        months.includes(state.loadedBudgetMonth)
+      ) {
+        await loadBudgetOverview(workspaceId, state.loadedBudgetMonth, true);
+      }
     },
 
     // =================================================

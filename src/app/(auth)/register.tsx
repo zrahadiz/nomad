@@ -1,8 +1,9 @@
+import { FieldError } from "@/components/forms/field-error";
 import { useRef, useState, type ComponentRef, type RefObject } from "react";
 
 import { Link, router } from "expo-router";
 
-import { AlertTriangle, Eye, EyeOff } from "lucide-react-native";
+import { Eye, EyeOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -319,21 +320,6 @@ export default function RegisterScreen() {
 }
 
 /* -------------------------------------------------------------------------- */
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /* Password field with a show / hide toggle                                    */
 /* -------------------------------------------------------------------------- */
@@ -510,19 +496,7 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
   },
 
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
 
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
-  },
 
   passwordField: {
     flexDirection: "row",

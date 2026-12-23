@@ -249,36 +249,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
   },
-  backButton: {
-    width: 40,
-    alignItems: "flex-start",
-    justifyContent: "center",
-  },
   headerTitle: {
     fontSize: typography.size.lg,
     fontFamily: fonts.body.bold,
     color: colors.text,
   },
-  headerSpacer: {
-    width: 40,
-  },
   pickerArea: {
     flex: 1,
     justifyContent: "center",
     paddingHorizontal: spacing.xl,
-  },
-  wheelLabels: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    marginBottom: spacing.sm,
-  },
-  columnLabel: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: typography.size.xs,
-    fontFamily: fonts.body.semibold,
-    color: colors.textSecondary,
-    letterSpacing: 1,
   },
   wheels: {
     height: ITEM_HEIGHT * 5,

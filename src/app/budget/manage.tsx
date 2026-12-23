@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-  AlertTriangle,
   Check,
   ChevronDown,
   Lock,
@@ -22,6 +21,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { CategorySelectionModal } from "@/components/budgets/category-selection-modal";
 import { AmountInput } from "@/components/forms/amount-input";
+import { FieldError } from "@/components/forms/field-error";
 import { SafeScreen } from "@/components/layout/safe-screen";
 import { AppIcon } from "@/components/ui/app-icon";
 
@@ -178,10 +178,6 @@ function ManageBudgetContent() {
   const categoryTotalMinor = categoryAmounts.reduce<number>(
     (total, amount) => total + (amount ?? 0),
     0,
-  );
-
-  const hasInvalidCategoryAmount = categoryAmounts.some(
-    (amount) => amount === null,
   );
 
   const exceedsOverallLimit =
@@ -858,49 +854,14 @@ function ManageBudgetContent() {
   );
 }
 
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
   group: { gap: spacing.sm },
   cardError: { borderColor: colors.danger },
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
-  },
 
   /* Header */
-  header: {
-    gap: spacing.xs,
-  },
-  title: {
-    fontSize: typography.size.xl,
-    fontFamily: fonts.display.bold,
-    color: colors.text,
-  },
   workspaceRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1098,11 +1059,6 @@ const styles = StyleSheet.create({
     fontSize: typography.size.sm,
     color: colors.textSecondary,
   },
-  emptyDescription: {
-    fontSize: typography.size.caption,
-    lineHeight: 18,
-    color: colors.textSecondary,
-  },
 
   /* Category cards */
   categoryList: { gap: spacing.md },
@@ -1125,14 +1081,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.sm,
   },
-  categoryIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  categoryIconText: { fontSize: 17, color: colors.text },
   categoryName: {
     flexShrink: 1,
     fontSize: typography.size.sm,
@@ -1257,22 +1205,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  cancelButton: {
-    flex: 1,
-    minHeight: 54,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  cancelButtonPressed: { backgroundColor: colors.background },
-  cancelButtonText: {
-    fontSize: typography.size.md,
-    fontFamily: fonts.body.medium,
-    color: colors.textSecondary,
-  },
   saveButton: {
     flex: 2,
     minHeight: 54,
@@ -1291,18 +1223,4 @@ const styles = StyleSheet.create({
   },
 
   /* Category sheet */
-  modalEmpty: { padding: spacing.lg },
-  categoryOption: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  categoryOptionName: {
-    fontSize: typography.size.sm,
-    fontFamily: fonts.body.medium,
-    color: colors.text,
-  },
 });

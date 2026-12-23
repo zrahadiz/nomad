@@ -4,6 +4,7 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  Platform,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -43,7 +44,7 @@ export function FadeSlideIn({
         toValue: 1,
         duration,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }).start();
     });
 

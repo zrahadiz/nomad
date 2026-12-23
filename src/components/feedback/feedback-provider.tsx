@@ -147,7 +147,7 @@ function DialogView({
       damping: 18,
       stiffness: 240,
       mass: 0.8,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== "web",
     }).start();
   }, [progress, reduceMotion]);
 
@@ -280,7 +280,7 @@ function ToastView({
         toValue,
         duration: 240,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }).start(({ finished }) => {
         if (finished) then?.();
       });

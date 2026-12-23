@@ -1,9 +1,9 @@
+import { FieldError } from "@/components/forms/field-error";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 
 import { useRouter } from "expo-router";
 
 import {
-  AlertTriangle,
   ArrowDown,
   Check,
   ChevronDown,
@@ -682,21 +682,6 @@ export default function CurrencyConverterScreen() {
   );
 }
 
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-
-  return (
-    <View
-      style={styles.fieldError}
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-    >
-      <AlertTriangle size={14} color={colors.danger} />
-      <Text style={styles.fieldErrorText}>{message}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -885,19 +870,7 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
   },
 
-  fieldError: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-  },
 
-  fieldErrorText: {
-    flex: 1,
-    color: colors.danger,
-    fontSize: typography.size.caption,
-    fontFamily: fonts.body.medium,
-    lineHeight: 18,
-  },
 
   chevronOpen: {
     transform: [{ rotate: "180deg" }],
@@ -937,9 +910,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
 
-  currencyOptionSelected: {
-    backgroundColor: colors.primaryLight,
-  },
 
   currencyOptionInfo: {
     flex: 1,
