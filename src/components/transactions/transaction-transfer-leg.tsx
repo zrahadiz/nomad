@@ -7,6 +7,7 @@ import { colors, fonts, spacing, typography } from "@/constants/theme";
 
 import { IconTile } from "@/components/transactions/transaction-detail-row";
 import { AppIcon } from "@/components/ui/app-icon";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 export function TransferLeg({
   label,
@@ -25,6 +26,7 @@ export function TransferLeg({
   amount: string;
   amountColor: string;
 }) {
+  const accent = useWorkspaceAccent();
   const flag = workspace?.country_code
     ? getCountryByCode(workspace.country_code)?.flag
     : undefined;
@@ -34,14 +36,14 @@ export function TransferLeg({
       {account ? (
         <AppIcon
           name={account.icon ?? "wallet"}
-          color={account.color ?? colors.primary}
+          color={account.color ?? accent.accent}
           size={40}
           iconSize={20}
           background
         />
       ) : (
         <IconTile>
-          <Wallet size={20} color={colors.primary} />
+          <Wallet size={20} color={accent.accent} />
         </IconTile>
       )}
 

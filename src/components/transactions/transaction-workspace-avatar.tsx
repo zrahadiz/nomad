@@ -4,12 +4,14 @@ import { AppIcon } from "@/components/ui/app-icon";
 
 import { getCountryByCode } from "@/constants/countries";
 import { colors, radius } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 export function TransactionWorkspaceAvatar({
   countryCode,
 }: {
   countryCode?: string | null;
 }) {
+  const accent = useWorkspaceAccent();
   const flag = countryCode ? getCountryByCode(countryCode)?.flag : undefined;
 
   return flag ? (
@@ -19,7 +21,7 @@ export function TransactionWorkspaceAvatar({
   ) : (
     <AppIcon
       name="globe"
-      color={colors.primary}
+      color={accent.accent}
       size={40}
       iconSize={20}
       backgroundColor={colors.background}

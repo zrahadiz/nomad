@@ -561,10 +561,10 @@ export default function BudgetScreen() {
                             name={category.categoryIcon ?? "Tag"}
                             size={36}
                             iconSize={18}
-                            color={category.categoryColor ?? colors.primary}
+                            color={category.categoryColor ?? accent.accent}
                             background
                             backgroundColor={
-                              category.categoryColor ?? colors.primaryLight
+                              category.categoryColor ?? accent.accentLight
                             }
                           />
 
@@ -749,9 +749,9 @@ export default function BudgetScreen() {
                               name={category.categoryIcon ?? "Tag"}
                               size={28}
                               iconSize={14}
-                              color={category.categoryColor ?? colors.primary}
+                              color={category.categoryColor ?? accent.accent}
                               background
-                              backgroundColor={`${category.categoryColor ?? colors.primary}20`}
+                              backgroundColor={`${category.categoryColor ?? accent.accent}20`}
                             />
                             <Text
                               style={styles.insightCategoryName}
@@ -785,7 +785,7 @@ export default function BudgetScreen() {
                               {
                                 width: `${category.percentage}%`,
                                 backgroundColor:
-                                  category.categoryColor ?? colors.primary,
+                                  category.categoryColor ?? accent.accent,
                               },
                             ]}
                           />

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import type { TransactionSheetOption } from "@/types/transaction";
 
@@ -28,6 +29,7 @@ export function TransactionOptionSheet({
   emptyText,
   onSelect,
 }: TransactionOptionSheetProps) {
+  const accent = useWorkspaceAccent();
   return (
     <BottomSheetModal
       visible={visible}
@@ -48,7 +50,7 @@ export function TransactionOptionSheet({
               accessibilityState={{ selected }}
               style={({ pressed }) => [
                 styles.option,
-                selected && styles.selected,
+                selected && { backgroundColor: accent.accentLight },
                 pressed && !selected && styles.pressed,
               ]}
             >
@@ -61,7 +63,7 @@ export function TransactionOptionSheet({
                   <Text style={styles.description}>{option.description}</Text>
                 ) : null}
               </View>
-              {selected ? <Check size={20} color={colors.primary} /> : null}
+              {selected ? <Check size={20} color={accent.accentDark} /> : null}
             </Pressable>
           );
         })
@@ -82,7 +84,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     marginBottom: spacing.xs,
   },
-  selected: { backgroundColor: colors.primaryLight },
   pressed: { backgroundColor: colors.background },
   label: {
     color: colors.text,

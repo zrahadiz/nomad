@@ -200,7 +200,7 @@ export default function EditTransactionScreen() {
       leading: (
         <AppIcon
           name={account.icon ?? "wallet"}
-          color={account.color ?? colors.primary}
+          color={account.color ?? accent.accent}
           size={40}
           iconSize={20}
           background
@@ -223,10 +223,10 @@ export default function EditTransactionScreen() {
           name={category.icon ?? "Tag"}
           size={36}
           iconSize={18}
-          color={category.color ?? colors.primary}
+          color={category.color ?? accent.accent}
           background
           backgroundColor={
-            category.color ? `${category.color}20` : colors.primaryLight
+            category.color ? `${category.color}20` : accent.accentLight
           }
         />
       ),
@@ -384,7 +384,7 @@ export default function EditTransactionScreen() {
     return (
       <SafeScreen backgroundColor={colors.background}>
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={accent.accent} />
           <Text style={styles.stateDescription}>
             {t("transactions.edit.loading", {
               defaultValue: "Loading transaction...",
@@ -528,7 +528,7 @@ export default function EditTransactionScreen() {
                     style={[
                       styles.directionOption,
                       adjustmentDirection === "increase" &&
-                        styles.directionOptionSelected,
+                        { borderColor: accent.accent, backgroundColor: accent.accentLight },
                     ]}
                   >
                     <ArrowUpRight
@@ -561,7 +561,7 @@ export default function EditTransactionScreen() {
                     style={[
                       styles.directionOption,
                       adjustmentDirection === "decrease" &&
-                        styles.directionOptionSelected,
+                        { borderColor: accent.accent, backgroundColor: accent.accentLight },
                     ]}
                   >
                     <ArrowDownRight
@@ -632,7 +632,7 @@ export default function EditTransactionScreen() {
                   leading={
                     <AppIcon
                       name={selectedAccount?.icon ?? "wallet"}
-                      color={selectedAccount?.color ?? colors.primary}
+                      color={selectedAccount?.color ?? accent.accent}
                       size={40}
                       iconSize={20}
                       background
@@ -662,12 +662,12 @@ export default function EditTransactionScreen() {
                       name={selectedCategory?.icon ?? "Tag"}
                       size={40}
                       iconSize={20}
-                      color={selectedCategory?.color ?? colors.primary}
+                      color={selectedCategory?.color ?? accent.accent}
                       background
                       backgroundColor={
                         selectedCategory?.color
                           ? `${selectedCategory?.color}20`
-                          : colors.primaryLight
+                          : accent.accentLight
                       }
                     />
                   }
@@ -835,6 +835,7 @@ function StateScreen({
   backLabel: string;
   onBack: () => void;
 }) {
+  const accent = useWorkspaceAccent();
   return (
     <SafeScreen backgroundColor={colors.background}>
       <View style={styles.centerState}>
@@ -846,7 +847,7 @@ function StateScreen({
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.primaryButton,
-            pressed && styles.primaryButtonPressed,
+            { backgroundColor: pressed ? accent.accentDark : accent.accent },
           ]}
         >
           <Text style={styles.primaryButtonText}>{backLabel}</Text>
@@ -882,11 +883,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
-  },
-
-  directionOptionSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
   },
 
   directionOptionText: {
@@ -1003,7 +999,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     marginTop: spacing.sm,
   },
-  primaryButtonPressed: { backgroundColor: colors.primaryDark },
   primaryButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,

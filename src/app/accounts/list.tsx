@@ -140,9 +140,9 @@ export default function AccountsScreen() {
           >
             <View style={styles.balanceHeader}>
               <View style={styles.balanceLabelRow}>
-                <Wallet size={18} color={accent.accentLight} />
+                <Wallet size={18} color={accent.onAccent} />
                 <Text
-                  style={[styles.balanceLabel, { color: accent.accentLight }]}
+                  style={[styles.balanceLabel, { color: accent.onAccent }]}
                 >
                   {t("accounts.list.title")}
                 </Text>
@@ -166,7 +166,7 @@ export default function AccountsScreen() {
 
             <View style={styles.balanceFooter}>
               <Text
-                style={[styles.balanceCaption, { color: accent.accentLight }]}
+                style={[styles.balanceCaption, { color: accent.onAccent }]}
               >
                 {t("accounts.list.across", {
                   count: workspaceAccounts.length,
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   balanceBadge: {
-    backgroundColor: colors.onPrimarySubtle,
+    backgroundColor: "rgba(0,0,0,0.15)",
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.full,
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    backgroundColor: colors.onPrimarySubtle,
+    backgroundColor: "rgba(0,0,0,0.15)",
     borderRadius: radius.full,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,

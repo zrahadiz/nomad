@@ -13,6 +13,7 @@ import {
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { SafeScreen } from "@/components/layout/safe-screen";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 const ITEM_HEIGHT = 56;
 const VISIBLE_SIDE_ITEMS = 2;
@@ -30,6 +31,7 @@ function WheelColumn<T extends string | number>({
   onSelect,
   formatLabel = String,
 }: WheelColumnProps<T>) {
+  const accent = useWorkspaceAccent();
   const listRef = useRef<FlatList<T | null>>(null);
 
   const selectedIndex = Math.max(0, items.indexOf(selectedValue));
@@ -79,6 +81,7 @@ function WheelColumn<T extends string | number>({
           style={[
             styles.wheelText,
             selected && styles.wheelTextSelected,
+            selected && { color: accent.accentDark },
             distance === 1 && styles.wheelTextAdjacent,
             distance >= 2 && styles.wheelTextFaded,
           ]}
@@ -134,6 +137,7 @@ export function MonthYearPicker({
   onCancel,
 }: MonthYearPickerProps) {
   const { t, i18n } = useTranslation();
+  const accent = useWorkspaceAccent();
 
   const locale = i18n.language?.startsWith("id") ? "id-ID" : "en";
 
@@ -221,7 +225,7 @@ export function MonthYearPicker({
           <Pressable
             style={({ pressed }) => [
               styles.saveButton,
-              pressed && styles.saveButtonPressed,
+              { backgroundColor: pressed ? accent.accentDark : accent.accent },
             ]}
             onPress={handleSave}
             accessibilityRole="button"
@@ -332,9 +336,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  saveButtonPressed: {
-    backgroundColor: colors.primaryDark,
-  },
 
   saveButtonText: {
     fontSize: typography.size.md,

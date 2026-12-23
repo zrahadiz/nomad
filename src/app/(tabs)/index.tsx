@@ -547,7 +547,7 @@ export default function HomeScreen() {
                     >
                       <AppIcon
                         name={account.icon ?? "wallet"}
-                        color={account.color ?? colors.primary}
+                        color={account.color ?? accent.accent}
                         size={44}
                         iconSize={21}
                         background
@@ -949,15 +949,15 @@ export default function HomeScreen() {
           })}
 
           <Pressable
-            style={styles.addWorkspaceButton}
+            style={[styles.addWorkspaceButton, { borderColor: accent.accent }]}
             accessibilityRole="button"
             onPress={() => {
               setWorkspaceSheetVisible(false);
               router.push("/workspaces/new");
             }}
           >
-            <Plus size={20} color={colors.primary} />
-            <Text style={styles.addWorkspaceButtonText}>
+            <Plus size={20} color={accent.accentDark} />
+            <Text style={[styles.addWorkspaceButtonText, { color: accent.accentDark }]}>
               {t("home.workspaceSheet.add")}
             </Text>
           </Pressable>

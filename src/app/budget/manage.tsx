@@ -651,12 +651,12 @@ function ManageBudgetContent() {
                                   name={category?.icon ?? "Tag"}
                                   size={36}
                                   iconSize={18}
-                                  color={category?.color ?? colors.primary}
+                                  color={category?.color ?? accent.accent}
                                   background
                                   backgroundColor={
                                     category?.color
                                       ? `${category.color}20`
-                                      : colors.primaryLight
+                                      : accent.accentLight
                                   }
                                 />
 

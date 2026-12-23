@@ -173,7 +173,7 @@ export default function EditWorkspaceScreen() {
     return (
       <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
         <View style={styles.notFoundContainer}>
-          <View style={styles.notFoundIcon}>
+          <View style={[styles.notFoundIcon, { backgroundColor: accent.accentLight }]}>
             <Text style={styles.illustrationEmoji}>🌏</Text>
           </View>
 
@@ -189,7 +189,7 @@ export default function EditWorkspaceScreen() {
             style={({ pressed }) => [
               styles.createButton,
               styles.notFoundButton,
-              pressed && styles.createButtonPressed,
+              { backgroundColor: pressed ? accent.accentDark : accent.accent },
             ]}
             onPress={() => router.back()}
             accessibilityRole="button"
@@ -670,10 +670,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.lg,
-  },
-
-  createButtonPressed: {
-    backgroundColor: colors.primaryDark,
   },
 
   disabledButton: {

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 type DetailRowProps = {
   leading?: ReactNode;
@@ -55,10 +56,11 @@ type IconTileProps = {
 
 export function IconTile({
   children,
-  background = colors.primaryLight,
+  background,
 }: IconTileProps) {
+  const accent = useWorkspaceAccent();
   return (
-    <View style={[styles.iconTile, { backgroundColor: background }]}>
+    <View style={[styles.iconTile, { backgroundColor: background ?? accent.accentLight }]}>
       {children}
     </View>
   );

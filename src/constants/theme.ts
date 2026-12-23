@@ -57,8 +57,8 @@ export const workspaceAccents: WorkspaceAccent[] = [
   },
   {
     key: "terracotta",
-    accent: "#C8693F",
-    accentDark: "#A4512D",
+    accent: "#AE512C",
+    accentDark: "#944323",
     accentLight: "#F6E1D4",
     onAccent: "#FFFFFF",
   },
@@ -71,8 +71,8 @@ export const workspaceAccents: WorkspaceAccent[] = [
   },
   {
     key: "saffron",
-    accent: "#C98B1E",
-    accentDark: "#9F6D12",
+    accent: "#93610B",
+    accentDark: "#78500B",
     accentLight: "#F7E8C6",
     onAccent: "#FFFFFF",
   },

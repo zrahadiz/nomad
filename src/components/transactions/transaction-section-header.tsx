@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 type TransactionSectionHeaderProps = {
   title: string;
@@ -14,13 +15,14 @@ export function TransactionSectionHeader({
   icon,
   iconBackground,
 }: TransactionSectionHeaderProps) {
+  const accent = useWorkspaceAccent();
   return (
     <View style={styles.container}>
       {icon ? (
         <View
           style={[
             styles.iconContainer,
-            { backgroundColor: iconBackground ?? colors.primaryLight },
+            { backgroundColor: iconBackground ?? accent.accentLight },
           ]}
         >
           {icon}

@@ -31,6 +31,7 @@ import {
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatMoney } from "@/lib/finance/calculations";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import { SafeScreen } from "@/components/layout/safe-screen";
 import {
@@ -50,6 +51,7 @@ import { feedback } from "@/lib/helper/feedback";
 
 export default function TransactionDetailsScreen() {
   const router = useRouter();
+  const accent = useWorkspaceAccent();
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -223,7 +225,7 @@ export default function TransactionDetailsScreen() {
     return (
       <SafeScreen backgroundColor={colors.background}>
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={accent.accent} />
           <Text style={styles.emptyDescription}>
             {t("transactions.details.loading")}
           </Text>
@@ -253,7 +255,7 @@ export default function TransactionDetailsScreen() {
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.primaryButton,
-              pressed && styles.primaryButtonPressed,
+              { backgroundColor: pressed ? accent.accentDark : accent.accent },
             ]}
           >
             <Text style={styles.primaryButtonText}>{t("common.goBack")}</Text>
@@ -264,7 +266,7 @@ export default function TransactionDetailsScreen() {
   }
 
   const tone = isTransfer
-    ? typeTones.transfer
+    ? { color: accent.accentDark, background: accent.accentLight }
     : isPositive
       ? typeTones.income
       : typeTones.expense;
@@ -328,7 +330,7 @@ export default function TransactionDetailsScreen() {
 
               {isTransferMetadataLoading ? (
                 <View style={[styles.card, styles.messageCard]}>
-                  <ActivityIndicator color={colors.primary} size="small" />
+                  <ActivityIndicator color={accent.accent} size="small" />
 
                   <Text style={styles.emptyDescription}>
                     {t("transactions.details.loadingTransfer")}
@@ -355,8 +357,8 @@ export default function TransactionDetailsScreen() {
                   <View style={styles.connector}>
                     <View style={styles.connectorLine} />
 
-                    <View style={styles.connectorCircle}>
-                      <ArrowDown size={16} color={colors.primary} />
+                    <View style={[styles.connectorCircle, { backgroundColor: accent.accentLight }]}>
+                      <ArrowDown size={16} color={accent.accentDark} />
                     </View>
 
                     <View style={styles.connectorLine} />
@@ -383,7 +385,7 @@ export default function TransactionDetailsScreen() {
                   <DetailRow
                     leading={
                       <IconTile>
-                        <ArrowLeftRight size={18} color={colors.primary} />
+                        <ArrowLeftRight size={18} color={accent.accentDark} />
                       </IconTile>
                     }
                     label={t("transactions.details.exchangeRate")}
@@ -400,7 +402,7 @@ export default function TransactionDetailsScreen() {
                   <DetailRow
                     leading={
                       <IconTile>
-                        <Info size={18} color={colors.primary} />
+                        <Info size={18} color={accent.accentDark} />
                       </IconTile>
                     }
                     label={t("transactions.details.rateSource")}
@@ -420,7 +422,7 @@ export default function TransactionDetailsScreen() {
                   <DetailRow
                     leading={
                       <IconTile>
-                        <Calendar size={18} color={colors.primary} />
+                        <Calendar size={18} color={accent.accentDark} />
                       </IconTile>
                     }
                     label={t("transactions.details.transferDate")}
@@ -444,6 +446,7 @@ export default function TransactionDetailsScreen() {
                     accessibilityRole="button"
                     style={[
                       styles.retryButton,
+                      { backgroundColor: accent.accent },
                       transfersLoading && styles.disabledButton,
                     ]}
                   >
@@ -479,14 +482,14 @@ export default function TransactionDetailsScreen() {
                   account ? (
                     <AppIcon
                       name={account.icon ?? "wallet"}
-                      color={account.color ?? colors.primary}
+                      color={account.color ?? accent.accent}
                       size={40}
                       iconSize={20}
                       background
                     />
                   ) : (
                     <IconTile>
-                      <CreditCard size={18} color={colors.primary} />
+                      <CreditCard size={18} color={accent.accentDark} />
                     </IconTile>
                   )
                 }
@@ -531,17 +534,17 @@ export default function TransactionDetailsScreen() {
                             name={category.icon ?? "Tag"}
                             size={40}
                             iconSize={18}
-                            color={category.color ?? colors.primary}
+                            color={category.color ?? accent.accent}
                             background
                             backgroundColor={
                               category.color
                                 ? `${category.color}20`
-                                : colors.primaryLight
+                                : accent.accentLight
                             }
                           />
                         ) : (
                           <IconTile>
-                            <Tag size={18} color={colors.primary} />
+                            <Tag size={18} color={accent.accentDark} />
                           </IconTile>
                         )
                       }
@@ -576,7 +579,7 @@ export default function TransactionDetailsScreen() {
               <DetailRow
                 leading={
                   <IconTile>
-                    <AlignLeft size={18} color={colors.primary} />
+                    <AlignLeft size={18} color={accent.accentDark} />
                   </IconTile>
                 }
                 label={t("transactions.details.description")}
@@ -637,7 +640,7 @@ export default function TransactionDetailsScreen() {
               accessibilityLabel={t("transactions.details.editTransaction")}
               style={({ pressed }) => [
                 styles.editAction,
-                pressed && styles.editActionPressed,
+                { backgroundColor: pressed ? accent.accentDark : accent.accent },
               ]}
             >
               <Pencil size={18} color={colors.textOnPrimary} />
@@ -660,7 +663,6 @@ export default function TransactionDetailsScreen() {
 const typeTones = {
   expense: { color: colors.danger, background: colors.dangerLight },
   income: { color: colors.success, background: colors.successLight },
-  transfer: { color: colors.primary, background: colors.primaryLight },
 };
 /* -------------------------------------------------------------------------- */
 /* Styles                                                                      */
@@ -838,10 +840,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
 
-  editActionPressed: {
-    backgroundColor: colors.primaryDark,
-  },
-
   editActionText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,
@@ -886,10 +884,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     marginTop: spacing.sm,
-  },
-
-  primaryButtonPressed: {
-    backgroundColor: colors.primaryDark,
   },
 
   primaryButtonText: {

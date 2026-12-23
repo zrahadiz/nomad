@@ -28,7 +28,7 @@ import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { getCountryFlag } from "@/lib/helper/get-country-flag";
 
-const ON_ACCENT_MUTED = "rgba(255,255,255,0.8)";
+const ON_ACCENT_MUTED = colors.textOnPrimary;
 
 type MonthStats = {
   income: number;
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   },
 
   currencyPill: {
-    backgroundColor: colors.onPrimarySubtle,
+    backgroundColor: "rgba(0,0,0,0.15)",
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs,
     borderRadius: radius.full,
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
     borderRadius: radius.full,
-    backgroundColor: colors.onPrimarySubtle,
+    backgroundColor: "rgba(0,0,0,0.15)",
   },
 
   balanceChangeText: {
@@ -445,7 +445,6 @@ const styles = StyleSheet.create({
     color: ON_ACCENT_MUTED,
     fontSize: typography.size.caption,
     marginTop: spacing.md,
-    opacity: 0.85,
   },
 
   // Monthly cash flow

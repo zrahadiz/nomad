@@ -545,6 +545,7 @@ function StateScreen({
   actionLabel: string;
   onAction: () => void;
 }) {
+  const accent = useWorkspaceAccent();
   return (
     <SafeScreen backgroundColor={colors.background} edges={["bottom"]}>
       <View style={styles.centerState}>
@@ -556,7 +557,7 @@ function StateScreen({
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.primaryButton,
-            pressed && styles.primaryButtonPressed,
+            { backgroundColor: pressed ? accent.accentDark : accent.accent },
           ]}
         >
           <Text style={styles.primaryButtonText}>{actionLabel}</Text>
@@ -738,7 +739,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     marginTop: spacing.sm,
   },
-  primaryButtonPressed: { backgroundColor: colors.primaryDark },
   primaryButtonText: {
     color: colors.textOnPrimary,
     fontSize: typography.size.sm,

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import type { TransactionSegmentOption } from "@/types/transaction";
 
@@ -15,12 +16,13 @@ export function TransactionSegmentedControl<T extends string>({
   value,
   onChange,
 }: TransactionSegmentedControlProps<T>) {
+  const accent = useWorkspaceAccent();
   return (
     <View style={styles.container}>
       {options.map((option) => {
         const selected = option.value === value;
         const color = selected
-          ? (option.color ?? colors.primary)
+          ? (option.color ?? accent.accentDark)
           : colors.textSecondary;
         const Icon = option.icon;
 
@@ -33,7 +35,7 @@ export function TransactionSegmentedControl<T extends string>({
             style={[
               styles.segment,
               selected && {
-                backgroundColor: option.background ?? colors.primaryLight,
+                backgroundColor: option.background ?? accent.accentLight,
               },
             ]}
           >

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 type TransactionFormCardProps = {
   title: string;
@@ -14,13 +15,14 @@ export function TransactionFormCard({
   currency,
   children,
 }: TransactionFormCardProps) {
+  const accent = useWorkspaceAccent();
   return (
     <View style={[styles.card, styles.formCard]}>
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
         {currency ? (
-          <View style={styles.currencyChip}>
-            <Text style={styles.currencyChipText}>{currency}</Text>
+          <View style={[styles.currencyChip, { backgroundColor: accent.accentLight }]}>
+            <Text style={[styles.currencyChipText, { color: accent.accentDark }]}>{currency}</Text>
           </View>
         ) : null}
       </View>

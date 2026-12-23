@@ -8,6 +8,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing } from "@/constants/theme";
 import { formatShortDate, parseLocalDate, toISODate } from "@/lib/helper/date";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 type DatePickerFieldProps = {
   label: string;
@@ -24,6 +25,7 @@ export function DatePickerField({
   maximumDate,
   minimumDate,
 }: DatePickerFieldProps) {
+  const accent = useWorkspaceAccent();
   const [showIOSPicker, setShowIOSPicker] = useState(false);
 
   const selectedDate = parseLocalDate(value);
@@ -86,7 +88,7 @@ export function DatePickerField({
             onPress={() => setShowIOSPicker(false)}
             style={styles.doneButton}
           >
-            <Text style={styles.doneText}>Done</Text>
+            <Text style={[styles.doneText, { color: accent.accentDark }]}>Done</Text>
           </Pressable>
         </View>
       )}

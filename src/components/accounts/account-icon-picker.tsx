@@ -6,6 +6,7 @@ import {
   type accountIconName,
 } from "@/constants/account-options";
 import { colors, radius, spacing } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 import { AppIcon } from "../ui/app-icon";
 
 type AccountIconPickerProps = {
@@ -19,6 +20,7 @@ export function AccountIconPicker({
   color,
   onChange,
 }: AccountIconPickerProps) {
+  const accent = useWorkspaceAccent();
   return (
     <View style={styles.container}>
       <View style={styles.grid}>
@@ -28,7 +30,7 @@ export function AccountIconPicker({
           return (
             <Pressable
               key={item.name}
-              style={[styles.option, selected && styles.selectedOption]}
+              style={[styles.option, selected && { borderColor: accent.accent, backgroundColor: accent.accentLight }]}
               onPress={() => onChange(item.name)}
               accessibilityRole="button"
               accessibilityLabel={`Select ${item.label} icon`}
@@ -43,7 +45,7 @@ export function AccountIconPicker({
               />
 
               {selected && (
-                <View style={styles.checkContainer}>
+                <View style={[styles.checkContainer, { backgroundColor: accent.accent }]}>
                   <Check size={11} color="#FFFFFF" strokeWidth={3} />
                 </View>
               )}
@@ -72,10 +74,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: "transparent",
-  },
-  selectedOption: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
   },
   checkContainer: {
     position: "absolute",

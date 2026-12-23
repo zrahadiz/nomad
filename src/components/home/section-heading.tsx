@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 
 import { colors, fonts, spacing, typography } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 export default function SectionHeading({
   title,
@@ -15,6 +16,7 @@ export default function SectionHeading({
   caption?: string;
   onPress?: () => void;
 }) {
+  const accent = useWorkspaceAccent();
   return (
     <View style={styles.sectionHeading}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -27,8 +29,8 @@ export default function SectionHeading({
           hitSlop={8}
           style={styles.sectionAction}
         >
-          <Text style={styles.sectionActionText}>{action}</Text>
-          <ChevronRight size={16} color={colors.primary} />
+          <Text style={[styles.sectionActionText, { color: accent.accentDark }]}>{action}</Text>
+          <ChevronRight size={16} color={accent.accentDark} />
         </Pressable>
       ) : caption ? (
         <Text style={styles.sectionCaption}>{caption}</Text>

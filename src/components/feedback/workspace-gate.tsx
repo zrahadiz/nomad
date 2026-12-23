@@ -17,6 +17,7 @@ import {
 } from "react-native";
 
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 import { useFinanceStore } from "@/stores/use-finance-store";
 import { useWorkspaceStore } from "@/stores/use-workspace-store";
@@ -27,6 +28,7 @@ type WorkspaceGateProps = {
 
 export function WorkspaceGate({ children }: WorkspaceGateProps) {
   const router = useRouter();
+  const accent = useWorkspaceAccent();
 
   // Workspace
   const workspaces = useWorkspaceStore((state) => state.workspaces);
@@ -54,7 +56,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
   if (loading || !initialized) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={accent.accent} />
         <Text style={styles.loadingText}>Loading workspaces...</Text>
       </View>
     );
@@ -76,7 +78,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
         </Text>
 
         <Pressable
-          style={styles.createButton}
+          style={[styles.createButton, { backgroundColor: accent.accent }]}
           accessibilityRole="button"
           accessibilityLabel="Retry loading workspaces"
           onPress={() => fetchWorkspaces()}
@@ -92,8 +94,8 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
   if (workspaces.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <View style={styles.iconContainer}>
-          <BriefcaseBusiness size={36} color={colors.primary} />
+        <View style={[styles.iconContainer, { backgroundColor: accent.accentLight }]}>
+          <BriefcaseBusiness size={36} color={accent.accent} />
         </View>
 
         <Text style={styles.title}>Create your first workspace</Text>
@@ -104,7 +106,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
         </Text>
 
         <Pressable
-          style={styles.createButton}
+          style={[styles.createButton, { backgroundColor: accent.accent }]}
           accessibilityRole="button"
           accessibilityLabel="Create your first workspace"
           onPress={() => router.push("/workspaces/new")}
@@ -120,7 +122,7 @@ export function WorkspaceGate({ children }: WorkspaceGateProps) {
   if (!workspaces.some((item) => item.id === activeWorkspaceId)) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={accent.accent} />
         <Text style={styles.loadingText}>Preparing your workspace...</Text>
       </View>
     );

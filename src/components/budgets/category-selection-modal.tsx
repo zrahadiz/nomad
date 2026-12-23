@@ -6,6 +6,7 @@ import type { financialCategory } from "@/types/finances";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheetModal } from "@/components/ui/bottom-modal";
 import { colors, spacing, typography } from "@/constants/theme";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 type Category = financialCategory;
 
@@ -28,6 +29,7 @@ export function CategorySelectionModal({
   subtitle,
   emptyMessage,
 }: CategorySelectionModalProps) {
+  const accent = useWorkspaceAccent();
   return (
     <BottomSheetModal
       visible={visible}
@@ -52,16 +54,16 @@ export function CategorySelectionModal({
                 name={category?.icon ?? "Tag"}
                 size={36}
                 iconSize={18}
-                color={category?.color ?? colors.primary}
+                color={category?.color ?? accent.accent}
                 background
                 backgroundColor={
-                  category?.color ? `${category.color}20` : colors.primaryLight
+                  category?.color ? `${category.color}20` : accent.accentLight
                 }
               />
               <Text style={styles.categoryOptionName}>{category.name}</Text>
             </View>
 
-            <Plus size={18} color={colors.primary} />
+            <Plus size={18} color={accent.accent} />
           </Pressable>
         ))
       )}

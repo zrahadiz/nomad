@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, fonts, radius, spacing, typography } from "@/constants/theme";
 
 import { formatShortDate } from "@/lib/helper/date";
+import { useWorkspaceAccent } from "@/hooks/use-workspace-accent";
 
 export type AppliedFilter = {
   key: string;
@@ -142,6 +143,7 @@ export function AppliedFilterChips({
   onClearAll: () => void;
 }) {
   const { t } = useTranslation();
+  const accent = useWorkspaceAccent();
 
   if (filters.length === 0) return null;
 
@@ -165,14 +167,15 @@ export function AppliedFilterChips({
             )}
             style={({ pressed }) => [
               styles.chip,
+              { backgroundColor: accent.accentLight },
               pressed && styles.chipPressed,
             ]}
           >
-            <Text style={styles.chipText} numberOfLines={1}>
+            <Text style={[styles.chipText, { color: accent.accentDark }]} numberOfLines={1}>
               {filter.label}
             </Text>
 
-            <X size={14} color={colors.primary} />
+            <X size={14} color={accent.accentDark} />
           </Pressable>
         ))}
       </ScrollView>
@@ -185,7 +188,7 @@ export function AppliedFilterChips({
         hitSlop={8}
         style={styles.clearButton}
       >
-        <Text style={styles.clearFiltersText}>
+        <Text style={[styles.clearFiltersText, { color: accent.accentDark }]}>
           {t("transactions.appliedFilters.clearAll")}
         </Text>
       </Pressable>

@@ -382,7 +382,7 @@ export function TransactionFilterModal({
                             name={category.icon ?? "Tag"}
                             size={36}
                             iconSize={18}
-                            color={category.color ?? colors.primary}
+                            color={category.color ?? accent.accent}
                           />
 
                           <View style={styles.categoryTextContainer}>
@@ -485,7 +485,7 @@ export function TransactionFilterModal({
                             name={account.icon ?? "wallet"}
                             size={36}
                             iconSize={18}
-                            color={account.color ?? colors.primary}
+                            color={account.color ?? accent.accent}
                           />
 
                           <View style={styles.accountTextContainer}>

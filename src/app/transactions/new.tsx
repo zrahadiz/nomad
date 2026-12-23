@@ -280,7 +280,7 @@ export default function NewTransactionScreen() {
       leading: (
         <AppIcon
           name={account.icon ?? "wallet"}
-          color={account.color ?? colors.primary}
+          color={account.color ?? accent.accent}
           size={40}
           iconSize={20}
         />
@@ -296,7 +296,7 @@ export default function NewTransactionScreen() {
       leading: (
         <AppIcon
           name={account.icon ?? "wallet"}
-          color={account.color ?? colors.primary}
+          color={account.color ?? accent.accent}
           size={40}
           iconSize={20}
         />
@@ -318,10 +318,10 @@ export default function NewTransactionScreen() {
           name={category.icon ?? "Tag"}
           size={36}
           iconSize={18}
-          color={category.color ?? colors.primary}
+          color={category.color ?? accent.accent}
           background
           backgroundColor={
-            category.color ? `${category.color}20` : colors.primaryLight
+            category.color ? `${category.color}20` : accent.accentLight
           }
         />
       ),
@@ -395,6 +395,7 @@ export default function NewTransactionScreen() {
       label: t(option.labelKey),
       value: option.value,
       ...typeMeta[option.value],
+      ...(option.value === "transfer" ? { color: accent.accentDark, background: accent.accentLight } : {}),
     }));
 
   const rateModeSegments: TransactionSegmentOption<TransferRateMode>[] = [
@@ -750,7 +751,7 @@ export default function NewTransactionScreen() {
                     leading={
                       <AppIcon
                         name={selectedAccount?.icon ?? "wallet"}
-                        color={selectedAccount?.color ?? colors.primary}
+                        color={selectedAccount?.color ?? accent.accent}
                         size={40}
                         iconSize={20}
                       />
@@ -811,7 +812,7 @@ export default function NewTransactionScreen() {
                       <AppIcon
                         name={selectedDestinationAccount?.icon ?? "wallet"}
                         color={
-                          selectedDestinationAccount?.color ?? colors.primary
+                          selectedDestinationAccount?.color ?? accent.accent
                         }
                         size={40}
                         iconSize={20}
@@ -964,17 +965,17 @@ export default function NewTransactionScreen() {
               </View>
 
               {effectiveExchangeRate !== null ? (
-                <View style={styles.rateBanner}>
-                  <Text style={styles.rateBannerTitle}>
+                <View style={[styles.rateBanner, { backgroundColor: accent.accentLight }]}>
+                  <Text style={[styles.rateBannerTitle, { color: accent.accentDark }]}>
                     {t("transactions.add.effectiveRate")}
                   </Text>
-                  <Text style={styles.rateBannerValue}>
+                  <Text style={[styles.rateBannerValue, { color: accent.accentDark }]}>
                     {`1 ${fromCurrency} = ${effectiveExchangeRate.toLocaleString(
                       "en",
                       { maximumFractionDigits: 10 },
                     )} ${toCurrency}`}
                   </Text>
-                  <Text style={styles.rateBannerHelper}>
+                  <Text style={[styles.rateBannerHelper, { color: accent.accentDark }]}>
                     {t("transactions.add.effectiveRateDescription")}
                   </Text>
                 </View>
@@ -1038,7 +1039,7 @@ export default function NewTransactionScreen() {
                     leading={
                       <AppIcon
                         name={selectedAccount?.icon ?? "wallet"}
-                        color={selectedAccount?.color ?? colors.primary}
+                        color={selectedAccount?.color ?? accent.accent}
                         size={40}
                         iconSize={20}
                       />
@@ -1066,12 +1067,12 @@ export default function NewTransactionScreen() {
                         name={selectedCategory?.icon ?? "Tag"}
                         size={40}
                         iconSize={20}
-                        color={selectedCategory?.color ?? colors.primary}
+                        color={selectedCategory?.color ?? accent.accent}
                         background
                         backgroundColor={
                           selectedCategory?.color
                             ? `${selectedCategory?.color}20`
-                            : colors.primaryLight
+                            : accent.accentLight
                         }
                       />
                     }
